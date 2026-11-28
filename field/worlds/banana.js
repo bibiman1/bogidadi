@@ -467,15 +467,70 @@ const B_STEPS_OBJS = [
           this.moving = this.i < last && Math.hypot(p.x - this.x, p.y - this.y) < 110;
         }
       },
+      // 木の下に着いたら、きこりは調べられない(となりのマンゴーの木を調べるのを横取りしていた。11-28 監督「木がチェックできない時がある」)
+      canInteract(api) {
+        return this.i !== B_STEPS_RUN.length - 1;
+      },
       interact(api) {
         api.bubble("kikori", "！", 900); // 仮
       },
     }),
     {}
   ),
+  // マンゴーの木: 木の下で調べても、北へ跳んだときと同じくマンゴーに届く(11-28 監督「木がチェックできない」)
+  {
+    id: "mangoTree",
+    x: 266,
+    y: 104,
+    w: 1,
+    h: 1,
+    headY: 44,
+    range: 40,
+    canInteract: (api) => !api.flag("gotMango") && !api.cleared("banana"),
+    interact(api) {
+      stepsMango(api);
+    },
+    draw() {},
+  },
+  // 段を跳び上がる・跳び下りるとき、跳んでいるあいだに少しずつ動かす(前は 0.24 秒で瞬間移動していて、ガクついた。11-28)
+  {
+    id: "stepsGlide",
+    x: 0,
+    y: 0,
+    w: 1,
+    h: 1,
+    update(dt, t, api) {
+      const g = stepsGlide.g;
+      if (!g) return;
+      const u = Math.max(0, Math.min(1, (performance.now() / 1000 - g.t0) / g.sec));
+      if (u <= 0) return;
+      const e = u * u * (3 - 2 * u);
+      api.place(api.player().x, g.from + (g.to - g.from) * e);
+      if (u >= 1) stepsGlide.g = null;
+    },
+    draw() {},
+  },
   chirinFollower(null),
   ...bFront("fg_steps", B_FG.steps),
 ];
+const stepsGlide = { g: null };
+// マンゴーに届く → きこりがかぶりつく(一枚絵。todo 312、D724)。一枚絵を閉じると、断片の条件を満たし、見届けの光が降りる(todo 305)
+function stepsMango(api) {
+  api.setFlag("gotMango");
+  api.later(300, () => {
+    api.giveItem("マンゴー");
+    api.later(900, () =>
+      api.show(
+        "v_final",
+        () => {
+          api.clear();
+          api.later(1200, () => api.observe());
+        },
+        { full: true }
+      )
+    );
+  });
+}
 // 跳ねる高さ(lift)をつけて描く
 (() => {
   const k = B_STEPS_OBJS.find((o) => o.id === "kikori");
@@ -511,6 +566,10 @@ const B_STEPS = {
   // 段の並び(D628)で、霞ヶ浦(ジャンプ)より先に来ることがある。まだ覚えていなければ、
   // きこりがマンゴーに跳びつくのをまねて、ここで覚える(霞ヶ浦と同じ吹き出し。D645)
   onEnter(api) {
+    // きこりは、ここではいつも先を逃げている。農園と用水路で見落として来ても、段々では追えるように(11-28 監督「南極がクリアできない」)
+    api.setFlag("fledFarm");
+    api.setFlag("fledCanal");
+    stepsGlide.g = null;
     chirinEnter(B_STEPS_OBJS)();
     // 入るたびに、きこりは段 4 から逃げなおす(マンゴーのあとは木の下のまま)
     const k = B_STEPS_OBJS.find((o) => o.id === "kikori");
@@ -528,24 +587,11 @@ const B_STEPS = {
   onJump(api, p) {
     const b = document.getElementById("actionBtnB");
     if (b) b.classList.remove("hint");
-    const up = (y) => api.later(240, () => api.place(p.x, y));
-    if (p.facing === "north" && p.y < 128 && p.x > 240 && p.x < 292 && !api.flag("gotMango") && api.flag("fledCanal")) {
-      // マンゴーの木の段で、木の下から北へ跳ぶと、マンゴーに届く → きこりがかぶりつく(一枚絵。todo 312、D724)
-      api.setFlag("gotMango");
-      api.later(300, () => {
-        api.giveItem("マンゴー");
-        // 一枚絵を閉じると、断片の条件を満たし、見届けの光が降りる(todo 305。雪原の追いかけっこ D201 はやめた)
-        api.later(900, () =>
-          api.show(
-            "v_final",
-            () => {
-              api.clear();
-              api.later(1200, () => api.observe());
-            },
-            { full: true }
-          )
-        );
-      });
+    // 跳んでいる 0.5 秒のうち、0.05〜0.45 秒で次の段へ動く(前は 0.24 秒で瞬間移動)
+    const up = (y) => (stepsGlide.g = { from: p.y, to: y, t0: performance.now() / 1000 + 0.05, sec: 0.4 });
+    if (p.facing === "north" && p.y < 128 && p.x > 240 && p.x < 292 && !api.flag("gotMango") && !api.cleared("banana")) {
+      // マンゴーの木の段で、木の下から北へ跳ぶと、マンゴーに届く(todo 312、D724)
+      stepsMango(api);
       return;
     }
     const dir = p.facing === "north" ? -1 : p.facing === "south" ? 1 : 0;

@@ -426,7 +426,7 @@ const DAZAI_BOOKS = [
   { w: "lake", map: "shop", x: 1.8 * T, y: 6.2 * T, title: "富嶽百景" }, // ほうとう屋の土間(作者「富嶽百景は室内で取れるようにして」)
   { w: "haihei", map: "sick", x: 2.6 * T, y: 4.3 * T, dy: -18, title: "人間失格", mutter: true },
   { w: "kasumi", map: "shore", x: 22.5 * T, y: 15.4 * T, title: "津軽" },
-  { w: "banana", map: "steps", x: 3.5 * T, y: 18.4 * T, title: "雪の夜の話" },
+  { w: "banana", map: "church", x: 2.6 * T, y: 7.3 * T, title: "雪の夜の話" }, // 浜の正教会の中、床の帯の西のはし(D879。前は棚田の段々で、第 3 版 D707 で石垣の中になり拾えなかった)
   { w: "suzuki", map: "shop", x: 4.3 * T, y: 9.4 * T, title: "貨幣" }, // 灰色の机の足もとの床(昭和の事務所 todo 272)
   { w: "takarabune", map: "engineroom", x: 13.5 * T, y: 4.5 * T, title: "魚服記" },
   { w: "noroi", map: "diner", x: 3 * T, y: 5.5 * T, title: "走れメロス" },

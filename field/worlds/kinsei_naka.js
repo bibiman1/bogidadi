@@ -366,7 +366,8 @@ const KN_NAKA = {
       ctx.restore();
     }
     knCutDraw(ctx, api, t); // ピザを 3 つに切る(D395)
-    if (kp2InT() >= 0 && kp2TL().good) kp2Zoom(ctx, api, kp2InT());
+    // 戻ってきたぴーが出ているとき(刑事と金星を終えたあと)だけ。ぴーの時計はいつも回っているので、出る前の金星で寄りの絵が何度も出ていた(11-28)
+    if (kp2Shown(api) && kp2InT() >= 0 && kp2TL().good) kp2Zoom(ctx, api, kp2InT());
   },
   triggers: [{ id: "toSancho", x: 5.55 * T, y: 8.75 * T, w: 1.9 * T, h: T, enabled: () => knS.cookT0 < 0, warp: { map: "sancho", spawn: "door" } }],
   objects: [
@@ -687,7 +688,7 @@ const KN_NAKA = {
           const chew = ate ? Math.floor((t * 6 * fast + ph) % 2) : 0; // 1 ドット上下
           knDraw(ctx, knCrew(api, key, d), x, y - chew);
           if (!ate) return;
-          const u2 = kp2InT();
+          const u2 = kp2Shown(api) ? kp2InT() : -1;
           if (u2 >= 0 && kp2TL().good) {
             const got = key === "goron" ? KP2I_T.give1 + 0.8 : KP2I_T.give2 + 0.8;
             if (u2 < got) return; // 前の切れは食べ終わって、手がから
