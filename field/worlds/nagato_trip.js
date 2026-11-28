@@ -1635,7 +1635,10 @@
       return;
     }
     if (!tS) return;
-    tS.time += dt;
+    // 幻覚の時計は、本当の経過時間で進める(D886)。ゲームの dt は 0.05 秒で頭打ちなので、スマホで 1 秒 20 こまを切ると場面がスローになっていた(監督「もっさり」)
+    const rnow = performance.now() / 1000;
+    tS.time += tS.rlast != null ? Math.max(0, Math.min(0.25, rnow - tS.rlast)) : dt;
+    tS.rlast = rnow;
     if (tS.pov) return; // 主観の進みは描くほうで
     if (tS.white) {
       if (tS.time - tS.white > 0.5) wake(api);
@@ -1711,6 +1714,10 @@
     h: 1,
     hidden: () => !foamWake,
     update(dt, t, api) {
+      // 目ざめも本当の経過時間で進める(D886。スマホでこまが落ちても、泡 5 秒・回復 12 秒のまま)
+      const rnow = performance.now() / 1000;
+      dt = this.rlast != null ? Math.max(0, Math.min(0.25, rnow - this.rlast)) : dt;
+      this.rlast = rnow;
       if (recover) {
         recover.t += dt;
         if (recover.t >= RECOVER) recover = null;

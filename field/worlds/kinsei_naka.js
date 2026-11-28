@@ -367,7 +367,12 @@ const KN_NAKA = {
     }
     knCutDraw(ctx, api, t); // ピザを 3 つに切る(D395)
     // 戻ってきたぴーが出ているとき(刑事と金星を終えたあと)だけ。ぴーの時計はいつも回っているので、出る前の金星で寄りの絵が何度も出ていた(11-28)
-    if (kp2Shown(api) && kp2InT() >= 0 && kp2TL().good) kp2Zoom(ctx, api, kp2InT());
+    // 寄りの絵は、はじめて見たときの一度だけ(監督「ぴーが出たあとも切る場面が繰り返し出さないで」)。ぴーは台の上で毎回切っている
+    if (kp2Shown(api) && !api.flag("kp2Cut") && kp2InT() >= 0 && kp2TL().good) {
+      const zu = kp2InT();
+      kp2Zoom(ctx, api, zu);
+      if (zu > KP2I_T.sep + 0.4) api.setFlag("kp2Cut");
+    }
   },
   triggers: [{ id: "toSancho", x: 5.55 * T, y: 8.75 * T, w: 1.9 * T, h: T, enabled: () => knS.cookT0 < 0, warp: { map: "sancho", spawn: "door" } }],
   objects: [
