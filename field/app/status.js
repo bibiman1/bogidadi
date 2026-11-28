@@ -52,7 +52,7 @@ const ABILITIES = [
 const ST_FLAGS = {
   kinsei: { boxed: "木箱をもった", placed: "台に置いた(ロケ)", dashed: "きこりが飛び出した", peel: "ピールをもった", gone: "きこりが消えた", pizza: "焼けたピザを取り出した", cut: "ピザを切り分けた", observed: "見届けた" },
   lake: { ate: "", homeward: "", memory: "", saidHoutou: "", observed: "見届けた" },
-  haihei: { card: "", heard: "", prize: "", stand: "", observed: "見届けた" },
+  haihei: { heard: "中庭で「はい へい うぃん」を聞いた", card: "受付でスタンプ台紙をもらった", "stamp.stall": "スタンプ: 屋台(射的)", "stamp.stage": "スタンプ: 舞台(楽団)", "stamp.exhibit": "スタンプ: 展示(おたかぽっぽの台)", prize: "景品のおたかぽっぽ(ここで終える)", osu: "屋上に入った(おすが使える)", stand: "踏み台を望遠鏡の下まで押した", observed: "見届けた(望遠鏡で月)" },
   kasumi: { jump: "", observed: "見届けた" },
   banana: { chirinJoined: "", gotMango: "", observed: "見届けた" },
   suzuki: { cartOff: "", charred: "", fallen: "", landing: "", launched: "", observed: "見届けた" },
@@ -124,7 +124,8 @@ function stRows(key) {
     const L = window.bogiLang;
     const tr = (s) => (L ? L.tr(s) : s);
     const note = done ? [tr(texts[id]), thing ? tr(`「${thing}」`) : null, book === "got" ? tr(`『${bk.title}』`) : null].filter(Boolean).join(L && L.get() === "en" ? " " : "　") : null;
-    return { text: window.BOGI_WORLDS[id].name, done, mark: done ? (seen ? "✦" : "……") : null, note, icon, book };
+    // 見届けは、終える前でも(廃兵院の望遠鏡は景品の前にのぞける)しるしを出す(11-28 監督「見届けがステータスで反映されない」)
+    return { text: window.BOGI_WORLDS[id].name, done, mark: seen ? "✦" : done ? "……" : null, note, icon, book };
   });
 }
 const stIcons = {};
