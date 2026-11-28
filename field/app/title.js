@@ -72,9 +72,9 @@ function backToTitle() {
 }
 window.bogiToTitle = backToTitle;
 // いつもタイトルから始める(11-28 監督「いつもタイトル画面から始まるようにして。初めからと続きからを選べるように」)。
-// ホーム画面から開いたアプリやタブは、ページを読みなおさずに遊んでいた途中へ戻ってくる。しばらく(10 分)離れていたら、
+// ホーム画面から開いたアプリやタブは、ページを読みなおさずに遊んでいた途中へ戻ってくる。戻ってきたら(離れていた長さによらず、D890)、
 // いる場所をだまって記録してから読みなおし、タイトルの「つづきから」「さいしょから」を出す。テストの ?debug では読みなおさない
-const AWAY_TO_TITLE = 10 * 60 * 1000;
+const AWAY_TO_TITLE = 0; // 監督「再開した時はかならずタイトル出して」(はじめは 10 分だった D889)
 let titleHiddenAt = 0;
 function titleAfterAway() {
   if (BOGI_DEBUG || title.on || !titleHiddenAt || Date.now() - titleHiddenAt < AWAY_TO_TITLE) return;
