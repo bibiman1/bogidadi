@@ -308,8 +308,17 @@
   // (11-28、キノコを移したあと、目がさめる所が道の外の歩けないマスになり、動けなくなった。監督「キノコ食うと動けなくなる」)
   let eatAt = null;
   // 3 度目のトリップ(3 段目の主観)から目がさめると、きーがぴーと同じようにひっくり返り、泡をはいてけいれんし、起き上がる(todo 383 の泡1)
-  const FOAM_LIE = 3.0; // ひっくり返って泡をはいている
-  const FOAM_UP = 0.6; // 起き上がる(体が返り、泡が薄れる)
+  const FOAM_LIE = 5.0; // ひっくり返って泡をはいている(todo 386)
+  const FOAM_UP = 2.6; // 起き上がる: 2 度半分まで起きかけては戻り、3 度目にゆっくり転がって立つ(泡は薄れる)
+  const FOAM_FITS = [0.2, 1.5, 3.2]; // けいれんの始まり(0.5 秒ずつ)。あとになるほど間遠に
+  const RECOVER = 12; // 立ってから、ふつうに歩けるようになるまで(はじめは 3 分の 1 の速さで、歩くと左右にふらつく)
+  let recover = null; // { t }
+  function riseUp(r) {
+    if (r <= 0) return 0;
+    if (r < 0.7) return 0.45 * Math.sin((Math.PI * r) / 0.7);
+    if (r < 1.4) return 0.55 * Math.sin((Math.PI * (r - 0.7)) / 0.7);
+    return ease(Math.min(1, (r - 1.4) / 1.2));
+  }
   let foamWake = null; // { t }
   function wake(api, foam) {
     let x, y;
@@ -441,7 +450,7 @@
       steps.push({ k: "dhold", to: { key: "mobile" }, dur: 0.6 });
       steps.push({ k: "dhold", to: { key: "mobile" }, dur: 1.4, cross: true }); // 非常口の走る人が横切る(ここだけ定まる)
       steps.push({ k: "white", dur: 1.5, slow: true }); // ヴィジョンがゆっくり白く飛ぶ(todo 385 の白1)
-      steps.push({ k: "white", dur: 0.6, full: true }); // 真っ白のまま。このあと、白の引きなしでパッと現実に戻る
+      steps.push({ k: "white", dur: 1.5, full: true }); // 真っ白のまま(todo 386 で 0.6 → 1.5 秒)。このあと、白の引きなしでパッと現実に戻る
     }
     let total = 0;
     steps.forEach((s) => {
@@ -1702,19 +1711,26 @@
     h: 1,
     hidden: () => !foamWake,
     update(dt, t, api) {
+      if (recover) {
+        recover.t += dt;
+        if (recover.t >= RECOVER) recover = null;
+      }
       if (!foamWake) return;
       foamWake.t += dt;
       const p = api.player();
       this.x = p.x;
       this.y = p.y;
-      if (foamWake.t >= FOAM_LIE + FOAM_UP) foamWake = null;
+      if (foamWake.t >= FOAM_LIE + FOAM_UP) {
+        foamWake = null;
+        recover = { t: 0 }; // ここから、だんだん回復する
+      }
     },
     draw(ctx, sx, sy, t, api) {
       const im = api.image(typeof ngKiImg === "function" ? ngKiImg() : "ki");
       if (!im || !foamWake) return;
       const e = foamWake.t;
-      const up = Math.max(0, Math.min(1, (e - FOAM_LIE) / FOAM_UP)); // 0 = ひっくり返っている、1 = 立っている
-      const fit = up === 0 && t % 1.5 < 0.5; // けいれん(横と縦に小さくふるえるだけ。体は縮めない todo 384)
+      const up = riseUp(e - FOAM_LIE); // 0 = ひっくり返っている、1 = 立っている
+      const fit = e < FOAM_LIE && FOAM_FITS.some((f) => e >= f && e < f + 0.5); // けいれん(横と縦に小さくふるえるだけ。体は縮めない todo 384)
       const tw = fit ? Math.round(Math.sin(t * 55) * 2) : 0;
       const tv = fit ? Math.round(Math.sin(t * 43)) : 0;
       ctx.save();
@@ -1732,12 +1748,21 @@
         ctx.drawImage(im, 0, 192, 64, 64, -32, -36, 64, 64);
       }
       ctx.restore();
-      if (up < 1) drawFoam(ctx, sx + 17 + tw, sy - 19 + tv, sy, t, 1 - up);
+      const fa = e < FOAM_LIE ? 1 : Math.max(0, 1 - (e - FOAM_LIE) / FOAM_UP);
+      if (fa > 0) drawFoam(ctx, sx + 17 + tw, sy - 19 + tv, sy, t, fa);
     },
   };
   Object.defineProperty(M, "hidePlayer", { get: () => !!foamWake, configurable: true }); // ひっくり返っているあいだは、ふだんのきーを描かない
   // トリップ中は、上下と左右が入れかわる(todo 383 の逆2)。色が変わりはじめる(食べて 3 秒)から、目がさめるまで。主観のあいだは動けない
   M.invertInput = () => !!tS && !tS.pov && !tS.white && (!tS.ons || tS.time >= 3);
+  // 目ざめのあと、だんだん回復する(todo 386): 歩く速さは 3 分の 1 から 12 秒でふつうに。歩いているあいだだけ、左右にふらつく
+  M.walkMod = (api, input) => {
+    if (!recover) return null;
+    const k = Math.min(1, recover.t / RECOVER);
+    const moving = Math.hypot(input.x, input.y) > 0.1;
+    const amp = moving ? (1 - k) * 52 : 0;
+    return { scale: 0.33 + 0.67 * ease(k), dx: Math.sin(recover.t * 2.6) * amp, dy: Math.sin(recover.t * 1.9 + 1) * amp * 0.4 };
+  };
   M.objects.push(...MATSUS, PI, HELD, KI_FOAM, CTL);
 
   // 来訪神の絵は、ふだんの色の画面から作る(トリップの最初のこま)
@@ -1788,6 +1813,8 @@
   M.onEnter = function (api) {
     if (oe) oe.call(M, api);
     endTrip();
+    foamWake = null;
+    recover = null;
     for (const n of [1, 2, 3]) {
       if (api.flag(`tripD${n}`)) startTrip(n, api);
       if (api.flag(`tripP${n}`)) {

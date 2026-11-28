@@ -781,8 +781,11 @@ const ASSET_V = (() => {
       let spd = SPEED * (running() ? 1.75 : 1);
       if (player.squash) spd = SPEED * 0.32;
       if (carrying()) spd *= 0.7; // 荷物を頭にのせている間は少し遅い(D380)
-      const tx = input.x * spd + (wind && !player.squash ? wind.x : 0);
-      const ty = input.y * spd + (wind && !player.squash ? wind.y : 0);
+      // マップから歩きを変える口: map.walkMod(api, input) が { scale, dx, dy } を返す(速さの倍率と、足されるずれ px/秒。長門の幻覚の目ざめのふらつき todo 386)
+      const wm = map.walkMod ? map.walkMod(world.api, input) : null;
+      if (wm) spd *= wm.scale;
+      const tx = input.x * spd + (wind && !player.squash ? wind.x : 0) + (wm ? wm.dx : 0);
+      const ty = input.y * spd + (wind && !player.squash ? wind.y : 0) + (wm ? wm.dy : 0);
       if (onIce) {
         const k = Math.min(1, iceAccel * dt);
         player.vx += (tx - player.vx) * k;
