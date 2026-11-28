@@ -322,7 +322,7 @@
     api.face(SHROOMS[0][0] > x ? "east" : "west");
     api.freeze(0);
     endTrip();
-    api.flash(1.6);
+    if (!foam) api.flash(1.6); // 3 段目のあと(泡の目ざめ)は、白の引きなしでパッと現実に戻る(todo 385)
     if (foam) {
       api.face("west"); // 転がって起き上がると西を向く(todo 384)
       foamWake = { t: 0 };
@@ -440,7 +440,8 @@
       }
       steps.push({ k: "dhold", to: { key: "mobile" }, dur: 0.6 });
       steps.push({ k: "dhold", to: { key: "mobile" }, dur: 1.4, cross: true }); // 非常口の走る人が横切る(ここだけ定まる)
-      steps.push({ k: "white", dur: 0.5 });
+      steps.push({ k: "white", dur: 1.5, slow: true }); // ヴィジョンがゆっくり白く飛ぶ(todo 385 の白1)
+      steps.push({ k: "white", dur: 0.6, full: true }); // 真っ白のまま。このあと、白の引きなしでパッと現実に戻る
     }
     let total = 0;
     steps.forEach((s) => {
@@ -1290,7 +1291,7 @@
     ctx.drawImage(pov.out, sx, sy, W, H);
     ctx.imageSmoothingEnabled = false;
     if (st.k === "white") {
-      ctx.fillStyle = `rgba(255, 252, 240, ${0.6 + 0.4 * t})`;
+      ctx.fillStyle = `rgba(255, 252, 240, ${st.full ? 1 : st.slow ? ease(t) : 0.6 + 0.4 * t})`;
       ctx.fillRect(0, 0, W, H);
     }
   }
