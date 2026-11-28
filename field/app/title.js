@@ -5,11 +5,14 @@
 // ---- タイトル(D259、todo 54): きーの部屋の引きの絵がそのままタイトル。A で寄って、そのまま遊ぶ ----
 // 遊び進めると、引きの絵の台座が灯っていく。題の下に「つづきから」「さいしょから」(D261。保存がなければ「さいしょから」だけ)
 // 保存があって「さいしょから」を選ぶと、消してよいか聞く(本番の「はじめから」はここだけ)
-// テストの ?debug と、書庫から戻ったとき(本棚が skipTitle を置く)は出さない
+// テストの URL の ?debug と、書庫から戻ったとき(本棚が skipTitle を置く)は出さない(端末に覚えさせたデバッグでは出す。D891)
 const T32 = 32;
 const TITLE_CAM = { x: 22 * T32, y: 18.6 * T32, z: 0.27 }; // 扉からきーの部屋まで、10 の台座が一画面に入る引き
 const TITLE_ROW = 16.4; // 題を置く高さ(3 段と 2 段のあいだの、何もない帯)
-let skipTitle = BOGI_DEBUG;
+// デバッグを端末に覚えさせた(上上下下左右左右BA)ときも、タイトルは出す。出さないのは URL の ?debug(テストの台本)だけ
+// (11-28 監督「ホーム画面のアプリから あそぶ をタップすると、タイトル画面が出ずに、ゲームが始まる」)
+const TITLE_SKIP_URL = /[?&]debug\b/.test(location.search);
+let skipTitle = TITLE_SKIP_URL;
 try {
   if (sessionStorage.getItem("bogidachi.skipTitle")) skipTitle = true;
   sessionStorage.removeItem("bogidachi.skipTitle");
@@ -77,7 +80,7 @@ window.bogiToTitle = backToTitle;
 const AWAY_TO_TITLE = 0; // 監督「再開した時はかならずタイトル出して」(はじめは 10 分だった D889)
 let titleHiddenAt = 0;
 function titleAfterAway() {
-  if (BOGI_DEBUG || title.on || !titleHiddenAt || Date.now() - titleHiddenAt < AWAY_TO_TITLE) return;
+  if (TITLE_SKIP_URL || title.on || !titleHiddenAt || Date.now() - titleHiddenAt < AWAY_TO_TITLE) return;
   titleHiddenAt = 0;
   try {
     saveHere(true);
@@ -89,6 +92,10 @@ function titleAfterAway() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") titleHiddenAt = Date.now();
   else titleAfterAway();
+});
+// ほかのページへ移って、戻る(ページが前の状態のまま戻ってくる)ときも
+window.addEventListener("pagehide", () => {
+  if (!titleHiddenAt) titleHiddenAt = Date.now();
 });
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) titleAfterAway();
