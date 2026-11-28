@@ -324,7 +324,7 @@
     endTrip();
     api.flash(1.6);
     if (foam) {
-      api.face("east"); // 泡のきーは横向き(くちばしが東)。起き上がったあとも同じ向き
+      api.face("west"); // 転がって起き上がると西を向く(todo 384)
       foamWake = { t: 0 };
       api.freeze(FOAM_LIE + FOAM_UP);
     }
@@ -1713,15 +1713,23 @@
       if (!im || !foamWake) return;
       const e = foamWake.t;
       const up = Math.max(0, Math.min(1, (e - FOAM_LIE) / FOAM_UP)); // 0 = ひっくり返っている、1 = 立っている
-      const fit = up === 0 && t % 1.5 < 0.5; // けいれん(ぴーと同じ)
+      const fit = up === 0 && t % 1.5 < 0.5; // けいれん(横と縦に小さくふるえるだけ。体は縮めない todo 384)
       const tw = fit ? Math.round(Math.sin(t * 55) * 2) : 0;
       const tv = fit ? Math.round(Math.sin(t * 43)) : 0;
-      const sq = fit ? 1 + Math.sin(t * 31) * 0.08 : 1;
-      const flip = Math.cos(up * Math.PI); // -1 → 1(さかさから、くるりと返る)
       ctx.save();
-      ctx.translate(Math.round(sx) + tw, Math.round(sy - 12) + tv);
-      ctx.scale(2 - sq, flip * sq);
-      ctx.drawImage(im, 0, 128, 64, 64, -32, flip < 0 ? -30 : -47 + 12, 64, 64); // 横向き(くちばしが東)。さかさで腹を見せる
+      if (up === 0) {
+        // ぴーと同じ倒れ方: 横向き(くちばしが東)の絵をさかさに
+        ctx.translate(Math.round(sx) + tw, Math.round(sy - 12) + tv);
+        ctx.scale(1, -1);
+        ctx.drawImage(im, 0, 128, 64, 64, -32, -30, 64, 64);
+      } else {
+        // 起き上がる: 卵のように転がって返る(回すだけで、形はくずれない todo 384 の 1)。
+        // さかさの東向きは、西向きの絵を 180 度回したものと同じなので、西向きを 180 → 0 度に回す。回す中心は、倒れているときの体のまんなかから立ったときの体のまんなかへ
+        const c = 18 - 7 * up;
+        ctx.translate(Math.round(sx + Math.sin(up * Math.PI) * 3), Math.round(sy - c));
+        ctx.rotate(Math.PI * (1 - up));
+        ctx.drawImage(im, 0, 192, 64, 64, -32, -36, 64, 64);
+      }
       ctx.restore();
       if (up < 1) drawFoam(ctx, sx + 17 + tw, sy - 19 + tv, sy, t, 1 - up);
     },
