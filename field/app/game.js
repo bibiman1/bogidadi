@@ -92,12 +92,12 @@ function grantAll() {
 
 // セーブ(D262): いる場所を記録する。懲罰空間はその場所、断片(と最後の場面)はその世界の入り口
 // 断片の途中の段取り(紙芝居の何枚目か、競争の何戦目か)は記録できないので、入り口から
-function saveHere() {
+function saveHere(quiet) {
   const id = rpg.worldId;
   const st = rpg.debug.state();
   gameState.place = id === HUB ? { world: HUB, x: Math.round(st.x), y: Math.round(st.y) } : { world: id };
   saveState();
-  if (window.bogiAudio) window.bogiAudio.sfx("chime");
+  if (!quiet && window.bogiAudio) window.bogiAudio.sfx("chime");
 }
 
 function saveState() {

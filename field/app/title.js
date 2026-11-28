@@ -71,6 +71,28 @@ function backToTitle() {
   });
 }
 window.bogiToTitle = backToTitle;
+// いつもタイトルから始める(11-28 監督「いつもタイトル画面から始まるようにして。初めからと続きからを選べるように」)。
+// ホーム画面から開いたアプリやタブは、ページを読みなおさずに遊んでいた途中へ戻ってくる。しばらく(10 分)離れていたら、
+// いる場所をだまって記録してから読みなおし、タイトルの「つづきから」「さいしょから」を出す。テストの ?debug では読みなおさない
+const AWAY_TO_TITLE = 10 * 60 * 1000;
+let titleHiddenAt = 0;
+function titleAfterAway() {
+  if (BOGI_DEBUG || title.on || !titleHiddenAt || Date.now() - titleHiddenAt < AWAY_TO_TITLE) return;
+  titleHiddenAt = 0;
+  try {
+    saveHere(true);
+  } catch (e) {
+    // 記録できなくても、タイトルへは戻る(前に記録した場所から「つづきから」)
+  }
+  location.reload();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") titleHiddenAt = Date.now();
+  else titleAfterAway();
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) titleAfterAway();
+});
 function titleInput(action) {
   if (title.leaving) return;
   if (title.crash) return crashRecover(); // こわれたタイトル(D521): どのボタンでも、スタジオへ戻る
