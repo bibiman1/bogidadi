@@ -324,8 +324,9 @@ const KN_NAKA = {
   drawGround: kImage("bg_naka", 14 * T, 9 * T),
   spawns: { door: { x: 6.5 * T, y: 8.3 * T, facing: "north" } },
   onEnter(api) {
-    // 途中で出ていたら、木箱は台の上。ロケをはじめからやり直す
-    if (api.flag("placed") && !api.flag("dashed")) api.later(400, () => knSetupStart(api));
+    // ロケ(カチンコ → ピザ作り)は一度だけ(D892)。途中でページを離れて戻ってきたときも、やり直さず、きこりはピザを持って飛び出したあと
+    // (前はロケをはじめからやり直していて、カチンコが何度も出た。監督「ぼぎだぢクッキングのカチンコが何度も出てくる」)
+    if (api.flag("placed") && !api.flag("dashed")) api.setFlag("dashed");
   },
   drawOverlay(ctx, ox, oy, t, api) {
     if (typeof kp2 !== "undefined") kp2.nakaT = knNow(); // 山頂に出たとき、ぴーの時計を続けるかの目じるし

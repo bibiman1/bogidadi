@@ -288,6 +288,10 @@ window.BOGI_WORLDS = {
         api.setFlag("dashed", false);
         api.setFlag("gone", false);
       }
+      // 金星を終えたあとは、きこりのロケ(カチンコ、ピザ作り)も、きーのピザ焼き(取り出して 3 本で切る)も終わったまま。
+      // 戻ってきたぴーが出ると、作るのも縦に切るのもぴー(D892。監督「きこりのピザつくりは１回でおわり」「きーはピザを作らずにぴーがつくって縦に切る」)。
+      // テストの「すべての条件」で金星を終えたことにしたときも、ここでそろえる
+      if (api.cleared("kinsei")) for (const f of ["boxed", "placed", "dashed", "gone", "peel", "pizza", "cut"]) if (!api.flag(f)) api.setFlag(f);
       // 途中で出ていたら、そのあいだに、きこりは金星の向こうへ消えている
       if (knS.phase === "run") api.setFlag("gone");
       knS.phase = api.flag("gone") ? "gone" : "idle";
