@@ -309,7 +309,18 @@ const F_WHITE = {
     api.later(300, () =>
       api.showSeq(["v_cluster"], 3.4, () => {
         api.cut("white", "start"); // showSeq は終わると黒いままなので、同じ所に入りなおす
-        fS.t0 = fNow();
+        // 入ったときの間(D896): 動いている 1 台に寄った所から始め(1 声の讃美歌と赤い丸の灯り)、ゆっくり引いて、
+        // 墓標の列が奥の暗がりまで並ぶ広さを見せ、きーへ戻る。戻りきってから、きーが動ける
+        api.camPath(
+          [
+            { t: 0, x: F_SIM.x, y: F_SIM.y - 40, z: 1.7 },
+            { t: 2.0, x: F_SIM.x, y: F_SIM.y - 40, z: 1.7 },
+            { t: 5.2, x: 15 * T, y: 9.5 * T, z: 0.55 },
+            { t: 6.7, x: 15 * T, y: 9.5 * T, z: 0.55 },
+          ],
+          () => (fS.t0 = fNow()),
+          { noSkip: true }
+        );
       })
     );
   },
@@ -358,7 +369,9 @@ const F_WHITE = {
           if (fS.phase !== "room" || Math.hypot(p.x - fS.peekX, p.y - fS.peekY) > 3) fS.peek = 0;
         }
         const p = api.player();
-        if (fS.phase === "room" && fS.t0 && p.y > F_LEAVE_Y && !api.camPathOn()) {
+        // 赤い丸を覗く前は、去る線まで来ても何も起きず、そっと押し戻す(D896。言葉は出さない。kGate と同じ考え D201)
+        if (fS.phase === "room" && fS.t0 && !fS.seen && p.y > F_LEAVE_Y - 6) api.knock(0, -220);
+        if (fS.phase === "room" && fS.t0 && fS.seen && p.y > F_LEAVE_Y && !api.camPathOn()) {
           // 押さずに去ろうとした(D247、D251): きこりが右から突っ込んでくる
           fS.peek = 0;
           fS.t1 = now;
@@ -418,7 +431,7 @@ const F_WHITE = {
           return;
         }
         const p = api.player();
-        Object.assign(fS, { peek: fNow(), peekX: p.x, peekY: p.y });
+        Object.assign(fS, { peek: fNow(), peekX: p.x, peekY: p.y, seen: true }); // 覗いてはじめて、去ることを選べる(D896)
       },
       draw(ctx, sx, sy, t, api) {
         const im = api.image("simulator");

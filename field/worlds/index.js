@@ -235,7 +235,7 @@ window.BOGI_WORLDS = {
     startSpawn: "start",
     maps: { white: F_WHITE, hub: F_HUB, roll: F_ROLL },
     onEnterWorld() {
-      Object.assign(fS, { phase: "room", t0: 0, shown: false, peek: 0, litT0: 0, offT: 0, pokeT: 0, t1: 0, ending: "b", touchAt: -9, down: false, by: null, pressT: 0, rollDone: false, exiting: false });
+      Object.assign(fS, { phase: "room", t0: 0, shown: false, seen: false, peek: 0, litT0: 0, offT: 0, pokeT: 0, t1: 0, ending: "b", touchAt: -9, down: false, by: null, pressT: 0, rollDone: false, exiting: false });
     },
   },
   bomber: {
