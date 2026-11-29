@@ -81,9 +81,14 @@ const fPress = (api, who) => {
   api.later(2000, () => {
     fS.litT0 = fNow();
     [0, 700, 1400, 2100, 2800].forEach((ms) => api.later(ms, () => api.sfx("whir")));
+    // 讃美歌に声が加わる(D895): いちばん近い筐体が灯る瞬間にアルト、まん中ほどでテノール、いちばん遠い筐体でバス。
+    // 灯る時刻は fCabLit と同じ式(距離 / 220 秒)で出し、白く光る瞬間に音を重ねる(監督「タイミングが重要」)
+    const lit = F_CABS.map(([x, y]) => Math.hypot(x * T - F_SIM.x, y * T - F_SIM.y) / 220).sort((a, b) => a - b);
+    if (window.bogiAudio) window.bogiAudio.bgmCall("join", [lit[0], lit[Math.floor(lit.length / 2)], lit[lit.length - 1]]);
   });
   // 地平まで: パースの一枚絵で、灯りが列ごとに地平へ走る → 閃光 → 月がなおる
-  api.later(8600, () =>
+  api.later(8600, () => {
+    if (window.bogiAudio) window.bogiAudio.bgmCall("swell", 5.1); // 灯りが地平まで走るあいだに、こだまが広がる
     api.showSeq(["v_cl1", "v_cl2", "v_cl3"], 1.7, () => {
       api.flash(0.6);
       // 引きつづける(todo 62 の C、D276): 画面いっぱいの白い床 → 引くと、月面の丸い白いクレーター → 欠けに寄った月面(白い点)→ 月の裏の全体。
@@ -104,8 +109,8 @@ const fPress = (api, who) => {
           { white: false }
         )
       );
-    })
-  );
+    });
+  });
 };
 // 灰色の筐体(D238、D239): 全人類の墓標。墓地の区画のように、4 台ごとの通路で区切った列
 const F_CABS = (() => {
@@ -291,6 +296,7 @@ const fDrawPeek = (ctx, api) => {
 // ボタンの部屋(D229〜D240): 暗いラベンダーの広間。灰色の筐体が墓標のように並び、扉の正面の 1 台だけが稼働している
 const F_WHITE = {
   tile: T,
+  bgm: "shuyo", // 讃美歌 320 番「主よみもとに近づかん」(D894、D895。audio.js の HYMNS)
   bg: "#16152a",
   map: kGrid(30, 20, (c, r) => r < 2 || r > 18 || c < 1 || c > 28),
   legend: K_LEGEND,
@@ -371,6 +377,7 @@ const F_WHITE = {
             api.later(1000, () => {
               fS.offT = fNow();
               api.sfx("whir");
+              if (window.bogiAudio) window.bogiAudio.bgmCall("cut"); // 1 台が鳴らしていた讃美歌も、ここでとぎれる(D895)
             });
             api.later(6000, () => api.showObserve());
             [3200, 3800, 4400, 5000].forEach((ms, i) =>
@@ -517,6 +524,7 @@ const F_WHITE = {
 // C の場面: 懲罰空間に戻って、10 の台座が一つずつ灯り、白にとける
 const F_HUB = {
   tile: T,
+  bgm: "silence", // C で電源が切れたあと(D895)
   bg: "#f7f7f9",
   map: voidGrid(),
   legend: {
@@ -692,9 +700,9 @@ function fRollDrawOverlay(ctx, ox, oy, t, api) {
 }
 const F_ROLL = {
   tile: T,
-  // C はまっ暗の無音から(笑い声のあとで公園の音にかえる D292)。B はいまのまま
+  // C はまっ暗の無音から(笑い声のあとで公園の音にかえる D292)。B は 4 声になった讃美歌が、ロールの終わりまで続く(D895)
   get bgm() {
-    return fS.ending === "c" ? "silence" : undefined;
+    return fS.ending === "c" ? "silence" : "shuyo";
   },
   bg: "#0a0c14",
   hidePlayer: true,

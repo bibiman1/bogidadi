@@ -290,6 +290,147 @@
     };
     return out;
   }
+  // 扉の中(最後の場面のボタンの部屋)の讃美歌 320 番「主よみもとに近づかん」(Lowell Mason "Bethany" 1856。D894、D895)
+  // 監督の楽譜(ト長調 6/8。docs/record/2026-11-29/shuyo/score_author.webp)。ビープ音(四角い波)
+  // はじめは動いている 1 台が鳴らす旋律だけ(1 声)。電源が入ると(B)、筐体に火が灯るたびにアルト・テノール・バスが加わる(join)。
+  // 自分で電源を切ると(C)、音もとぎれる(cut)
+  // 半音はト(G4)から、長さは 8 分音符 = 1。[ソプラノ, アルト, テノール, バス]。null は休み
+  const HYMNS = (() => {
+    const head = [
+      [[4, -5, -8, -12], 3], [[2, -7, -10, -17], 2], [[0, -8, -12, -15], 1], // 主 よ み
+      [[0, -3, -7, -19], 2], [[-3, -7, -12, -19], 1], [[-3, -7, -12, -19], 3], // も と に
+    ];
+    const a1 = [...head, [[-5, -8, -12, -24], 3], [[0, -5, -8, -12], 2], [[4, -5, -8, -12], 1], [[2, -5, -10, -17], 5], [null, 1]]; // ち か づ | かん
+    const end = [[[-5, -8, -12, -24], 2], [[0, -5, -8, -12], 1], [[2, -1, -7, -17], 2], [[2, -1, -7, -17], 1], [[0, -5, -8, -24], 5], [null, 1]]; // 十 ー 字 架 | に
+    const a2 = [...head, ...end];
+    const b = [
+      [[4, 0, -5, -12], 3], [[5, -3, -7, -19], 2], [[4, 0, -5, -12], 1], // あ り と
+      [[4, 0, -5, -12], 2], [[2, -1, -5, -17], 1], [[4, 0, -5, -12], 3], // も な ど
+      [[7, 0, -5, -12], 3], [[7, 0, -7, -19], 2], [[4, 0, -5, -12], 1], // か な し
+      [[7, 0, -5, -12], 2], [[4, 0, -8, -15], 1], [[2, -1, -5, -17], 3], // む べ き
+    ];
+    const last = [[[4, -5, -8, -12], 3], [[2, -3, -7, -22], 2], [[0, -5, -8, -12], 1], ...head.slice(3), ...end]; // 主 よ(Am) み …
+    return { shuyo: { beat: 60 / 126, gap: 3, base: 392, chords: [...a1, ...a2, ...b, ...last], vols: [0.4, 0.15, 0.15, 0.22] } };
+  })();
+  function hymnNode(h) {
+    const out = ctx.createGain();
+    out.gain.value = 0.3;
+    const mute = ctx.createGain(); // cut で、ぷつっと落とす
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 4200;
+    lp.connect(mute).connect(out);
+    // こだまは、声が加わってから広がる(1 台だけのあいだは乾いた音)
+    const wet = ctx.createGain();
+    wet.gain.value = 0;
+    [[0.37, 0.33], [0.61, 0.25]].forEach(([d, f]) => {
+      const dl = ctx.createDelay(2);
+      dl.delayTime.value = d;
+      const fb = ctx.createGain();
+      fb.gain.value = f;
+      lp.connect(dl);
+      dl.connect(fb).connect(dl);
+      dl.connect(wet);
+    });
+    wet.connect(mute);
+    const joinAt = [0, Infinity, Infinity, Infinity]; // 声ごとの、鳴りはじめる時刻
+    let timer = null;
+    let dead = false;
+    let ci = 0; // 次に並べる和音
+    let ct = 0; // その時刻
+    const queued = []; // 並べたが、まだ鳴り終わっていない和音(加わる声を、あとから足すため)
+    const note = (semi, t0, dur, v) => {
+      const g = ctx.createGain();
+      const vol = h.vols[v];
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.004);
+      g.gain.setValueAtTime(vol, t0 + Math.max(0.01, dur - 0.06));
+      g.gain.linearRampToValueAtTime(0, t0 + Math.max(0.02, dur - 0.05)); // 音と音のあいだを少し切る(ピッ、ピッ)
+      g.connect(lp);
+      const o = ctx.createOscillator();
+      o.type = "square";
+      o.frequency.value = h.base * 2 ** (semi / 12);
+      o.connect(g);
+      o.start(t0);
+      o.stop(t0 + dur);
+    };
+    // 和音を鳴らす。加わる声は、灯る時刻(joinAt)から。和音の途中で灯るなら、その時刻から入れる
+    const play = (q) =>
+      q.ch.forEach((semi, v) => {
+        if (q.t >= joinAt[v]) note(semi, q.t, q.d, v);
+        else if (q.t + q.d - 0.08 > joinAt[v]) note(semi, joinAt[v], q.t + q.d - joinAt[v], v);
+      });
+    const queue = () => {
+      if (dead) return;
+      const now = ctx.currentTime;
+      while (queued.length && queued[0].t + queued[0].d < now) queued.shift();
+      const until = now + 2;
+      while (ct < until) {
+        const [ch, b] = h.chords[ci];
+        const d = b * h.beat;
+        if (ch) {
+          const q = { t: ct, d, ch };
+          play(q);
+          queued.push(q);
+        }
+        ct += d;
+        if (++ci >= h.chords.length) {
+          ci = 0;
+          ct += h.gap; // 1 回ごとに間をあける
+        }
+      }
+    };
+    out.start = () => {
+      ct = ctx.currentTime + 1.2;
+      queue();
+      timer = setInterval(queue, 500);
+    };
+    out.stop = () => {
+      dead = true;
+      clearInterval(timer);
+      out.disconnect();
+    };
+    // 声が加わる(delays 秒後に、アルト・テノール・バスの順)。筐体に火が灯る瞬間に重ねるので(監督「タイミングが重要」)、
+    // 鳴っている音の途中でも、その時刻から入れる。もう並べてある和音にも足す。音が出るまでの遅れ(outputLatency)だけ早める
+    out.join = (delays) => {
+      const now = ctx.currentTime - (ctx.outputLatency || 0);
+      delays.forEach((d, i) => {
+        const v = i + 1;
+        if (joinAt[v] !== Infinity) return;
+        const at = Math.max(ctx.currentTime, now + d);
+        joinAt[v] = at;
+        queued.forEach((q) => {
+          if (q.t >= at) note(q.ch[v], q.t, q.d, v);
+          else if (q.t + q.d - 0.08 > at) note(q.ch[v], at, q.t + q.d - at, v); // 鳴っている音の途中から
+        });
+      });
+      wet.gain.setValueAtTime(0, ctx.currentTime);
+      wet.gain.linearRampToValueAtTime(0.25, Math.max(ctx.currentTime, now + delays[delays.length - 1]) + 0.5);
+    };
+    // こだまが広がる(灯りが地平まで走る絵のあいだ)
+    out.swell = (sec) => {
+      const now = ctx.currentTime;
+      wet.gain.cancelScheduledValues(now);
+      wet.gain.setValueAtTime(wet.gain.value, now);
+      wet.gain.linearRampToValueAtTime(0.45, now + sec);
+    };
+    // 電源が切れる: その場でとぎれる(だんだん小さくしない)
+    out.cut = () => {
+      if (dead) return;
+      dead = true;
+      clearInterval(timer);
+      const now = ctx.currentTime;
+      mute.gain.cancelScheduledValues(now);
+      mute.gain.setValueAtTime(1, now);
+      mute.gain.linearRampToValueAtTime(0, now + 0.03);
+    };
+    return out;
+  }
+  // 鳴っている BGM に合図を送る(讃美歌の join、cut)。まだ鳴っていなければ何もしない
+  function bgmCall(name, ...args) {
+    const n = cur && cur.node;
+    if (n && typeof n[name] === "function") n[name](...args);
+  }
   // opts.once: くり返さず 1 回だけかけ、終わったら opts.onEnd(ジュークボックスのレコード)
   function bgm(key, opts = {}) {
     if (!key) return;
@@ -352,6 +493,7 @@
         start(s);
       });
     else if (MELODIES[key]) start(melodyNode(MELODIES[key]));
+    else if (HYMNS[key]) start(hymnNode(HYMNS[key]));
     else if (key === "kaze") start(windNode());
     else start(droneNode(key));
     if (old) {
@@ -703,5 +845,5 @@
       sfxGain.gain.value = level(vol.sfx) * 0.7;
     }
   }
-  window.bogiAudio = { bgm, bgmLevel, bgmWarp, sfx, fromText, setVolume, volume: vol, unlock, race: { start: raceStart, set: raceSet, stop: raceStop, kind: () => race && race.kind }, state: () => ({ ctx: ctx && ctx.state, bgm: cur && cur.key, level: placeLv }) };
+  window.bogiAudio = { bgm, bgmCall, bgmLevel, bgmWarp, sfx, fromText, setVolume, volume: vol, unlock, race: { start: raceStart, set: raceSet, stop: raceStop, kind: () => race && race.kind }, state: () => ({ ctx: ctx && ctx.state, bgm: cur && cur.key, level: placeLv }) };
 })();
