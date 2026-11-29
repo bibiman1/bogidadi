@@ -5,7 +5,7 @@
   const BASE = "./assets/sound/";
   // 真のエンディング(C)のスタッフロールは公園の遊び場の音、最後の声は赤ちゃんの笑い声(D292。出どころは assets/sound/CREDITS.md)
   // ダイナーのジュークボックスのレコード(D334。出どころは assets/sound/CREDITS.md)。調べるたびに次の 1 枚を、1 回だけかける
-  const BGM_FILES = { roll_c: "bgm/park.mp3", haihei: ["bgm/haihei_1.mp3", "bgm/haihei_2.mp3"], juke_1: "bgm/juke_sock_hop.mp3", juke_2: "bgm/juke_surfing.mp3", juke_3: "bgm/juke_sax_rock.mp3" }; // 3 枚目はロックンロール(D342)。Surf Shimmy は取れたら足す // 廃兵院は舞台の楽団の曲(作者がアップロード)。並べると、順にかけてくり返す // 例: { void: "bgm/void.mp3", lake: "bgm/lake.mp3" }
+  const BGM_FILES = { roll_c: "bgm/park.mp3", juke_1: "bgm/juke_sock_hop.mp3", juke_2: "bgm/juke_surfing.mp3", juke_3: "bgm/juke_sax_rock.mp3" }; // 3 枚目はロックンロール(D342)。Surf Shimmy は取れたら足す // 例: { void: "bgm/void.mp3", lake: "bgm/lake.mp3" }
   const SFX_FILES = { baby_laugh: "rec/baby_laugh.mp3" }; // 例: { hyoshigi: "sfx/hyoshigi.mp3" }
   const KEY = "bogidachi.audio.v1";
   const vol = { bgm: 3, sfx: 4 }; // 0〜5
@@ -426,6 +426,127 @@
     };
     return out;
   }
+  // 廃兵院の舞台の楽団の曲「ジョン・ブラウン」(アメリカ民謡。D897)。監督の楽譜(変ロ長調 4/4。docs/record/2026-11-29/john_brown_score_author.gif)
+  // アコーディオンらしい音(少しずらした 2 枚のリード、ふいごの息のゆれ)で旋律、伴奏は行進曲のズン・チャッ(1・3 拍にベース、2・4 拍に和音)。
+  // 楽団から離れるほど小さく聞こえるのは、マップの bgmLevel のまま。半音は B♭4 から、拍は 4 分音符 = 1。null は休み
+  const BANDS = (() => {
+    const head = [[-5, 1], [-5, 1], [-8, 0.75], [-5, 0.25], [0, 0.75], [2, 0.25], [4, 0.75], [4, 0.25], [4, 0.75], [2, 0.25]]; // ジョンブラウンはどれいの | かいほ
+    const mel = [
+      ...head, [0, 1.5], [null, 0.5], // うに
+      [-3, 1], [-3, 1], [0, 0.75], [-1, 0.25], [0, 0.75], [-3, 0.25], [-5, 0.75], [-3, 0.25], [-5, 0.75], [-8, 0.25], [-5, 1.5], [null, 0.5], // ジョンブラウンはどれいの | しあわせに
+      ...head, [0, 1], [0, 0.75], [0, 0.25], // ジョンブラウンはいのちを | すてたけどここ
+      [2, 1], [2, 1], [0, 1], [-1, 1], [0, 3], [null, 1], // ろはここ | に
+      [-5, 1.5], [-7, 0.5], [-8, 0.75], [-5, 0.25], [0, 0.75], [2, 0.25], [4, 2], [0, 1.5], [null, 0.5], // (合唱)はえあれそのしょう | がい
+      [-3, 1.5], [-1, 0.5], [0, 0.75], [-1, 0.25], [0, 0.75], [-3, 0.25], [-5, 2], [-8, 1.5], [null, 0.5], // みんしゅうのとも | よ
+      [-5, 1.5], [-7, 0.5], [-8, 0.75], [-5, 0.25], [0, 0.75], [2, 0.25], [4, 2], [0, 0.5], [null, 0.5], [0, 1], // はえあれその | しめいと
+      [2, 1], [2, 1], [0, 1], [-1, 1], [0, 3], [null, 1], // わのほこ | り
+    ];
+    // 拍ごとの和音(16 小節 × 4 拍)。b はベース(1 拍目、3 拍目)、t は 2・4 拍の和音
+    const C = { Bb: { b: [-24, -29], t: [-12, -8, -5] }, F7: { b: [-29, -22], t: [-13, -10, -7] }, Eb: { b: [-19, -24], t: [-15, -12, -7] }, D7: { b: [-20, -20], t: [-16, -13, -10] }, Gm: { b: [-27, -27], t: [-15, -12, -8] }, Bb7: { b: [-24, -24], t: [-14, -12, -8] }, Cm: { b: [-22, -27], t: [-15, -10, -7] } };
+    const bar = (a, b, c, d) => [a, b || a, c || a, d || c || a];
+    const ch = [
+      bar("Bb"), bar("Bb", "F7", "Bb", "Bb"), bar("Eb"), bar("Bb"),
+      bar("Bb"), bar("Bb", "D7", "Gm", "Bb7"), bar("Cm", "Cm", "Bb", "F7"), bar("Bb"),
+      bar("Bb"), bar("Bb"), bar("Eb"), bar("Bb"),
+      bar("Bb"), bar("Bb", "D7", "Gm", "Bb7"), bar("Cm", "Cm", "Bb", "F7"), bar("Bb"),
+    ].flat().map((k) => C[k]);
+    return { haihei: { beat: 60 / 100, base: 466.16, gap: 2, mel, ch } };
+  })();
+  function bandNode(m) {
+    const out = ctx.createGain();
+    out.gain.value = 0.42;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 2600;
+    lp.Q.value = 0.7;
+    lp.connect(out);
+    // 大広場のひびき
+    [[0.11, 0.3], [0.23, 0.22]].forEach(([d, f]) => {
+      const dl = ctx.createDelay(1);
+      dl.delayTime.value = d;
+      const fb = ctx.createGain();
+      fb.gain.value = f;
+      const w = ctx.createGain();
+      w.gain.value = 0.35;
+      lp.connect(dl);
+      dl.connect(fb).connect(dl);
+      dl.connect(w).connect(out);
+    });
+    // ふいごの息: ゆっくり大きさがゆれる
+    const bel = ctx.createGain();
+    bel.connect(lp);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.35;
+    const lg = ctx.createGain();
+    lg.gain.value = 0.08;
+    lfo.connect(lg).connect(bel.gain);
+    // リード: 旋律は少しずらした 2 枚(ミュゼット)と 1 オクターブ下を弱く、和音は 2 枚、ベースはのこぎりと四角
+    const PARTS = { mel: [[1, "sawtooth", 0.45, -6], [1, "sawtooth", 0.45, 6], [0.5, "square", 0.12, 0]], chord: [[1, "sawtooth", 0.5, 0], [1, "sawtooth", 0.5, 5]], bass: [[1, "sawtooth", 0.6, 0], [0.5, "square", 0.35, 0]] };
+    const reed = (semi, t0, dur, vol, kind) => {
+      const f = m.base * 2 ** (semi / 12);
+      const g = ctx.createGain();
+      const a = kind === "chord" ? 0.015 : 0.035;
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + a);
+      g.gain.setValueAtTime(vol * 0.9, t0 + Math.max(a, dur - 0.05));
+      g.gain.linearRampToValueAtTime(0, t0 + dur);
+      g.connect(bel);
+      PARTS[kind].forEach(([mul, type, amp, cents]) => {
+        const o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.value = f * mul;
+        o.detune.value = cents;
+        const og = ctx.createGain();
+        og.gain.value = amp;
+        o.connect(og).connect(g);
+        o.start(t0);
+        o.stop(t0 + dur + 0.02);
+      });
+    };
+    // 2 秒先までを 0.5 秒ごとに並べる(カノンと同じ。まとめて作ると、音がとぎれる)
+    let timer = null;
+    let r0 = 0; // この回の始まり
+    let mi = 0; // 旋律の、次に並べる音
+    let mt = 0;
+    let ci = 0; // 伴奏の、次に並べる拍
+    const total = m.ch.length * m.beat;
+    const queue = () => {
+      const until = ctx.currentTime + 2;
+      for (;;) {
+        while (mi < m.mel.length && mt < until) {
+          const [semi, b] = m.mel[mi++];
+          const d = b * m.beat;
+          if (semi != null) reed(semi, mt, d * 0.96, 0.16, "mel");
+          mt += d;
+        }
+        while (ci < m.ch.length && r0 + ci * m.beat < until) {
+          const c = m.ch[ci];
+          const tb = r0 + ci * m.beat;
+          const pos = ci % 4;
+          if (pos === 0 || pos === 2) reed(c.b[pos ? 1 : 0], tb, m.beat * 0.55, 0.13, "bass");
+          else c.t.forEach((semi) => reed(semi, tb, m.beat * 0.35, 0.045, "chord"));
+          ci++;
+        }
+        if (mi < m.mel.length || ci < m.ch.length) break;
+        r0 += total + m.gap; // 1 回ごとに少し間をあけて、また頭から
+        mi = ci = 0;
+        mt = r0;
+        if (r0 >= until) break;
+      }
+    };
+    out.start = () => {
+      lfo.start();
+      r0 = mt = ctx.currentTime + 0.6;
+      queue();
+      timer = setInterval(queue, 500);
+    };
+    out.stop = () => {
+      clearInterval(timer);
+      lfo.stop();
+      out.disconnect();
+    };
+    return out;
+  }
   // 鳴っている BGM に合図を送る(讃美歌の join、cut)。まだ鳴っていなければ何もしない
   function bgmCall(name, ...args) {
     const n = cur && cur.node;
@@ -494,6 +615,7 @@
       });
     else if (MELODIES[key]) start(melodyNode(MELODIES[key]));
     else if (HYMNS[key]) start(hymnNode(HYMNS[key]));
+    else if (BANDS[key]) start(bandNode(BANDS[key]));
     else if (key === "kaze") start(windNode());
     else start(droneNode(key));
     if (old) {

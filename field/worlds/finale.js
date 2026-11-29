@@ -622,12 +622,11 @@ const F_CREDITS = [
   ["制作日記", ["Claude"]],
   ["文字", ["DotGothic16", "(Fontworks)"]],
   ["道具", ["Claude Code", "GitHub", "Playwright"]],
-  ["音楽", ["Iskander Ramazanov", "（Pixabay）", "Kevin MacLeod", "Komiku"]],
+  ["音楽", ["Kevin MacLeod", "Komiku"]], // 廃兵院の 2 曲は、楽団のジョン・ブラウン(コードで鳴らす)にかえて外した(D897)
   ["スペシャルサンクス", ["太宰治"]],
 ];
 // 絵のあとに、まん中に字だけで出す(使った曲と音の出典と作者。todo 69、D301)。最後は、あそんでくれたあなた
 const F_CREDITS_TAIL = [
-  ["音楽", ["「Accordion Passion of the Roma」", "「Melancholic Accordion in the Rain」", "Music by Iskander from Pixabay"]],
   ["ジュークボックス", ["「Sock Hop」", "「Sax, Rock, and Roll」", "Kevin MacLeod（CC BY 3.0）", "「Surfing」 Komiku（CC0）", "Wikimedia Commons"]],
   ["音", ["赤ちゃんの笑い声", "reinsamba（CC BY 3.0）", "公園の遊び場", "foongaz（CC0）", "Wikimedia Commons"]],
   ["写真", ["国際宇宙ステーション、木星、月", "NASA（パブリックドメイン）", "Wikimedia Commons"]],
