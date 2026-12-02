@@ -1091,6 +1091,7 @@ const S_TV = {
     }
     if (sTv.mode !== "play") return true;
     sTv.t = (sTv.prog ? SDS.END : STV_END) + 1;
+    api.sfx("sds2Stop");
     api.warp("shop", "tv");
     return true;
   },
@@ -1116,13 +1117,16 @@ const S_TV = {
     const now = performance.now() / 1000;
     sTv.t += sTv.last ? Math.min(0.25, now - sTv.last) : 0;
     sTv.last = now;
-    while (sTv.sfxI < sfx.length && sTv.t >= sfx[sTv.sfxI][0]) api.sfx(sfx[sTv.sfxI++][1]);
-    if (sTv.t >= end) api.warp("shop", "tv");
+    while (sTv.sfxI < sfx.length && sTv.t >= sfx[sTv.sfxI][0]) api.sfx(...sfx[sTv.sfxI++].slice(1));
+    if (sTv.t >= end) {
+      api.sfx("sds2Stop"); // 人形劇の長い音も止める
+      api.warp("shop", "tv");
+    }
   },
   drawGround(ctx, ox, oy, img) {
     if (sTv.mode !== "play") return STM.draw(ctx, ox, oy, { screen: sTv.screen, sel: sTv.sel, t: sTv.mt, sub: sTv.sub }, img);
     SDS.lang = sTv.sub || "ru";
-    if (sTv.prog) SDS.draw(ctx, ox, oy, sTv.t);
+    if (sTv.prog) SDS.draw(ctx, ox, oy, sTv.t, img);
     else stvDraw(ctx, ox, oy);
   },
 };

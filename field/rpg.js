@@ -111,8 +111,8 @@ const ASSET_V = (() => {
       const api = {
         // 吹き出し。who: "player" またはオブジェクトid
         // 効果音を名前で鳴らす(D195)
-        sfx(name) {
-          if (window.bogiAudio) window.bogiAudio.sfx(name);
+        sfx(name, ...args) {
+          if (window.bogiAudio) window.bogiAudio.sfx(name, ...args);
         },
         bubble(who, text, ms = 2600) {
           if (window.bogiAudio && typeof text === "string") window.bogiAudio.fromText(text);

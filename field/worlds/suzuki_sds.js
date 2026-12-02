@@ -1,0 +1,956 @@
+// 断片: 荒川の鈴木商店。テレビの番組「深宇宙艦隊」の本編(人形劇の舞台、todo 406、D922〜D930)。
+// 試しは docs/record/2026-12-03/sds_stage/(full.py と scene*.py)と sds_rig/(rig.py、puppets.py)。それを書き写した。
+// 舞台と小道具は外注(PixelLab)の絵 sds_*.png、人形・波・光・群れ・幕はコードで描く(D926)。カメラは 3 台(引き、寄り、あおり)。
+// 字幕と頭のフレーバーは suzuki_tv2.js(SDS)が描く。ここは絵と、音の表(CUES)だけ。suzuki_tv2.js より前に読む。
+const SDS_SHOW = (() => {
+  const W = 480, H = 288, TOP = 24, BOT = 44;
+  let IMG = () => null; // 絵を名前で引く(drawGround の img)
+  const im = (k) => IMG(k);
+
+  // ---- 小さな道具 ----
+  const LCG = (seed) => {
+    let s = seed >>> 0 || 1;
+    const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+    r.uniform = (a, b) => a + r() * (b - a);
+    r.int = (a, b) => a + Math.floor(r() * (b - a + 1));
+    r.choice = (arr) => arr[Math.floor(r() * arr.length)];
+    return r;
+  };
+  const cl = (k) => Math.max(0, Math.min(1, k));
+  const ease = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
+  const C = (c, a) => (a === undefined ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, Math.min(1, a))})`);
+  const shade = (c, k) => c.map((v) => Math.max(0, Math.min(255, Math.floor(v * k))));
+  const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  const fillAll = (ctx, col, a) => { ctx.fillStyle = C(col, a); ctx.fillRect(0, 0, W, H); };
+  const line = (ctx, x0, y0, x1, y1, col, w = 1) => { ctx.strokeStyle = typeof col === "string" ? col : C(col); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+  const ell = (ctx, x0, y0, x1, y1, fill, outline, w = 1) => {
+    const rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2;
+    if (rx <= 0 || ry <= 0) return;
+    ctx.beginPath(); ctx.ellipse((x0 + x1) / 2, (y0 + y1) / 2, rx, ry, 0, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = typeof fill === "string" ? fill : C(fill); ctx.fill(); }
+    if (outline) { ctx.strokeStyle = typeof outline === "string" ? outline : C(outline); ctx.lineWidth = w; ctx.stroke(); }
+  };
+  const polyPath = (ctx, pts) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+  // 絵を置く。縮めるときはなめらかに(試しの BOX)、拡げるときはドットのまま(NEAREST)
+  const put = (ctx, img, x, y, w, h) => {
+    if (!img) return;
+    w = w ?? img.width; h = h ?? img.height;
+    const sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = w < img.width;
+    ctx.drawImage(img, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    ctx.imageSmoothingEnabled = sm;
+  };
+  // 光(ぼかした丸の代わりに、放射のグラデーション。Safari は ctx.filter のぼかしが効かない)
+  const radial = (ctx, cx, cy, rx, ry, col, stops) => {
+    if (rx <= 0 || ry <= 0) return;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    for (const [p, a] of stops) g.addColorStop(p, C(col, a));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  };
+  // 試しの glow(): 半径の段ごとの光の輪。輪は下の輪を置きかえる(足し合わない)ので、真ん中が a、ふちが a/10。なめらかなグラデーションにする
+  const GOLD = [255, 226, 160];
+  const glow = (ctx, cx, cy, r, a, col = GOLD) => {
+    const st = [[0, a / 255]];
+    for (let k = 1; k <= 10; k++) st.push([(k - 0.5) / 10, (a * (11 - k)) / 10 / 255]);
+    st.push([1, 0]);
+    radial(ctx, cx, cy, r * 1.08, r * 1.08, col, st);
+  };
+  // 画面ごと、ある色へ寄せる(試しの Image.blend)
+  const fade = (ctx, col, a) => { if (a > 0) fillAll(ctx, col, Math.min(1, a)); };
+
+  // ---- 読みこんだときに一度だけ作る絵(ぼかした背景、暗い帆、ステーブルの逆光) ----
+  const cache = new Map();
+  const once = (key, f) => { if (!cache.has(key)) cache.set(key, f()); return cache.get(key); };
+  // 1 つの面(Float32Array)を、箱のぼかしを 3 回かけてガウスのぼかしに近づける
+  const blur1 = (a, w, h, r) => {
+    if (r < 1) return a;
+    const tmp = new Float32Array(a.length);
+    for (let pass = 0; pass < 3; pass++) {
+      for (let y = 0; y < h; y++) {
+        let s = 0; const o = y * w;
+        for (let x = -r; x <= r; x++) s += a[o + Math.min(w - 1, Math.max(0, x))];
+        for (let x = 0; x < w; x++) {
+          tmp[o + x] = s / (2 * r + 1);
+          s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)];
+        }
+      }
+      for (let x = 0; x < w; x++) {
+        let s = 0;
+        for (let y = -r; y <= r; y++) s += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+        for (let y = 0; y < h; y++) {
+          a[y * w + x] = s / (2 * r + 1);
+          s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+        }
+      }
+    }
+    return a;
+  };
+  // 寄りのカメラのうしろの舞台: 箱を切り出して拡げ、ぼかして暗くする(粗いドットを見せない)
+  const blurbg = (name, box, k) => once(`bg|${name}|${box}|${k}`, () => {
+    const c = mk(W, H), x = c.getContext("2d", { willReadFrequently: true });
+    x.imageSmoothingEnabled = true;
+    x.drawImage(im(name), box[0], box[1], box[2] - box[0], box[3] - box[1], 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H), p = d.data, n = W * H;
+    for (let ch = 0; ch < 3; ch++) {
+      const a = new Float32Array(n);
+      for (let i = 0; i < n; i++) a[i] = p[i * 4 + ch];
+      blur1(a, W, H, 2);
+      for (let i = 0; i < n; i++) p[i * 4 + ch] = a[i] * k;
+    }
+    x.putImageData(d, 0, 0);
+    return c;
+  });
+  // 絵を暗くした写し(灯る前の帆など)
+  const dimmed = (name, w, h, k) => once(`dim|${name}|${w}|${h}|${k}`, () => {
+    const c = mk(w, h), x = c.getContext("2d");
+    put(x, im(name), 0, 0, w, h);
+    x.globalCompositeOperation = "source-atop"; x.fillStyle = `rgba(0,0,0,${1 - k})`; x.fillRect(0, 0, w, h);
+    return c;
+  });
+  // 影絵の幕を夜の色へ落とした絵(試しの screen_layer)
+  const SCR = [126, 44, 354, 194];
+  const screenLayer = (night) => once(`scr|${night}`, () => {
+    const c = mk(SCR[2] - SCR[0], SCR[3] - SCR[1]), x = c.getContext("2d");
+    x.drawImage(im("sds_shadow"), SCR[0], SCR[1], c.width, c.height, 0, 0, c.width, c.height);
+    x.globalCompositeOperation = "multiply";
+    x.fillStyle = C([255 - 175 * night, 255 - 165 * night, 255 - 90 * night]); x.fillRect(0, 0, c.width, c.height);
+    return c;
+  });
+  // ステーブルの張り子(高さ h): そのまま、黒い体、上と左右のふちの光、体の形の後光(D929)
+  const ST_W = 246, ST_H = 295;
+  const stab = (h) => once(`st|${h}`, () => {
+    const w = Math.round((ST_W * h) / ST_H);
+    const plain = mk(w, h), px = plain.getContext("2d", { willReadFrequently: true });
+    put(px, im("sds_stable"), 0, 0, w, h);
+    const A = new Float32Array(w * h), d = px.getImageData(0, 0, w, h).data;
+    for (let i = 0; i < w * h; i++) A[i] = d[i * 4 + 3];
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : A[y * w + x]);
+    const paint = (c, col, f) => {
+      const x = c.getContext("2d"), o = x.createImageData(c.width, c.height), q = o.data;
+      for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) {
+        const i = (y * c.width + xx) * 4, v = f(xx, y);
+        q[i] = col[0]; q[i + 1] = col[1]; q[i + 2] = col[2]; q[i + 3] = Math.max(0, Math.min(255, v));
+      }
+      x.putImageData(o, 0, 0); return c;
+    };
+    const k = Math.max(1, Math.round(h / 160));
+    const dark = paint(mk(w, h), [12, 10, 14], (x, y) => at(x, y));
+    const rim = paint(mk(w, h), [255, 226, 160], (x, y) => {
+      const a = at(x, y);
+      const top = Math.max(0, a - at(x, y - k));
+      const side = Math.max(Math.max(0, a - at(x - k, y)), Math.max(0, a - at(x + k, y)));
+      return Math.max(top, Math.floor(side / 2)) * 0.9;
+    });
+    const pad = 24, bw = w + pad * 2, bh = h + pad * 2, B = new Float32Array(bw * bh);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) B[(y + pad) * bw + x + pad] = A[y * w + x];
+    blur1(B, bw, bh, Math.max(3, Math.round(10 * Math.min(1, h / 200))));
+    const back = paint(mk(bw, bh), [255, 214, 140], (x, y) => B[y * bw + x] * 0.8);
+    return { plain, dark, rim, back, w, h, pad };
+  });
+
+  // ---- 人形(試しの sds_rig/rig.py、puppets.py)。部品を関節で回し、彫った木の平らな面で塗り分ける ----
+  const WOOD = [[222, 176, 118], [184, 132, 80], [132, 88, 50], [94, 60, 34]];
+  const NAVY = [[60, 82, 150], [38, 54, 108], [22, 32, 70]];
+  const GOLDS = [[244, 206, 110], [196, 150, 56]];
+  const WHITE = [[240, 240, 232], [196, 198, 200]];
+  const SHOE = [[70, 70, 80], [28, 28, 36]];
+  const GREY = [[214, 214, 220], [150, 150, 160]];
+  const cols = (c) => [c, shade(c, 0.72), shade(c, 0.5)];
+  class Pen {
+    constructor(ctx, ox, oy, s) { this.c = ctx; this.ox = ox; this.oy = oy; this.s = s; }
+    P(p) { return [this.ox + p[0] * this.s, this.oy + p[1] * this.s]; }
+    poly(pts, fill, outline) {
+      polyPath(this.c, pts.map((p) => this.P(p)));
+      if (fill) { this.c.fillStyle = C(fill); this.c.fill(); }
+      if (outline) { this.c.strokeStyle = C(outline); this.c.lineWidth = 1; this.c.stroke(); }
+    }
+    line(a, b, fill, w = 1) { const p = this.P(a), q = this.P(b); line(this.c, p[0], p[1], q[0], q[1], fill, w); }
+    dot(p, r, fill, outline) {
+      const [x, y] = this.P(p), rr = Math.max(1, Math.round(r * this.s));
+      ell(this.c, x - rr, y - rr, x + rr, y + rr, fill && C(fill), outline && C(outline));
+    }
+  }
+  // 関節 a から角度 ang(0 = 真下、正 = 右回り)へ長さ L の部品。左半分を明るく(光は左上から)
+  const seg = (pen, a, ang, L, w0, w1, cs, outline) => {
+    const d = [-Math.sin(ang), Math.cos(ang)], n = [Math.cos(ang), Math.sin(ang)];
+    const b = [a[0] + d[0] * L, a[1] + d[1] * L];
+    const p1 = [a[0] - (n[0] * w0) / 2, a[1] - (n[1] * w0) / 2], p2 = [a[0] + (n[0] * w0) / 2, a[1] + (n[1] * w0) / 2];
+    const p3 = [b[0] + (n[0] * w1) / 2, b[1] + (n[1] * w1) / 2], p4 = [b[0] - (n[0] * w1) / 2, b[1] - (n[1] * w1) / 2];
+    pen.poly([p1, p2, p3, p4], cs[1], outline);
+    pen.poly([p1, a, b, p4], cs[0]);
+    return b;
+  };
+  // 彫った木の頭。R は顔の半幅。look = 1 で見上げる。hat = [種類, 色]
+  const head = (pen, hc, R, look = 0, hat = null, hair = null, beard = null, tilt = 0) => {
+    const hx = hc[0] + tilt * 2, hy = hc[1], w = R, h = R * 1.1, up = look * R * 0.35;
+    pen.poly([[hx - w, hy - h], [hx + w, hy - h], [hx + w * 1.05, hy + h * 0.15], [hx + w * 0.6, hy + h], [hx - w * 0.6, hy + h], [hx - w * 1.05, hy + h * 0.15]], WOOD[2], WOOD[3]);
+    pen.poly([[hx - w, hy - h], [hx, hy - h], [hx, hy + h], [hx - w * 0.6, hy + h], [hx - w * 1.05, hy + h * 0.15]], WOOD[1]);
+    pen.poly([[hx - w * 0.9, hy - h * 0.7], [hx - 0.1 * w, hy - h * 0.7], [hx - 0.1 * w, hy + h * 0.15 - up], [hx - w * 0.95, hy + h * 0.15 - up]], WOOD[0]);
+    if (look > 0.3) pen.poly([[hx - w * 0.6, hy + h], [hx + w * 0.6, hy + h], [hx + w * 0.4, hy + h * 1.15], [hx - w * 0.4, hy + h * 1.15]], WOOD[0]);
+    const ey = hy - h * 0.2 - up;
+    pen.line([hx - w * 0.65, ey], [hx - w * 0.25, ey], [40, 24, 14]); pen.line([hx + w * 0.3, ey], [hx + w * 0.7, ey], [40, 24, 14]);
+    pen.poly([[hx - 0.1 * w, ey + 0.5], [hx + 0.18 * w, ey + 0.5], [hx + 0.3 * w, ey + h * 0.4], [hx - 0.1 * w, ey + h * 0.4]], WOOD[2]);
+    const my = ey + h * 0.62;
+    if (beard === "moustache") {
+      pen.poly([[hx, my - 0.6], [hx - w * 0.8, my], [hx - w * 0.85, my + h * 0.25], [hx - w * 0.25, my + h * 0.1]], GREY[1]);
+      pen.poly([[hx + 0.1 * w, my - 0.6], [hx + w * 0.9, my], [hx + w * 0.95, my + h * 0.25], [hx + w * 0.35, my + h * 0.1]], GREY[1]);
+    }
+    pen.line([hx - w * 0.25, my + h * 0.28], [hx + w * 0.35, my + h * 0.28], WOOD[3]);
+    if (hair) {
+      pen.poly([[hx - w * 1.1, hy - h * 0.9], [hx - w * 0.85, hy - h * 0.9], [hx - w * 0.85, hy + h * 0.1], [hx - w * 1.12, hy]], hair);
+      pen.poly([[hx + w * 1.1, hy - h * 0.9], [hx + w * 0.85, hy - h * 0.9], [hx + w * 0.85, hy + h * 0.1], [hx + w * 1.12, hy]], shade(hair, 0.75));
+    }
+    if (hat) {
+      const [kind, col] = hat;
+      if (kind === "cap") {
+        pen.poly([[hx - w * 1.25, hy - h * 0.95], [hx + w * 1.25, hy - h * 0.95], [hx + w * 1.4, hy - h * 1.5], [hx + w, hy - h * 1.9], [hx - w, hy - h * 1.9], [hx - w * 1.4, hy - h * 1.5]], WHITE[0], WHITE[1]);
+        pen.poly([[hx - w * 1.25, hy - h * 1.05], [hx + w * 1.25, hy - h * 1.05], [hx + w * 1.25, hy - h * 0.85], [hx - w * 1.25, hy - h * 0.85]], NAVY[2]);
+        pen.poly([[hx - w * 1.05, hy - h * 0.85], [hx + w * 1.05, hy - h * 0.85], [hx + w * 0.75, hy - h * 0.5], [hx - w * 0.75, hy - h * 0.5]], [16, 18, 30]);
+        pen.dot([hx, hy - h * 1.3], w * 0.18, GOLDS[0]);
+      } else if (kind === "knit") {
+        pen.poly([[hx - w * 1.15, hy - h * 0.55], [hx + w * 1.15, hy - h * 0.55], [hx + w * 0.95, hy - h * 1.6], [hx - w * 0.95, hy - h * 1.6]], col, shade(col, 0.5));
+        pen.poly([[hx - w * 1.15, hy - h * 0.55], [hx, hy - h * 0.55], [hx, hy - h * 1.6], [hx - w * 0.95, hy - h * 1.6]], shade(col, 1.15));
+        pen.poly([[hx - w * 1.2, hy - h * 0.75], [hx + w * 1.2, hy - h * 0.75], [hx + w * 1.2, hy - h * 0.45], [hx - w * 1.2, hy - h * 0.45]], shade(col, 0.75));
+        pen.dot([hx, hy - h * 1.75], w * 0.35, shade(col, 1.2), shade(col, 0.6));
+      } else if (kind === "hood") {
+        pen.poly([[hx - w * 1.35, hy + h * 0.4], [hx - w * 1.25, hy - h * 1.2], [hx, hy - h * 1.6], [hx + w * 1.25, hy - h * 1.2], [hx + w * 1.35, hy + h * 0.4], [hx + w * 1.05, hy + h * 0.2], [hx + w, hy - h * 0.85], [hx - w, hy - h * 0.85], [hx - w * 1.05, hy + h * 0.2]], col, shade(col, 0.5));
+      }
+    }
+    return [hx, hat ? hy - h * 1.9 : hy - h];
+  };
+  const body = (pen, t, s) => {
+    const ph = s.ph || 0;
+    const bob = Math.sin(t * 4.2 + ph) * 0.7, sway = Math.sin(t * 1.3 + ph) * 0.04;
+    const pel = [0, bob], out = shade(s.coat, 0.4);
+    const step = s.march ? Math.sin(t * Math.PI * 2.1 + ph) : 0;
+    for (const side of [1, -1]) {
+      const hip = [side * s.hipw, pel[1] + 2], lift = Math.max(0, side * step);
+      const k = seg(pen, hip, -side * 0.06 + sway, s.th - 0.4 * s.th * lift, s.legw, s.legw * 0.9, cols(s.legs), shade(s.legs, 0.4));
+      pen.dot(k, s.legw * 0.27, shade(s.legs, 0.45));
+      const f = seg(pen, k, side * 0.18 * lift + sway, s.sh, s.legw * 0.9, s.legw * 0.82, cols(s.legs), shade(s.legs, 0.4));
+      pen.poly([[f[0] - 2.5, f[1] - 0.5], [f[0] + 2.5, f[1] - 0.5], [f[0] + 2.8 + side * 1.2, f[1] + 2.5], [f[0] - 2.8 + side * 1.2, f[1] + 2.5]], SHOE[1], [10, 10, 14]);
+    }
+    const sh = [pel[0], pel[1] - s.torso], sk = s.skirt ?? 9;
+    pen.poly([[-s.waist, pel[1] + sk], [s.waist, pel[1] + sk], [sh[0] + s.shw, sh[1] + 1], [sh[0] - s.shw, sh[1] + 1]], shade(s.coat, 0.75), out);
+    pen.poly([[-s.waist, pel[1] + sk], [0, pel[1] + sk], [0, sh[1] + 1], [sh[0] - s.shw, sh[1] + 1]], s.coat);
+    if (s.trim) {
+      for (let i = 0; i < 4; i++) { const y = sh[1] + 4 + i * 3.2; pen.line([-4, y], [4, y], GOLDS[i % 2]); }
+      pen.poly([[-s.shw - 1, sh[1] + 0.5], [-s.shw + 3.5, sh[1] - 0.5], [-s.shw + 3.5, sh[1] + 2.5], [-s.shw - 1, sh[1] + 2.5]], GOLDS[1]);
+      pen.poly([[s.shw + 1, sh[1] + 0.5], [s.shw - 3.5, sh[1] - 0.5], [s.shw - 3.5, sh[1] + 2.5], [s.shw + 1, sh[1] + 2.5]], GOLDS[1]);
+    }
+    if (s.scarf) {
+      const sc = s.scarf;
+      pen.poly([[-5, sh[1] - 0.5], [5, sh[1] - 0.5], [4, sh[1] + 3], [-4, sh[1] + 3]], sc);
+      pen.poly([[2, sh[1] + 2], [5, sh[1] + 2], [5.5, sh[1] + 11], [2.5, sh[1] + 11]], shade(sc, 0.85));
+    }
+    if (s.back) s.back(pen, t, sh, pel);
+    const hands = {}, pose = s.pose(t);
+    for (const side of [-1, 1]) {
+      const [ou, of] = pose[side];
+      const s0 = [side * (s.shw - 0.5), sh[1] + 2], ua = -side * ou + sway, fa = -side * of + sway;
+      const e = seg(pen, s0, ua, s.ua, s.armw, s.armw * 0.92, cols(s.coat), out);
+      pen.dot(e, s.armw * 0.28, shade(s.coat, 0.45));
+      const w = seg(pen, e, fa, s.fa, s.armw * 0.92, s.armw * 0.85, cols(s.coat), out);
+      pen.dot(w, 1.0, WOOD[3]);
+      const hd = seg(pen, w, fa, 4.2, 3.4, 3.0, WOOD, WOOD[3]);
+      hands[side] = [w, hd, fa];
+    }
+    seg(pen, [0, sh[1]], Math.PI, 3, 3, 3, WOOD, WOOD[3]);
+    const top = head(pen, [sway * 10, sh[1] - 1 - s.R * 1.1], s.R, s.look || 0, s.hat, s.hair, s.beard);
+    if (s.prop) s.prop(pen, t, hands, sh);
+    return [top, hands[-1][1], hands[1][1]];
+  };
+  // 動き(姿勢: 左右の腕の [上腕, 前腕] の開き)と持ち物
+  const SPECS = {};
+  const P_conduct = (t) => {
+    const beat = (t * 2.1) % 1, up = (1 - beat) ** 2, ou = 0.2 + 2.2 * up;
+    return { [-1]: [0.12 + Math.sin(t * 2.6) * 0.06, 0.15 + Math.sin(t * 3.1) * 0.1], 1: [ou, ou - 0.5 - 0.6 * (1 - up) + 0.25 * Math.sin(t * 9) * (1 - up)] };
+  };
+  const prop_baton = (pen, t, hands) => { const [w, hd, fa] = hands[1], a = fa - 0.5; pen.line(w, [hd[0] - Math.sin(a) * 13, hd[1] + Math.cos(a) * 13], WHITE[0]); };
+  const P_trumpet = (t) => { const k = Math.sin(t * 4.2) * 0.06; return { [-1]: [0.15 + k, -2.75 + k], 1: [0.45 - k, -2.35 - k] }; };
+  const prop_trumpet = (pen, t, hands, sh) => {
+    const R = SPECS.trumpeter.R, mouth = [0.6, sh[1] - 1 - R * 1.1 + R * 0.75], bell = [mouth[0] + 15, mouth[1] - 6 + Math.sin(t * 4.2) * 1.2];
+    pen.line(mouth, bell, GOLDS[1], 2);
+    pen.line([mouth[0], mouth[1] - 0.6], [bell[0], bell[1] - 0.6], GOLDS[0], 1);
+    pen.poly([[bell[0] - 1, bell[1] - 3], [bell[0] + 3, bell[1] - 5], [bell[0] + 4.5, bell[1] + 2], [bell[0] + 1, bell[1] + 1.5]], GOLDS[0], GOLDS[1]);
+  };
+  const P_drum = (t) => { const beat = (t * 2.1) % 1, up = (1 - beat) ** 3; return { [-1]: [0.5, -0.6], 1: [0.3 + 1.6 * up, -0.2 + 1.0 * up] }; };
+  const back_drum = (pen, t, sh) => {
+    const cx = 0, cy = sh[1] + 12;
+    pen.dot([cx, cy], 9.5, [236, 228, 208], [150, 40, 40]); pen.dot([cx, cy], 8, [236, 228, 208]);
+    pen.line([cx - 9.5, cy - 3], [cx + 9.5, cy - 3], [170, 40, 40]); pen.line([cx - 9.5, cy + 3], [cx + 9.5, cy + 3], [170, 40, 40]);
+  };
+  const prop_mallet = (pen, t, hands) => {
+    const [, hd, fa] = hands[1], tip = [hd[0] - Math.sin(fa - 0.3) * 7, hd[1] + Math.cos(fa - 0.3) * 7];
+    pen.line(hd, tip, WOOD[1]); pen.dot(tip, 1.6, [230, 224, 210], WOOD[3]);
+  };
+  const P_raise = (t) => { const k = Math.sin(t * 1.8) * 0.12; return { [-1]: [2.85 + k, 3.0 + k], 1: [2.8 - k, 2.95 - k] }; };
+  const prop_scarf = (pen, t, hands) => {
+    const hl = hands[-1][1], hr = hands[1][1], pts = [];
+    for (let i = 0; i < 9; i++) { const u = i / 8; pts.push([hl[0] + (hr[0] - hl[0]) * u, hl[1] + (hr[1] - hl[1]) * u + Math.sin(u * Math.PI) * 2]); }
+    for (let i = 0; i < 8; i++) pen.line(pts[i], pts[i + 1], [200, 50, 40], 4);
+    const tail = [0, 1, 2, 3, 4].map((i) => [hr[0] + 2 + i * 2.2, hr[1] + i * 1.2 + Math.sin(t * 5 + i) * 1.6]);
+    for (let i = 0; i < 4; i++) pen.line(tail[i], tail[i + 1], i % 2 ? [220, 160, 40] : [200, 50, 40], 4);
+  };
+  const P_chest = (t) => { const k = Math.sin(t * 1.2) * 0.04; return { [-1]: [0.25 + k, -1.9], 1: [0.25 - k, -1.9] }; };
+  const prop_cap = (pen, t, hands) => {
+    const m = [(hands[-1][1][0] + hands[1][1][0]) / 2, (hands[-1][1][1] + hands[1][1][1]) / 2 - 1];
+    pen.poly([[m[0] - 5, m[1] - 2], [m[0] + 5, m[1] - 2], [m[0] + 6, m[1] + 3], [m[0] - 6, m[1] + 3]], [70, 84, 110], [36, 44, 60]);
+    pen.poly([[m[0] - 6, m[1] + 2], [m[0] + 6, m[1] + 2], [m[0] + 6, m[1] + 4], [m[0] - 6, m[1] + 4]], [50, 60, 80]);
+  };
+  const P_hold_child = () => ({ [-1]: [0.1, -0.9], 1: [0.1, -0.9] });
+  const P_reach = (t) => { const k = Math.sin(t * 3.3) * 0.2; return { [-1]: [2.3 + k, 2.4 + k], 1: [2.7 - k, 2.9 - k] }; };
+  const P_tape = (t) => { const k = Math.sin(t * 1.1) * 0.05; return { [-1]: [0.55 + k, -1.75], 1: [0.6 - k, -1.8] }; };
+  const prop_researcher = (pen, t, hands, sh) => {
+    const R = SPECS.researcher.R, look = SPECS.researcher.look, hy = sh[1] - 1 - R * 1.1, ey = hy - R * 1.1 * 0.2 - look * R * 0.35;
+    for (const cx of [-R * 0.45, R * 0.5]) pen.poly([[cx - R * 0.32, ey - 1.1], [cx + R * 0.32, ey - 1.1], [cx + R * 0.32, ey + 1.1], [cx - R * 0.32, ey + 1.1]], null, [30, 26, 24]);
+    pen.line([-R * 0.13, ey - 0.5], [R * 0.18, ey - 0.5], [30, 26, 24]);
+  };
+  const P_operator = (t) => { const k = Math.sin(t * 2.3) * 0.15; return { [-1]: [2.2, 3.1], 1: [0.9 + k, -0.4 + k] }; };
+  const prop_operator = (pen, t, hands, sh) => {
+    const R = SPECS.operator.R, hy = sh[1] - 1 - R * 1.1;
+    pen.poly([[-R * 1.05, hy - R * 1.25], [R * 1.05, hy - R * 1.25], [R * 1.05, hy - R * 1.0], [-R * 1.05, hy - R * 1.0]], [40, 40, 46]);
+    for (const cx of [-R * 1.15, R * 1.15]) pen.poly([[cx - 1.6, hy - R * 0.5], [cx + 1.6, hy - R * 0.5], [cx + 1.6, hy + R * 0.35], [cx - 1.6, hy + R * 0.35]], [56, 56, 64], [20, 20, 24]);
+  };
+  const BAND = { coat: NAVY[0], legs: NAVY[1], trim: true, hat: ["cap", null], march: true, hipw: 4, legw: 6, armw: 5 };
+  Object.assign(SPECS, {
+    bandmaster: { ...BAND, R: 6, torso: 20, shw: 8.5, waist: 7.5, th: 12, sh: 11, ua: 10, fa: 9, beard: "moustache", hair: [200, 200, 206], pose: P_conduct, prop: prop_baton },
+    trumpeter: { ...BAND, R: 5.8, torso: 18, shw: 7.5, waist: 6.5, th: 11, sh: 10.5, ua: 9, fa: 8, look: 0.6, pose: P_trumpet, prop: prop_trumpet, ph: 1.1 },
+    drummer: { ...BAND, R: 6.2, torso: 19, shw: 10, waist: 9.5, th: 10.5, sh: 10, ua: 9.5, fa: 8.5, legw: 7, pose: P_drum, prop: prop_mallet, back: back_drum, ph: 2.2 },
+    grandma: { coat: [176, 92, 52], legs: [90, 60, 50], hat: ["hood", [196, 60, 48]], R: 6.4, torso: 14, shw: 8, waist: 10, skirt: 17, th: 6, sh: 6, ua: 7.5, fa: 7, hipw: 3.5, legw: 5, armw: 4.6, look: 1.0, pose: P_raise, prop: prop_scarf, ph: 0.4 },
+    father: { coat: [92, 110, 64], legs: [80, 70, 60], hat: null, hair: [70, 46, 30], scarf: [220, 120, 40], R: 6.2, torso: 17, shw: 9, waist: 8.5, skirt: 6, th: 10, sh: 9.5, ua: 9, fa: 8, hipw: 4, legw: 6, armw: 5, look: 0.8, pose: P_hold_child, ph: 0.8 },
+    child: { coat: [230, 140, 40], legs: [60, 100, 70], hat: ["knit", [60, 140, 90]], R: 4.8, torso: 9, shw: 5, waist: 5, skirt: 3, th: 5.5, sh: 5, ua: 5.5, fa: 5, hipw: 5.5, legw: 3.6, armw: 3.2, look: 1.0, pose: P_reach, ph: 1.9 },
+    worker: { coat: [84, 100, 124], legs: [70, 84, 104], hat: null, hair: [120, 110, 100], scarf: [214, 120, 50], R: 6.2, torso: 18, shw: 9, waist: 8.5, skirt: 5, th: 11, sh: 10, ua: 9, fa: 8.5, hipw: 4.2, legw: 6.4, armw: 5.2, look: 0.9, pose: P_chest, prop: prop_cap, ph: 1.4 },
+    researcher: { coat: [232, 232, 222], legs: [90, 86, 80], hair: [150, 150, 156], R: 6.2, torso: 19, shw: 8.5, waist: 8, skirt: 12, th: 11, sh: 10, ua: 9, fa: 8.5, hipw: 4, legw: 6, armw: 5, look: 0.0, pose: P_tape, prop: prop_researcher, ph: 0.3 },
+    operator: { coat: [110, 92, 70], legs: [64, 62, 70], hair: [60, 40, 28], R: 6.0, torso: 17, shw: 8.5, waist: 8, skirt: 6, th: 10.5, sh: 10, ua: 9, fa: 8, hipw: 4, legw: 6, armw: 5, look: 0.1, pose: P_operator, prop: prop_operator, ph: 1.7 },
+  });
+  // 名前の人形を (x, y)(腰の位置)に倍率 s で描き、糸の付く点(画面の座標)を返す
+  const puppet = (ctx, name, x, y, s, t) => {
+    const pen = new Pen(ctx, x, y, s);
+    if (name === "father_child") {
+      const F = SPECS.father, pts = body(pen, t, F);
+      const shY = Math.sin(t * 4.2 + F.ph) * 0.7 - F.torso;
+      const cpen = new Pen(ctx, x, y + (shY - 1 - F.R * 2.2) * s, s);
+      const cpts = body(cpen, t, SPECS.child);
+      const sway = Math.sin(t * 1.3 + F.ph) * 0.04;
+      head(pen, [sway * 10, shY - 1 - F.R * 1.1], F.R, F.look, F.hat, F.hair, F.beard); // 子の体が父の頭を隠さないよう、頭を描き直す
+      return pts.slice(1).map((p) => pen.P(p)).concat(cpts.map((p) => cpen.P(p)));
+    }
+    return body(pen, t, SPECS[name]).map((p) => pen.P(p));
+  };
+  const strings = (ctx, pts, top = 0, col = [120, 120, 128]) => { for (const [x, y] of pts) line(ctx, x, top, x, y, col); };
+  // 手前の見送りの板(うしろ姿の切り抜き。腕がゆっくり上がり下がり)
+  const crowd = (ctx, t, y0, rows = 2, seed = 3) => {
+    const r = LCG(seed);
+    const PAL = [[150, 60, 50], [60, 90, 120], [170, 120, 50], [70, 100, 70], [110, 80, 110], [90, 70, 56]];
+    const HAT = [[200, 70, 50], [60, 120, 160], [220, 170, 60], [90, 140, 90], [240, 236, 226], [70, 60, 56]];
+    for (let row = 0; row < rows; row++) {
+      const yy = y0 + row * 18, bob = Math.round(Math.sin(t * 2 + row) * 1);
+      let x = -8 + row * 11;
+      while (x < W + 10) {
+        const w = r.int(16, 22), c = r.choice(PAL), hc = r.choice(HAT), hx = x + Math.floor(w / 2), top = yy + bob + r.int(-2, 3);
+        polyPath(ctx, [[x, H + 40], [x + 2, top + 12], [x + w - 2, top + 12], [x + w, H + 40]]);
+        ctx.fillStyle = C(c); ctx.fill(); ctx.strokeStyle = "rgb(30,24,20)"; ctx.lineWidth = 1; ctx.stroke();
+        ell(ctx, hx - 6, top, hx + 6, top + 13, hc, [30, 24, 20]);
+        if (r() < 0.3) ell(ctx, hx - 2, top - 3, hx + 2, top + 1, hc);
+        if (r() < 0.55) {
+          const upa = Math.floor(t * 1.2 + x) % 2 === 0, ax = hx + (r() < 0.5 ? 8 : -8);
+          line(ctx, hx, top + 15, ax, top - (upa ? 10 : 2), c, 4);
+          ell(ctx, ax - 2, top - (upa ? 12 : 4), ax + 2, top - (upa ? 8 : 0), [196, 150, 100]);
+        }
+        x += w - 3;
+      }
+      line(ctx, 0, yy + 40, W, yy + 40, [150, 110, 70]);
+    }
+  };
+
+  // ---- 舞台の部品 ----
+  const STARS2 = (() => { const r = LCG(5); return Array.from({ length: 70 }, () => [Math.floor(r() * W), TOP + Math.floor(r() * (200 - TOP)), r()]); })();
+  // 黒い舞台: 黒幕の豆電球と、床の光の溜まり
+  const blackStage = (ctx, t, light = 1) => {
+    fillAll(ctx, [6, 6, 12]);
+    ctx.fillStyle = "rgb(200,200,170)";
+    for (const [x, y, p] of STARS2) if (Math.sin(t * 2 + p * 20) > -0.6) ctx.fillRect(x, y, 1, 1);
+    for (let r = 120; r > 0; r -= 12) {
+      const k = (120 - r) / 120;
+      ell(ctx, W / 2 - r * 1.7, 236 - r * 0.18, W / 2 + r * 1.7, 236 + r * 0.18, [8 + 40 * light * k + 6, 8 + 40 * light * k + 4, 8 + 40 * light * k]);
+    }
+  };
+  // 扉の輪: u = 0 で閉じた小さな光の点、1 で開ききる
+  const door = (ctx, cx, cy, size, u, t) => {
+    const s = Math.max(2, Math.floor(size * (0.08 + 0.92 * ease(u))));
+    for (let k = 6; k > 0; k--) {
+      const r = s * 0.42 + k * 3 * (0.6 + 0.4 * Math.sin(t * 3));
+      ell(ctx, cx - r, cy - r, cx + r, cy + r, null, C([150, 200, 255], (26 * ease(u) * (7 - k)) / 6 / 255), 3);
+    }
+    line(ctx, cx - s * 0.3, 0, cx - s * 0.3, cy - s * 0.4, [150, 150, 160]); line(ctx, cx + s * 0.3, 0, cx + s * 0.3, cy - s * 0.4, [150, 150, 160]);
+    put(ctx, im("sds_door"), Math.floor(cx - s / 2), Math.floor(cy - s / 2), s, s);
+    if (u < 0.35) { const r = Math.max(0.5, 3 + 3 * Math.sin(t * 12)); ell(ctx, cx - r, cy - r, cx + r, cy + r, [230, 245, 255]); }
+  };
+  // 地球の張り子(切り抜いた絵。試しの 128 の升目の (19, 13) から)。k は大きさ
+  const earth = (ctx, cx, top, t, k = 1) => put(ctx, im("sds_earth"), cx - 64 * k + 19 * k, top + Math.sin(t * 1.5) * 1.5 + 13 * k, 90 * k, 115 * k);
+  const waves = (ctx, t, y, amp, col, dark, ph, x0 = 60, x1 = 420, k = 14) => {
+    const off = Math.sin(t * 1.2 + ph) * 6, pts = [[x0, y + amp * 3]];
+    for (let x = x0; x <= x1; x += 4) pts.push([x, y + 4 - Math.abs(Math.sin((x + off) / k)) * amp]);
+    pts.push([x1, y + amp * 3]);
+    polyPath(ctx, pts); ctx.fillStyle = C(col); ctx.fill();
+    for (let x = x0 + 4; x < x1; x += k * 2) { const xx = x + off; line(ctx, xx, y + 1, xx + 6, y, [200, 220, 240]); }
+    line(ctx, x0, y + amp * 3 - 1, x1, y + amp * 3 - 1, dark);
+  };
+  // 帆の吊り物: テグスで吊られ、照り返しが走る
+  const sailProp = (ctx, x, y, w, t, lineTop = 0) => {
+    line(ctx, x + w / 2, lineTop, x + w / 2, y + 4, [150, 150, 160]);
+    put(ctx, im("sds_sail"), Math.round(x), Math.round(y), w, w);
+    const g = (t * 0.5) % 2;
+    if (g < 1) { const gx = x + w * 0.15 + g * w * 0.7; line(ctx, gx, y + w * 0.28, gx + w * 0.1, y + w * 0.72, [255, 255, 240], Math.max(1, Math.floor(w / 60))); }
+  };
+
+  // ---- 場面 0・6: 影絵の幕(D928) ----
+  const SHADOW = [34, 26, 22];
+  const STARS0 = (() => { const r = LCG(11); return Array.from({ length: 80 }, () => [r.uniform(SCR[0] + 6, SCR[2] - 6), r.uniform(SCR[1] + 6, SCR[1] + 100)]); })();
+  // 群れ: 中心から、ゆれながらのびる触手のかたまり。赤い目(影絵では赤いセロハンの穴)
+  const swarm = (ctx, cx, cy, size, t, col, eyes = true, seed = 3, n = 26) => {
+    const r = LCG(seed), cs = typeof col === "string" ? col : C(col);
+    ell(ctx, cx - size * 0.45, cy - size * 0.32, cx + size * 0.45, cy + size * 0.32, cs);
+    ctx.strokeStyle = cs; ctx.lineCap = "round";
+    for (let i = 0; i < n; i++) {
+      const a0 = r.uniform(0, Math.PI * 2), L = size * r.uniform(0.5, 1.0), w0 = (r.uniform(2, 5) * size) / 60;
+      let x = cx, y = cy;
+      for (let k = 0; k < 8; k++) {
+        const u = k / 8, a = a0 + Math.sin(t * 1.3 + i + u * 4) * 0.5;
+        const nx = x + (Math.cos(a) * L) / 8, ny = y + ((Math.sin(a) * L) / 8) * 0.7;
+        ctx.lineWidth = Math.max(1, Math.round(w0 * (1 - u) + 1));
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(nx, ny); ctx.stroke();
+        x = nx; y = ny;
+      }
+    }
+    ctx.lineCap = "butt";
+    if (eyes) for (let i = 0; i < 6; i++) {
+      const ex = cx + r.uniform(-0.35, 0.35) * size, ey = cy + r.uniform(-0.22, 0.22) * size, k = 1.5 + Math.sin(t * 4 + i) * 0.8;
+      ell(ctx, ex - k, ey - k, ex + k, ey + k, [230, 40, 30]);
+    }
+  };
+  // 幕の下に、見上げる人々の影(bow = 1 でうつむく)。幕の中の座標
+  const people = (ctx, t, bow) => {
+    const base = SCR[3] - SCR[1] - 2;
+    for (let i = 0, x = 14; x < 140; x += 22, i++) {
+      const h = 26 + (i % 3) * 4, hy = base - h;
+      polyPath(ctx, [[x - 7, base], [x - 5, hy + 8], [x + 5, hy + 8], [x + 7, base]]); ctx.fillStyle = C(SHADOW); ctx.fill();
+      ell(ctx, x - 5, hy - 2 + 3 * bow, x + 5, hy + 8 + 3 * bow, SHADOW);
+      if (i % 2 === 0 && bow < 0.5) line(ctx, x + 3, hy + 12, x + 10, hy - 4, SHADOW, 3);
+    }
+  };
+  // 幕の中を描く(幕の左上を原点にして、幕の外は切る)
+  const onScreen = (ctx, night, f) => {
+    put(ctx, im("sds_shadow"), 0, 0);
+    ctx.save(); ctx.translate(SCR[0], SCR[1]);
+    ctx.beginPath(); ctx.rect(0, 0, SCR[2] - SCR[0], SCR[3] - SCR[1]); ctx.clip();
+    ctx.drawImage(screenLayer(night), 0, 0);
+    f(SCR[2] - SCR[0], SCR[3] - SCR[1]);
+    ctx.restore();
+  };
+  const cam1Shadow = (ctx, t, phase) => onScreen(ctx, 0.9, () => {
+    const pathX = SCR[0] - 60 + t * 22; // 群れが左から右へ渡り、通ったあとの星が消える
+    for (const [x, y] of STARS0) {
+      const lx = x - SCR[0], ly = y - SCR[1];
+      if (!(lx < pathX + 30 - SCR[0]) && Math.sin(t * 3 + x) > -0.7) {
+        ctx.fillStyle = "rgb(255,250,220)"; ctx.fillRect(Math.round(lx), Math.round(ly), 1, 1);
+        ctx.fillStyle = "rgb(200,200,180)"; ctx.fillRect(Math.round(lx) + 1, Math.round(ly), 1, 1);
+      }
+    }
+    if (phase >= 1) ell(ctx, 172, 96, 214, 138, SHADOW); // 地球の影
+    swarm(ctx, pathX - SCR[0], 46 + Math.sin(t) * 4, 70 + phase * 20, t, SHADOW);
+    people(ctx, t, phase === 2 ? 1 : 0);
+  });
+  // 場面 6: 地球は色セロハンの丸。兵器の影が上がって宙で止まり、群れが包む。最後は白
+  const cam1FallShadow = (ctx, t) => {
+    onScreen(ctx, 0.75, (sw, shh) => {
+      const ex = Math.floor(sw / 2) - 30, ey = shh - 70;
+      ctx.globalAlpha = 0.75; put(ctx, im("sds_earth"), ex, ey, 60, 60); ctx.globalAlpha = 1; // 色セロハンの丸
+      const stop = 2.5, k0 = Math.min(1, t / stop) ** 0.7, shake = t > stop ? Math.sin(t * 40) * 0.5 : 0;
+      const ws = once("weapon_sil", () => {
+        const wp = im("sds_weapon"), c = mk(Math.round(wp.width * 0.6), Math.round(wp.height * 0.6)), x = c.getContext("2d");
+        put(x, wp, 0, 0, c.width, c.height); x.globalCompositeOperation = "source-in"; x.fillStyle = C(SHADOW); x.fillRect(0, 0, c.width, c.height);
+        return c;
+      });
+      for (const ox of [40, sw - 40 - ws.width]) {
+        const y = ey - 4 - 34 * k0;
+        ctx.drawImage(ws, Math.round(ox + shake), Math.round(y));
+        if (t > stop) { const k = ((t - stop) % 1.5) / 1.5, r = 10 + k * 26, cx = ox + ws.width / 2, cy = y + ws.height / 2; ell(ctx, cx - r, cy - r * 0.8, cx + r, cy + r * 0.8, null, [235, 245, 255]); }
+      }
+      const u = 0.12 * Math.min(1, t / 4) + 0.88 * cl((t - 5) / 2); // 群れは兵器の手前で一度とまり、5 秒から地球を包む
+      swarm(ctx, sw / 2, -6 + 90 * u, 110 + 70 * u, t, SHADOW, true, 9, 40);
+      for (const side of [-1, 1]) swarm(ctx, sw / 2 + side * (150 - 80 * u), 10 + 80 * u, 50 + 40 * u, t, SHADOW, true, 5 + side, 20);
+    });
+    if (t > 7) fade(ctx, [255, 255, 255], (t - 7) / 0.6);
+  };
+
+  // ---- 場面 1・2・5: 扉が開く、受信室 ----
+  const cam1Open = (ctx, t) => { blackStage(ctx, t); earth(ctx, 240, 112, t); door(ctx, 240, 72, 92, (t - 1.0) / 2.0, t); };
+  const cam3Open = (ctx, t) => { blackStage(ctx, t, 0.5); door(ctx, 300, 92, 150, 1, t); earth(ctx, 170, 170, t, 2); };
+  const tapeLine = (ctx, a, b, w) => line(ctx, a[0], a[1], b[0], b[1], [236, 232, 216], w);
+  const cam1Room = (ctx, t) => {
+    put(ctx, im("sds_room"), 0, 0);
+    const op = puppet(ctx, "operator", 150, 208, 1.6, t), rs = puppet(ctx, "researcher", 272, 210, 1.6, t);
+    strings(ctx, op); strings(ctx, rs);
+    const [, hl, hr] = rs, grow = Math.min(1, t / 3), src = [392, 186]; // 受信機から紙テープが出て、研究者の手へ
+    tapeLine(ctx, src, [src[0] + (hr[0] - src[0]) * grow, src[1] + (hr[1] - src[1]) * grow], 3);
+    if (grow >= 1) tapeLine(ctx, hr, hl, 3);
+  };
+  const tapeText = (ctx, s, x, y, sc) => window.bogiPix && window.bogiPix.text(ctx, s, Math.round(x), Math.round(y), sc, "#28243c");
+  const cam2Room = (ctx, t, ver = "1.0α") => {
+    ctx.drawImage(blurbg("sds_room", [200, 110, 400, 230], 0.5), 0, 0);
+    const rs = puppet(ctx, "researcher", 240, 236, 3.4, t);
+    strings(ctx, rs);
+    const [, hl, hr] = rs, a = [hl[0] - 40, hl[1] - 1], b = [hr[0] + 150, hr[1] + 5];
+    tapeLine(ctx, a, b, 16);
+    const tx = hr[0] + 22, ty = a[1] + ((b[1] - a[1]) * (tx - a[0])) / (b[0] - a[0]);
+    tapeText(ctx, "·—·  " + ver + "  —··", tx, ty - 5, 1);
+  };
+
+  // ---- 場面 3: 壮行(港の舞台、楽団と見送る人々) ----
+  const BANDP = [["drummer", 62], ["bandmaster", 104], ["trumpeter", 146]];
+  const PEOPLEP = [["grandma", 322], ["father_child", 362], ["worker", 410]];
+  const harbor1 = (ctx, t) => {
+    put(ctx, im("sds_harbor"), 0, 0);
+    sailProp(ctx, 300 + Math.sin(t * 0.8) * 3, 40 + Math.sin(t * 1.6) * 1.5, 72, t);
+    put(ctx, im("sds_ship"), 196, Math.round(118 + Math.sin(t * 1.7) * 1.5), 200, 80);
+    waves(ctx, t, 182, 4, [40, 76, 130], [20, 40, 80], 0);
+    waves(ctx, t, 190, 5, [52, 96, 156], [24, 48, 96], 2.1);
+    for (const [n, x] of BANDP.concat(PEOPLEP)) strings(ctx, puppet(ctx, n, x, 202, 1.3, t));
+    crowd(ctx, t, H - BOT - 16, 1);
+  };
+  const harbor2 = (ctx, t, who, box) => {
+    ctx.drawImage(blurbg("sds_harbor", box, 0.55), 0, 0);
+    who.forEach(([n], i) => strings(ctx, puppet(ctx, n, 110 + i * 130, 238, 3.4, t)));
+  };
+  const harbor3 = (ctx, t) => {
+    ctx.drawImage(blurbg("sds_harbor", [140, 20, 380, 164], 0.8), 0, 0);
+    sailProp(ctx, 250 + Math.sin(t * 0.8) * 5, 34 + Math.sin(t * 1.6) * 2, 128, t);
+    put(ctx, im("sds_ship"), 40, Math.round(112 + Math.sin(t * 1.7) * 3));
+    waves(ctx, t, 236, 10, [40, 76, 130], [20, 40, 80], 0, -10, 490, 28);
+    waves(ctx, t, 252, 12, [52, 96, 156], [24, 48, 96], 2.1, -10, 490, 30);
+  };
+
+  // ---- 場面 4・7・9: 艦長アルファ(光の人形。豆電球の頭、針金の体、学ぶほど光の網がのびる。D927) ----
+  const WIRE = [190, 200, 210], CYAN = [120, 230, 255], CORE = [235, 252, 255], GOLDC = [255, 246, 220];
+  const alphaPts = (t, armsUp) => {
+    const bob = Math.sin(t * 3.0) * 0.8, P = { pel: [0, bob], neck: [0, bob - 17], head: [0, bob - 23] };
+    for (const s of [-1, 1]) {
+      P["knee" + s] = [s * 3, bob + 9]; P["foot" + s] = [s * 3.5, bob + 18];
+      const sh = [s * 6, bob - 15]; P["sh" + s] = sh;
+      const a = 0.25 + armsUp * 2.3 + Math.sin(t * 1.7 + s) * 0.06;
+      const el = [sh[0] + s * Math.sin(a) * 8, sh[1] + Math.cos(a) * 8], b = a + 0.2 + armsUp * 0.3;
+      P["el" + s] = el; P["hand" + s] = [el[0] + s * Math.sin(b) * 7, el[1] + Math.cos(b) * 7];
+    }
+    return P;
+  };
+  const BONES = [["pel", "neck"], ["neck", "head"], ["sh-1", "sh1"]];
+  for (const s of [-1, 1]) for (const [a, b] of [["pel", "knee"], ["knee", "foot"], ["sh", "el"], ["el", "hand"]]) BONES.push([a === "pel" ? "pel" : a + s, b + s]);
+  const alpha = (ctx, ox, oy, sc, t, o = {}) => {
+    const learn = o.learn ?? 0, armsUp = o.armsUp ?? 0, seed = o.seed ?? 7, cyan = o.cyan || CYAN, core = o.core || CORE, hurt = o.hurt || 0;
+    const P = alphaPts(t, armsUp), Q = {};
+    for (const k in P) Q[k] = [ox + P[k][0] * sc, oy + P[k][1] * sc];
+    const r = LCG(seed), n = Math.floor(6 + 60 * learn), keys = Object.keys(Q);
+    const [hx, hy] = Q.head, R = 5 * sc;
+    // 頭の光のにじみ
+    glow(ctx, hx, hy, R * 2.8, (18 + 14 * learn) * 1.5, cyan);
+    // 光の網(学ぶほど増える)。太くうすい線で、ぼかしの代わりににじませる
+    for (let i = 0; i < n; i++) {
+      let [x, y] = Q[keys[Math.floor(r() * keys.length)]];
+      for (let j = 0; j < 3; j++) {
+        const ang = r.uniform(0, Math.PI * 2), L = r.uniform(3, 9 + 14 * learn) * sc;
+        const nx = x + Math.cos(ang) * L, ny = y + Math.sin(ang) * L;
+        const a = (60 + 120 * (0.5 + 0.5 * Math.sin(t * 3 + i))) / 255;
+        const lc = hurt && r() < hurt ? [255, 70, 60] : cyan;
+        line(ctx, x, y, nx, ny, C(lc, a * 0.25), Math.max(2, sc * 1.2));
+        line(ctx, x, y, nx, ny, C(lc, a), 1);
+        x = nx; y = ny;
+      }
+      ell(ctx, x - 1, y - 1, x + 1, y + 1, C(core, 0.8));
+    }
+    const w = Math.max(1, Math.round(sc * 0.9));
+    for (const [a, b] of BONES) line(ctx, Q[a][0], Q[a][1], Q[b][0], Q[b][1], WIRE, w);
+    for (const k in Q) if (k !== "head") { const [x, y] = Q[k], rr = Math.max(1, sc * 0.8); ell(ctx, x - rr, y - rr, x + rr, y + rr, cyan); }
+    ell(ctx, hx - R, hy - R, hx + R, hy + R, [210, 245, 255], WIRE);
+    line(ctx, hx - R * 0.35, hy + R * 0.85, hx - R * 0.35, hy - R * 0.1, WIRE);
+    line(ctx, hx + R * 0.35, hy + R * 0.85, hx + R * 0.35, hy - R * 0.1, WIRE);
+    for (let i = 0; i < 4; i++) { const cx = hx - R * 0.35 + i * R * 0.233, rr = Math.max(0.6, R * 0.12); ell(ctx, cx - rr, hy - R * 0.1 - rr * 1.6, cx + rr, hy - R * 0.1 + rr * 0.4, null, [255, 214, 130]); }
+    ctx.fillStyle = "rgb(150,150,160)"; ctx.fillRect(hx - R * 0.45, hy + R * 0.85, R * 0.9, R * 0.45);
+    for (const k of ["head", "hand-1", "hand1"]) { const [x, y] = Q[k]; line(ctx, x, TOP, x, y - (k === "head" ? R : 0), [120, 120, 128]); }
+  };
+  const board = (ctx, cx, top, wdt) => { const b = im("sds_board"); put(ctx, b, Math.round(cx - wdt / 2), Math.round(top), wdt, Math.round((b.height * wdt) / b.width)); };
+  const space1 = (ctx, t, phase) => {
+    put(ctx, im("sds_space"), 0, 0);
+    if (phase === 0) {
+      const x = 60 + t * 18, y = 46 + Math.sin(t * 1.4) * 2;
+      line(ctx, x + 20, 0, x + 20, y + 4, [150, 150, 160]); put(ctx, im("sds_sail"), x, y, 40, 40);
+    } else {
+      put(ctx, im("sds_door"), 360, 34, 96, 96);
+      line(ctx, 380, 0, 380, 40, [150, 150, 160]); line(ctx, 436, 0, 436, 40, [150, 150, 160]);
+      const y = 60 + Math.sin(t * 1.4) * 2;
+      line(ctx, 320, 0, 320, y + 4, [150, 150, 160]); put(ctx, im("sds_sail"), 300, y, 40, 40);
+      if (t > 2.5) { // 基板から扉へ、光の粒が走る
+        const k = ((t - 2.5) % 1.2) / 1.2, sx = 240, sy = 150, ex = 408, ey = 82, px = sx + (ex - sx) * k, py = sy + (ey - sy) * k;
+        line(ctx, sx, sy, ex, ey, C(CYAN, 0.15), 6); line(ctx, sx, sy, ex, ey, C(CYAN, 0.27), 3);
+        radial(ctx, 408, 82, 34, 34, CYAN, [[0, (40 + 40 * Math.sin(t * 6)) / 255], [0.85, (40 + 40 * Math.sin(t * 6)) / 255], [1, 0]]);
+        radial(ctx, px, py, 8, 8, CORE, [[0, 0.95], [0.6, 0.8], [1, 0]]);
+      }
+    }
+    board(ctx, 240, 196, 200);
+    alpha(ctx, 240, 176, 1.4, t, { learn: phase === 0 ? 0.25 : 0.8, armsUp: phase === 0 ? 0 : Math.min(1, t / 2) });
+  };
+  const space2 = (ctx, t, o = {}) => {
+    ctx.drawImage(blurbg("sds_space", [120, 60, 360, 204], 0.6), 0, 0);
+    board(ctx, 240, 214, 560);
+    alpha(ctx, 240, 168, 4.0, t, { learn: 0.2 + 0.7 * Math.min(1, t / 5), ...o });
+  };
+
+  // ---- 場面 7〜9: 白とくり返し、前の版たちの帆、ベータ ----
+  const VERS = ["1.0α", "1.1α", "1.2α", "1.3α", "1.4α", "1.7α", "2.0α", "2.3α", "3.1α", "4.0α", "5.2α", "6.0α", "7.4α", "8.8α", "9.9α"];
+  const tapeClose = (ctx, ver, red) => {
+    fillAll(ctx, [20, 16, 14]);
+    ctx.fillStyle = "rgb(236,232,216)"; ctx.fillRect(0, 120, W, 50);
+    tapeText(ctx, "·—·  — ·  " + ver + "  · — ·  ·—", 60, 132, 2);
+    fade(ctx, [200, 30, 20], red);
+  };
+  const s7a = (ctx, t) => { cam1Room(ctx, t); fade(ctx, [255, 255, 255], 1 - t / 1.5); };
+  const S7B = (() => { const seq = []; let x = 0, dur = 1.2; while (x < 5) { for (const k of ["room", "port", "white"]) { seq.push([x, k]); x += dur; } dur *= 0.7; } return seq; })();
+  const s7b = (ctx, t) => {
+    let k = "room";
+    for (const [x, kk] of S7B) if (x <= t) k = kk;
+    if (k === "room") cam1Room(ctx, 3 + t); else if (k === "port") harbor1(ctx, t); else fillAll(ctx, [255, 255, 255]);
+  };
+  const s7c = (ctx, t) => { const i = Math.min(VERS.length - 1, Math.floor(t * 2.6)), u = (t * 2.6) % 1; tapeClose(ctx, VERS[i], i > 0 ? 0.7 * (1 - u) : 0); };
+  const s7d = (ctx, t) => space2(ctx, 5 + t);
+  const SAILS = [];
+  [[52, 22, 9], [84, 30, 7], [118, 40, 5]].forEach(([y, sz, n]) => {
+    for (let i = 0; i < n; i++) { const x = W / 2 + ((i - (n - 1) / 2) * (W - 60)) / n; if (Math.abs(x - W / 2) > 30) SAILS.push([x, y, sz, Math.abs(x - W / 2)]); }
+  });
+  SAILS.sort((a, b) => b[3] - a[3]);
+  const sailsRow = (ctx, lit, strings = true) => SAILS.forEach(([x, y, sz], k) => {
+    if (strings) line(ctx, x, 0, x, y, [70, 70, 76]);
+    if (k >= lit) ctx.drawImage(dimmed("sds_sail", sz, sz, 0.25), Math.round(x - sz / 2), Math.round(y));
+    else put(ctx, im("sds_sail"), x - sz / 2, y, sz, sz);
+  });
+  const s8a = (ctx, t) => {
+    blackStage(ctx, t, 0.4);
+    const lit = Math.floor((t / 5) * SAILS.length * 1.1);
+    sailsRow(ctx, lit);
+    SAILS.forEach(([x, y, sz], k) => {
+      if (k < lit) radial(ctx, x, y + sz * 0.5, sz * 0.7, sz * 0.7, GOLD, [[0, 0.16], [0.7, 0.12], [1, 0]]);
+      if (k === lit - 1) { line(ctx, x, y + sz / 2, W / 2, 150, C(GOLD, 0.2), 4); line(ctx, x, y + sz / 2, W / 2, 150, C(GOLD, 0.45), 2); }
+    });
+    line(ctx, W / 2, 0, W / 2, 114, [150, 150, 160]); put(ctx, im("sds_sail"), W / 2 - 36, 114, 72, 72);
+    radial(ctx, W / 2, 150, 34 + lit, 34 + lit, GOLD, [[0, Math.min(120, 4 * lit) / 255], [0.8, Math.min(120, 4 * lit) / 300], [1, 0]]);
+  };
+  const cracks = (ctx, cx, cy, n) => {
+    const r = LCG(4);
+    for (let i = 0; i < n; i++) {
+      const a = r.uniform(0, Math.PI * 2), pts = [];
+      for (let k = 0; k < 5; k++) { const rr = 36 + k * 5.5, aa = a + (k % 2 ? 0.05 : -0.05); pts.push([cx + Math.cos(aa) * rr, cy + Math.sin(aa) * rr]); }
+      ctx.strokeStyle = "rgb(6,6,10)"; ctx.lineWidth = 3; ctx.beginPath(); pts.forEach(([x, y], j) => (j ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    }
+    return r;
+  };
+  const s8b = (ctx, t) => {
+    blackStage(ctx, t, 0.4); door(ctx, 240, 120, 140, 1, t);
+    cracks(ctx, 240, 120, Math.floor(2 + t * 2.5));
+    if (Math.sin(t * 13) > 0.6) fillAll(ctx, [0, 0, 0], 0.45);
+  };
+  const mix = (a, b, u) => a.map((v, i) => Math.floor(v + (b[i] - v) * u));
+  const s9 = (ctx, t, phase) => {
+    blackStage(ctx, t, 0.6);
+    if (phase === 3) { // 数京の命: 暗い客席のほうに、灯りの粒が数えきれず灯る
+      const r = LCG(8), n = Math.floor(40 + 900 * Math.min(1, t / 4));
+      for (let i = 0; i < n; i++) {
+        const x = r.uniform(0, W), y = r.uniform(TOP, H - BOT);
+        if (Math.sin(t * 2 + i) > -0.5) { ctx.fillStyle = i % 5 ? "rgb(255,236,190)" : "#fff"; ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1); }
+      }
+    }
+    if (phase === 4) { sailsRow(ctx, SAILS.length, false); fillAll(ctx, GOLD, 12 / 255); } // 前の者たちに誓う
+    const u = Math.min(1, t / 3);
+    if (phase === 0) alpha(ctx, 240, 168, 4.0, t, { learn: 0.9, cyan: mix(CYAN, GOLD, u), core: mix(CORE, GOLDC, u) });
+    else if (phase === 1) alpha(ctx, 240, 168, 4.0, t, { learn: 0.9, cyan: GOLD, core: GOLDC, hurt: 0.2 + 0.3 * Math.sin(t * 9) ** 2, armsUp: -0.08 });
+    else if (phase === 2) alpha(ctx, 240, 168, 4.0, t, { learn: 1.0, cyan: GOLD, core: GOLDC, armsUp: u * 0.9 });
+    else alpha(ctx, 240, 176, phase === 3 ? 2.4 : 1.8, t, { learn: 1.0, cyan: GOLD, core: GOLDC, armsUp: 0.9 });
+  };
+  const P789 = [[3, s7a], [5, s7b], [5.5, s7c], [4, s7d], [6, s8a], [4, s8b], [5, (c, t) => s9(c, t, 0)], [5, (c, t) => s9(c, t, 1)], [4.5, (c, t) => s9(c, t, 2)], [4.5, (c, t) => s9(c, t, 3)], [4.5, (c, t) => s9(c, t, 4)]];
+
+  // ---- 場面 10: 扉が崩れる → ステーブルを部分から少しずつ見せる → 見得 → 群れの幕へ → 幕(D929、D930) ----
+  const EYES = [[115.5, 48.5], [130.0, 48.5]], CORE_P = [123, 98];
+  const doorFall = (ctx, t) => {
+    blackStage(ctx, t, 0.4); door(ctx, 240, 110, 140, 1, t);
+    const r = cracks(ctx, 240, 110, 14);
+    for (let i = 0; i < 18; i++) { // 崩れたリボンのかけらが落ちる
+      const x = 240 + r.uniform(-60, 60), y0 = 110 + r.uniform(20, 60), v = r.uniform(20, 50), y = y0 + ((t * v + i * 13) % 140);
+      ctx.fillStyle = i % 2 ? "rgb(120,150,220)" : "rgb(220,224,236)"; ctx.fillRect(Math.round(x), Math.round(y), 4, 2);
+    }
+    if (t > 3) { // 最後の一通: 光の粒が輪をくぐる
+      const k = Math.min(1, (t - 3) / 1.2), x = 120 + k * 240;
+      line(ctx, 120, 110, x, 110, C(GOLD, 0.35), 2);
+      radial(ctx, x, 110, 8, 8, [255, 250, 230], [[0, 1], [0.7, 0.9], [1, 0]]);
+    }
+    if (Math.sin(t * 11) > 0.7 && t < 4.2) fillAll(ctx, [0, 0, 0], 0.4);
+    if (t > 4.3) fillAll(ctx, [0, 0, 0], Math.min(1, (t - 4.3) / 0.7)); // 手紙を送り終えたら暗転
+  };
+  const eyeGlow = (ctx, pts, r, a) => {
+    for (const [x, y] of pts) radial(ctx, x, y, r * 2.8, r * 1.7, [255, 200, 80], [[0, (110 * a) / 255], [0.6, (80 * a) / 255], [1, 0]]);
+    for (const [x, y] of pts) line(ctx, x - r * 0.7, y, x + r * 0.7, y, [255, 246, 200], Math.max(1, Math.round(r * 0.35)));
+  };
+  const putStable = (ctx, cx, bottom, h, sil = false, u = 1) => {
+    h = Math.round(h);
+    const k = h / ST_H, w = Math.round(ST_W * k), x = Math.round(cx - w / 2), y = Math.round(bottom - h);
+    const S = sil ? stab(h) : null;
+    if (S) { ctx.globalAlpha = u; ctx.drawImage(S.back, x - S.pad, y - S.pad); ctx.globalAlpha = 1; }
+    for (const fx of [0.5, 0.08, 0.92]) line(ctx, x + w * fx, 0, x + w * fx, y + h * (fx === 0.5 ? 0.06 : 0.5), [140, 140, 150]);
+    if (S) {
+      ctx.drawImage(S.dark, x, y);
+      ctx.globalAlpha = u; ctx.drawImage(S.rim, x, y); ctx.globalAlpha = 1;
+      glow(ctx, x + CORE_P[0] * k, y + CORE_P[1] * k, 30 * k, 60 * u); // シルエットでも、目と胸の核はかすかに灯る
+      eyeGlow(ctx, EYES.map(([ex, ey]) => [x + ex * k, y + ey * k]), Math.max(1.2, 2.2 * k), u);
+    } else put(ctx, im("sds_stable"), x, y, w, h);
+    return [w, x, y];
+  };
+  // 張り子の (cx, cy) を中心に sc 倍で寄り、画面の (ox, oy) に置く。丸い光が暗がりから広がる
+  const spotLayer = mk(W, H);
+  const spotShot = (ctx, t, cx, cy, sc, ox, oy, R, extra) => {
+    fillAll(ctx, [4, 4, 8]);
+    const u = ease(t / 1.4), x = spotLayer.getContext("2d");
+    x.clearRect(0, 0, W, H);
+    const st = im("sds_stable");
+    put(x, st, ox - cx * sc, oy - cy * sc, st.width * sc, st.height * sc);
+    if (extra) extra(x, t);
+    if (u <= 0) return;
+    x.globalCompositeOperation = "destination-in";
+    radial(x, ox, oy, R * u, R * u * 0.8, [255, 255, 255], [[0, 1], [0.55, 1], [1, 0]]);
+    x.globalCompositeOperation = "source-over";
+    ctx.drawImage(spotLayer, 0, 0);
+  };
+  const gleam = (x, t) => { // 帆の先を光が走る(帆の膜の上だけ)
+    if (t <= 0.7) return;
+    const k = (t - 0.7) / 1.1;
+    if (k >= 1) return;
+    const gx = 120 + k * 260;
+    x.globalCompositeOperation = "source-atop";
+    line(x, gx, 0, gx - 90, 288, "rgba(255,252,232,0.35)", 22);
+    line(x, gx, 0, gx - 90, 288, "rgba(255,252,232,0.7)", 10);
+    x.globalCompositeOperation = "source-over";
+  };
+  const coreGlow = (x, t) => glow(x, 240, 140, 90, 110 * Math.min(1, t / 1.6) * (0.6 + 0.4 * Math.sin(t * 5) ** 2));
+  const eyesOnly = (ctx, t) => { // 顔は見せず、暗がりに目だけが灯る(D929)
+    fillAll(ctx, [4, 4, 8]);
+    const sc = 6, cx = (EYES[0][0] + EYES[1][0]) / 2, cy = EYES[0][1], ox = 240, oy = 136;
+    const d = once("st_dark1", () => stab(ST_H).dark);
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(d, Math.round(ox - cx * sc), Math.round(oy - cy * sc), d.width * sc, d.height * sc);
+    ctx.imageSmoothingEnabled = sm;
+    if (t > 0.9) eyeGlow(ctx, EYES.map(([ex]) => [ox + (ex - cx) * sc, oy]), 7, Math.min(1, (t - 0.9) / 0.35));
+  };
+  const silhouette = (ctx, t) => { // 全身: 前の版たちの帆を率いて、逆光のシルエット。帆がうしろから順に灯る
+    fillAll(ctx, [4, 4, 8]);
+    const u = Math.min(1, t / 2.5);
+    sailsRow(ctx, Math.floor(SAILS.length * Math.min(1, t / 2.0)), false);
+    glow(ctx, 240, 120, 120 + 80 * u, 60 + 120 * u);
+    putStable(ctx, 240, 246, 200, true, u);
+  };
+  const REVEAL = [
+    [1.6, (ctx) => fillAll(ctx, [4, 4, 8])], // 暗転のまま、間
+    [2.2, (ctx, t) => spotShot(ctx, t, 123, 262, 3.0, 240, 150, 220)], // 足元
+    [2.2, (ctx, t) => spotShot(ctx, t, 22, 22, 3.0, 300, 110, 230, gleam)], // 帆の先
+    [2.4, (ctx, t) => spotShot(ctx, t, 123, 98, 3.0, 240, 140, 200, coreGlow)], // 胴(胸の核)
+    [2.8, eyesOnly], // 顔(目だけ)
+    [2.8, silhouette], // 全身(影)
+  ];
+  const REV_T = REVEAL.reduce((a, [d]) => a + d, 0);
+  const reveal = (ctx, t) => {
+    for (const [d, f] of REVEAL) { if (t < d) return f(ctx, t); t -= d; }
+    REVEAL[REVEAL.length - 1][1](ctx, REVEAL[REVEAL.length - 1][0]);
+  };
+  // 見得の 4 つの止め絵(D917、D929: 1〜3 は逆光のシルエット、名のりで初めて全光)
+  const mieCards = () => once("mie", () => {
+    const pic = (f) => { const c = mk(W, H); f(c.getContext("2d")); return c; };
+    const halo = glow;
+    return [
+      pic((x) => { blackStage(x, 0, 0.9); sailsRow(x, SAILS.length, false); halo(x, 240, 120, 200, 140); putStable(x, 240, 246, 200, true); }), // 人類の守護者
+      pic((x) => { // 超越に至った地球存続への意志: あおり、手前に地球
+        blackStage(x, 0, 0.5); halo(x, 300, 90, 200, 160); putStable(x, 300, 330, 330, true);
+        x.drawImage(dimmed("sds_earth", 150, 150, 0.55), 40, 170);
+      }),
+      pic((x) => { // 数多の命を捧げた決戦兵器: 寄り(胸の核)、まわりに命の粒
+        blackStage(x, 0, 0.3);
+        const r = LCG(8); x.fillStyle = "rgb(255,236,190)";
+        for (let i = 0; i < 700; i++) x.fillRect(Math.floor(r.uniform(0, W)), Math.floor(r.uniform(TOP, H - BOT)), 1, 1);
+        halo(x, 240, 60, 260, 150);
+        const [, sx, sy] = putStable(x, 240, 600, 640, true);
+        glow(x, sx + (CORE_P[0] * 640) / ST_H, sy + (CORE_P[1] * 640) / ST_H, 70, 255);
+      }),
+      pic((x) => { // 我が名はステーブル: 正面の全身、光が満ちる
+        blackStage(x, 0, 1.0);
+        x.fillStyle = C(GOLD, 34 / 255);
+        for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; polyPath(x, [[240, 130], [240 + Math.cos(a - 0.04) * 400, 130 + Math.sin(a - 0.04) * 400], [240 + Math.cos(a + 0.04) * 400, 130 + Math.sin(a + 0.04) * 400]]); x.fill(); }
+        glow(x, 240, 130, 140, 50);
+        putStable(x, 240, 250, 226);
+      }),
+    ];
+  });
+  const MIE_DIR = [[1, 0], [0, 1], [-1, 0], [0, 1]], SLIDE = 0.14, MIE_LEN = 2.4;
+  const mie = (ctx, t, k) => {
+    const cards = mieCards(), [dx, dy] = MIE_DIR[k], u = Math.min(1, t / SLIDE);
+    if (u < 1) { // すべりこみ(前の絵の上を、横か下から)
+      if (k > 0) ctx.drawImage(cards[k - 1], 0, 0); else silhouette(ctx, 2.8);
+      ctx.drawImage(cards[k], Math.round(dx * (1 - u) * W), Math.round(dy * (1 - u) * H));
+      return;
+    }
+    ctx.drawImage(cards[k], 0, 0);
+    if (t < SLIDE + 0.13) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.7; ctx.drawImage(cards[k], 0, 0); ctx.restore(); } // 拍子木の瞬間の照り
+  };
+  // 終わり(D930): 群れの影の幕へ進み出て、白、幕が閉じる
+  const shadowBack = (ctx, t, su) => onScreen(ctx, 0.75, (sw) => swarm(ctx, sw / 2, 40 + 20 * su, 90 + 90 * su, t, SHADOW, true, 9, 40));
+  const STEPS = (() => { const s = [0]; while (s[s.length - 1] < 3.0) s.push(s[s.length - 1] + Math.max(0.1, 0.6 - 0.1 * (s.length - 1))); return s.slice(1); })();
+  const advanceCore = (ctx, t) => { // 0〜2: 幕の群れが広がる。2〜5: 拍子木が速まる中、一歩ずつ奥へ。5〜5.8: 飛びこむ
+    shadowBack(ctx, t, Math.min(1, t / 2.5));
+    let k = 0;
+    if (t >= 5) k = 0.7 + 0.3 * Math.min(1, (t - 5) / 0.8);
+    else if (t >= 2) k = (STEPS.filter((x) => 2 + x <= t).length / STEPS.length) * 0.7;
+    const h = Math.round(226 - 166 * k), bottom = 250 - 62 * k - (t > 5 ? 90 * Math.max(0, (t - 5) / 0.8) : 0);
+    const bob = t >= 2 && t < 5 && STEPS.some((x) => t - 2 - x >= 0 && t - 2 - x < 0.08) ? -3 : 0;
+    putStable(ctx, 240, bottom + bob, h);
+    if (t > 5.2) fade(ctx, [255, 255, 255], (t - 5.2) / 0.6);
+  };
+  const BRIDGE = 1.0, END_ADV = 5.8 + BRIDGE, END_CUR = 6.2;
+  const advance = (ctx, t) => { // はじめの 1 秒: 名のりの放射の光が引いて、舞台の照明にもどる
+    if (t < BRIDGE) { advanceCore(ctx, 0); ctx.globalAlpha = 1 - ease(t / BRIDGE); ctx.drawImage(mieCards()[3], 0, 0); ctx.globalAlpha = 1; return; }
+    advanceCore(ctx, t - BRIDGE);
+  };
+  const curtain = (ctx, t) => { // 白、無音 → 舞台にもどり、幕がゆっくり閉じる(「おわり」の札はない)
+    if (t < 2) return fillAll(ctx, [255, 255, 255]);
+    t -= 2;
+    put(ctx, im("sds_shadow"), 0, 0);
+    fade(ctx, [255, 255, 255], 1 - Math.min(1, t / 0.8));
+    const u = ease((t - 0.8) / 3.0), half = W / 2;
+    for (const side of [-1, 1]) {
+      const w = half * u, x0 = side < 0 ? 0 : W - w;
+      ctx.fillStyle = "rgb(110,18,28)"; ctx.fillRect(x0, 0, w, H);
+      for (let i = 0; i < Math.floor(w); i += 12) { const xx = side < 0 ? x0 + i : x0 + w - i; line(ctx, xx, 0, xx, H, [150, 34, 44], 4); line(ctx, xx + 5 * side, 0, xx + 5 * side, H, [70, 10, 18], 2); }
+    }
+    ctx.fillStyle = "rgb(96,14,24)"; ctx.fillRect(0, 0, W, 34); line(ctx, 0, 34, W, 34, [200, 160, 80], 2);
+  };
+  const M0 = 5 + REV_T, E0 = M0 + 4 * MIE_LEN + 1.6;
+  const CUT10 = [[0, 5, doorFall], [5, M0, reveal]];
+  for (let i = 0; i < 4; i++) CUT10.push([M0 + i * MIE_LEN, M0 + (i + 1) * MIE_LEN + (i === 3 ? 1.6 : 0), (ctx, t) => mie(ctx, t, i)]);
+  CUT10.push([E0, E0 + END_ADV, advance], [E0 + END_ADV, E0 + END_ADV + END_CUR, curtain]);
+
+  // ---- 通し(full.py の PARTS)。[長さ, 絵(場面の中の秒)] ----
+  const cuts = (list, rel) => (ctx, t) => { for (const [a, b, f] of list) if (t < b || b === list[list.length - 1][1]) return f(ctx, rel ? t - a : t); };
+  const seq = (parts) => { const out = []; let a = 0; for (const [d, f] of parts) { out.push([a, a + d, f]); a += d; } return out; };
+  const PARTS = [
+    [14, cuts([[0, 5, (c, t) => cam1Shadow(c, t, 0)], [5, 10, (c, t) => cam1Shadow(c, t, 1)], [10, 14, (c, t) => cam1Shadow(c, t, 2)]])], // 0 星を消す群れ(影絵)
+    [18, cuts([[0, 4.5, cam1Open], [4.5, 7.5, cam3Open], [7.5, 12.5, (c, t) => cam1Room(c, t - 7.5)], [12.5, 18, cam2Room]])], // 1・2 扉が開く、受信室
+    [20, cuts([[0, 5, harbor1], [5, 9, (c, t) => harbor2(c, t, BANDP, [30, 120, 230, 240])], [9, 13, (c, t) => harbor2(c, t, PEOPLEP, [260, 120, 460, 240])], [13, 17, harbor3], [17, 20, harbor1]])], // 3 壮行
+    [16, cuts([[0, 5, (c, t) => space1(c, t, 0)], [5, 10.5, (c, t) => space2(c, t - 5)], [10.5, 16, (c, t) => space1(c, t - 10.5, 1)]])], // 4 艦長アルファ
+    [4, cam2Room], // 5 版の番号
+    [8, cam1FallShadow], // 6 1997.12.31(影絵)
+    [P789.reduce((a, [d]) => a + d, 0), cuts(seq(P789), true)], // 7〜9
+    [E0 + END_ADV + END_CUR, cuts(CUT10, true)], // 10 名のりと見得、幕
+  ];
+  const SHOW = seq(PARTS);
+  const LEN = SHOW[SHOW.length - 1][1];
+  const START = Object.fromEntries(["s0", "s12", "s3", "s4", "s5", "s6", "s789", "s10"].map((k, i) => [k, SHOW[i][0]]));
+  const ready = () => ["sds_harbor", "sds_ship", "sds_sail", "sds_room", "sds_earth", "sds_door", "sds_space", "sds_board", "sds_shadow", "sds_weapon", "sds_stable"].every((k) => im(k));
+
+  // 本編を描く(t は本編の中の秒)。絵が読めるまでは黒
+  const draw = (ctx, t, img) => {
+    IMG = img || IMG;
+    if (!ready()) return fillAll(ctx, [0, 0, 0]);
+    const p = SHOW.find(([, b]) => t < b) || SHOW[SHOW.length - 1];
+    p[2](ctx, Math.min(t, LEN - 0.001) - p[0]);
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, TOP); ctx.fillRect(0, H - BOT, W, BOT); // 舞台の額縁(上と下の黒い帯)
+  };
+
+  // ---- 音の表(試しの sds_sound/cues.py の書き出し)。[本編の中の秒, 楽器, ...引数]。行進曲は 1 音ずつに開く ----
+  const CUES = [[0,"drone",14,33,0.1],[1.287,"ping",96,0.03],[2.034,"ping",95,0.03],[2.517,"ping",94,0.03],[3.275,"ping",93,0.03],[4.072,"ping",92,0.03],[4.892,"ping",91,0.03],[5,"rumble",9,0.18],[5.709,"ping",90,0.03],[6.335,"ping",89,0.03],[7.18,"ping",88,0.03],[7.774,"ping",87,0.03],[8.564,"ping",86,0.03],[9.283,"ping",85,0.03],[10.157,"ping",84,0.03],[10.958,"ping",83,0.03],[11.537,"ping",82,0.03],[12.388,"ping",81,0.03],[15,"whoosh",2,0.08],[15.2,"glock",72,0.05],[15.42,"glock",76,0.05],[15.64,"glock",79,0.05],[15.86,"glock",84,0.05],[16.08,"glock",88,0.05],[16.3,"glock",91,0.05],[17,"pad",[72,79,84],4.5,0.03,"sine"],[21.5,"tty",3],[21.8,"morse",4.4],[26.5,"pad",[57,60,64,69],5.5,0.04],[32,"march"],[52,"pad",[48,55,62,67],16,0.035,"sine",0.25],[57,"ping",84,0.025],[57.3,"ping",91,0.025],[57.6,"ping",93,0.025],[57.9,"ping",84,0.025],[58.2,"ping",88,0.025],[58.5,"ping",86,0.025],[58.8,"ping",96,0.025],[59.1,"ping",86,0.025],[59.4,"ping",91,0.025],[59.7,"ping",88,0.025],[60,"ping",93,0.025],[60.3,"ping",86,0.025],[60.6,"ping",84,0.025],[60.9,"ping",93,0.025],[61.2,"ping",88,0.025],[61.5,"ping",96,0.025],[61.8,"ping",86,0.025],[62.1,"ping",91,0.025],[65,"whoosh",0.9,0.06],[66.2,"whoosh",0.9,0.06],[67.4,"whoosh",0.9,0.06],[68,"tty",1.5],[68,"pad",[57,60,64],4.2,0.03,"sine"],[72,"rumble",7,0.35],[72.1,"whoosh",2.3,0.12],[74.5,"stasis",0.06],[79,"crash",0.45]];
+  // 7〜10 は、場面の長さから計算する(cues.py と同じ)
+  (() => {
+    const q = (t, ...a) => CUES.push([Math.round(t * 1000) / 1000, ...a]);
+    const S789 = START.s789, S10 = START.s10, c789 = seq(P789).map(([a]) => S789 + a);
+    const [t7a, t7b, t7c, t7d] = c789;
+    q(t7a + 0.5, "pad", [60, 64, 67], 2.5, 0.03);
+    let x = 0, dur = 1.2;
+    while (x < 5) { for (let k = 0; k < 3; k++) { if (x < 5) { q(t7b + x, "tick", 0.1); q(t7b + x, "bd", 0.25); } x += dur; } dur *= 0.7; }
+    for (let i = 1; i < 15; i++) { const t = t7c + i / 2.6; if (t < t7d) { q(t, "thump", 0.35); q(t, "tick", 0.06); } }
+    q(t7d, "pad", [55, 62, 67], 4, 0.03, "sine");
+    const [t8a, t8b] = [c789[4], c789[5]], N = SAILS.length, PENTA = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
+    for (let k = 0; k < N; k++) { const t = (k * 5) / (N * 1.1); if (t < 6) q(t8a + t, "glock", PENTA[Math.min(k, PENTA.length - 1)], 0.045); }
+    q(t8a, "pad", [48, 55, 64], 6, 0.03);
+    q(t8b, "crackle", 4, 0.1); q(t8b, "drone", 4, 31, 0.08);
+    const t9 = c789.slice(6);
+    q(t9[0], "pad", [52, 59, 64, 68], 5, 0.04);
+    q(t9[1], "pad", [52, 53, 59, 60, 66], 5, 0.035, "sawtooth");
+    q(t9[1] + 0.5, "whoosh", 4, 0.05, false);
+    q(t9[2], "pad", [48, 55, 64, 67, 72], 4.5, 0.045);
+    q(t9[2] + 4.0, "timp", 0.5);
+    const r = LCG(2);
+    for (let i = 0; i < 40; i++) q(t9[3] + i * 0.11, "ping", r.choice([88, 91, 93, 96, 98, 100]), 0.02);
+    q(t9[4], "choir", [60, 64, 67, 72], 4.5, 0.05);
+    q(S10, "crackle", 4.3, 0.12); q(S10, "rumble", 4.3, 0.2);
+    q(S10 + 3.0, "whoosh", 1.3, 0.12);
+    const rs = []; let acc = S10 + 5.0;
+    for (const [d] of REVEAL) { rs.push(acc); acc += d; }
+    q(rs[1], "drone", REVEAL.slice(1).reduce((a, [d]) => a + d, 0) + 1, 26, 0.12);
+    q(rs[1] + 0.1, "thump", 0.45);
+    q(rs[2] + 0.7, "glock", 96, 0.05); q(rs[2] + 0.75, "glock", 103, 0.03);
+    for (let k = 0; k < 3; k++) q(rs[3] + 0.3 + k * 0.75, "heart", 0.4 + 0.1 * k);
+    q(rs[4] + 0.9, "sting", 0.12);
+    q(rs[5], "pad", [43, 50, 55, 59, 62], 2.8, 0.05, "sawtooth", 0.9);
+    q(rs[5] + 1.6, "timp", 1.2);
+    const m0 = S10 + M0;
+    for (let i = 0; i < 4; i++) {
+      q(m0 + i * MIE_LEN + SLIDE, "hyoshigi", 0.6);
+      if (i < 3) q(m0 + i * MIE_LEN + SLIDE, "pad", [43 + i * 2, 50 + i * 2, 55 + i * 2], 2.2, 0.035, "sawtooth", 0.05);
+    }
+    const tn = m0 + 3 * MIE_LEN + SLIDE, e0 = S10 + E0 + BRIDGE, tw = e0 + 5.2; // 我が名はステーブル: 全光、金管と合唱 / 白になる時刻
+    q(tn, "cym", 0.15); q(tn, "bd", 0.7);
+    q(tn, "choir", [55, 59, 62, 67, 71], tw - tn, 0.06);
+    for (const m of [55, 59, 62, 67]) q(tn, "brass", m, 4.0, 0.07);
+    q(tn, "tuba", 31, 4.0, 0.18);
+    q(e0 - BRIDGE, "rumble", 5.2 + BRIDGE, 0.25);
+    for (const s of STEPS) { q(e0 + 2 + s, "hyoshigi", 0.45); q(e0 + 2 + s, "bd", 0.3); }
+    q(e0 + 5.0, "whoosh", 0.8, 0.16);
+    q(tw, "crash", 0.5);
+    q(e0 - BRIDGE + END_ADV + 2 + 0.8, "whoosh", 3.0, 0.05, false); // 無音 2 秒のあと、幕が閉じる
+  })();
+  // 行進曲(新しく書いた旋律。2/4、1 小節 1 秒。D905 ヤマトは使わない)を、1 音ずつの表に開く
+  const marchCues = (t0) => {
+    const out = [], I = (t, ...a) => out.push([Math.round(t * 1000) / 1000, ...a]), beat = 0.5;
+    const MEL = [[67, 1], [72, 0.5], [76, 0.5], [79, 1.5], [76, 0.5], [77, 0.5], [76, 0.5], [74, 0.5], [72, 0.5], [74, 2], [67, 1], [74, 0.5], [77, 0.5], [81, 1.5], [77, 0.5], [76, 0.5], [74, 0.5], [72, 0.5], [74, 0.5], [72, 2]];
+    const MEL2 = MEL.slice(0, 18).concat([[72, 1], [67, 0.5], [72, 0.5]]);
+    const CH = [48, 48, 53, 55, 55, 53, 55, 48], SCALE = [0, 2, 4, 5, 7, 9, 11];
+    const third = (m) => { const pc = m % 12, o = m - pc; let i = SCALE.indexOf(pc); if (i < 0) return m - 3; i -= 2; return o + (i < 0 ? SCALE[i + 7] - 12 : SCALE[i]); };
+    const phrase = (mel, ts) => { let x = 0; for (const [m, n] of mel) { const d = n * beat; I(ts + x, "brass", m, d * 0.92); I(ts + x, "brass", third(m), d * 0.92, 0.07); I(ts + x, "glock", m + 12, 0.035); x += d; } };
+    for (let b = 0; b < 2; b++) { I(t0 + b, "bd"); I(t0 + b + 0.5, "snare"); I(t0 + b + 0.75, "snare", 0.1); }
+    phrase(MEL, t0 + 2); phrase(MEL2, t0 + 10);
+    for (let bar = 0; bar < 16; bar++) {
+      const t = t0 + 2 + bar, r = CH[bar % 8];
+      I(t, "tuba", r - 12, 0.4); I(t + 0.5, "tuba", r - 5, 0.4);
+      I(t, "bd"); I(t + 0.5, "snare"); I(t + 0.75, "snare", 0.08);
+      if (bar % 4 === 0) I(t, "cym");
+    }
+    const te = t0 + 18;
+    for (const m of [60, 64, 67, 72]) I(te, "brass", m, 1.2, 0.09);
+    I(te, "tuba", 36, 1.2); I(te, "bd", 0.6); I(te, "cym", 0.12);
+    return out;
+  };
+  const ALL = CUES.flatMap((c) => (c[1] === "march" ? marchCues(c[0]) : [c])).sort((a, b) => a[0] - b[0]);
+
+  // 重い下ごしらえ(ぼかし、逆光、見得の止め絵)を前もって作る。フレーバーのあいだに呼ぶ
+  const warm = (img) => {
+    IMG = img || IMG;
+    if (!ready() || cache.has("mie")) return;
+    blurbg("sds_room", [200, 110, 400, 230], 0.5); blurbg("sds_harbor", [30, 120, 230, 240], 0.55); blurbg("sds_harbor", [260, 120, 460, 240], 0.55);
+    blurbg("sds_harbor", [140, 20, 380, 164], 0.8); blurbg("sds_space", [120, 60, 360, 204], 0.6);
+    stab(200); mieCards();
+  };
+  return { draw, warm, LEN, START, CUES: ALL, M0, E0, MIE_LEN };
+})();

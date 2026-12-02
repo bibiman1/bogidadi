@@ -689,22 +689,6 @@
     s.connect(hp).connect(bp).connect(g).connect(sfxGain);
     s.start(t);
   }
-  // ゆっくり立ち上がって消える音(深宇宙艦隊の番組の持続音と和音。D912)
-  function pad(type, f, dur, peak, delay = 0, att = 0.5) {
-    const t = ctx.currentTime + delay;
-    const o = ctx.createOscillator();
-    o.type = type;
-    o.frequency.setValueAtTime(f, t);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(peak, t + dur * att);
-    g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(sfxGain);
-    o.start(t);
-    o.stop(t + dur + 0.05);
-  }
-  // 深宇宙艦隊の番組の出航の行進曲(名のない短い曲。ヤマトは使わない D905)。ハ長調、8 分音符 0.22 秒
-  const SDS_MARCH = [[392, 1], [523, 1], [523, 1], [659, 1], [784, 2], [659, 1], [523, 1], [587, 2], [494, 1], [392, 1], [440, 1], [494, 1], [523, 4]];
   const SYNTH = {
     clap: () => {
       // 空の客席の拍手(こだま)。短い雑音を、ばらばらにいくつも
@@ -801,32 +785,138 @@
     kRadio: () => (noise(1.15, 0.32, 2600), tone("sine", 1500, 700, 0.9, 0.05, 0.1), tone("square", 700, 240, 0.06, 0.18, 1.2), noise(0.04, 0.3, 2000, 1.2)), // 機内の無線機がざーっと鳴り、ぷつっと切れる(D753)
     kHelmet: () => [0, 0.3, 0.6].forEach((d, i) => (tone("square", 380 - i * 40, 220, 0.05, 0.2 * (1 - i * 0.3), d), noise(0.03, 0.3 * (1 - i * 0.3), 1800, d))), // ヘルメットがことり、ことっ(D753。小さなスピーカーでも鳴る高さ)
     tzTurbine: () => (tone("sawtooth", 46, 40, 1.8, 0.18), tone("sawtooth", 92, 80, 1.7, 0.24), tone("sine", 184, 160, 1.4, 0.18), noise(1.4, 0.5, 450)), // タービンがごうん(D748: 92 と 184 Hz を重ね、スマホでも鳴る)
-    // 深宇宙艦隊の番組(D912): 受信のとがり、テレタイプ、行進曲、光の攻撃、白くとぶ響き、心象の持続音、STABLE の 4 声
-    sdsKey: () => (noise(0.012, 0.1, 3600), tone("square", 660, 540, 0.01, 0.03)), // フレーバーの打鍵(D920。テレタイプ sdsTty と同じ系統の、小さな一打)
-    sdsBlip: () => (tone("square", 1320, 1320, 0.09, 0.12), tone("square", 1980, 1980, 0.07, 0.08, 0.1)),
-    sdsTty: () => {
-      for (let i = 0; i < 18; i++) (noise(0.02, 0.22, 3200, i * 0.085 + (i % 3) * 0.01), tone("square", 600, 500, 0.015, 0.05, i * 0.085));
-    },
-    sdsMarch: () => {
-      let t = 0;
-      for (const [f, n] of SDS_MARCH) {
-        tone("square", f, f, n * 0.22 * 0.9, 0.07, t);
-        tone("triangle", f, f, n * 0.22 * 0.9, 0.1, t);
-        t += n * 0.22;
-      }
-      for (let b = 0; b < t; b += 0.44) {
-        tone("triangle", (b / 0.44) % 2 ? 196 : 131, 120, 0.2, 0.22, b); // ズン(ド・ソ)
-        noise(0.06, 0.16, 3000, b + 0.22); // 小太鼓
-      }
-    },
-    sdsZap: () => (tone("sawtooth", 1600, 300, 0.18, 0.06), noise(0.08, 0.1, 6000)),
-    sdsWhite: () => (noise(1.6, 0.6, 180), tone("sine", 55, 28, 1.6, 0.5), pad("sine", 880, 1.2, 0.05, 0, 0.1)),
-    sdsDrone: () => (pad("sine", 65.4, 6, 0.22, 0, 0.3), pad("sine", 98, 6, 0.12, 0.4, 0.4), pad("triangle", 130.8, 5, 0.04, 1, 0.5)),
-    sdsName: () => (noise(1.2, 0.5, 160), tone("sine", 49, 30, 2.2, 0.55), [196, 246.9, 293.7, 392].forEach((f, i) => pad("triangle", f, 3.2, 0.06, 0.05 + i * 0.03, 0.15))), // Stable の名のり(D915)
-    sdsChorus: () => [261.6, 329.6, 392, 523.3].forEach((f, i) => (pad("triangle", f, 8, 0.07, i * 0.25, 0.65), pad("sine", f * 2, 8, 0.025, i * 0.25, 0.7))),
+    // 深宇宙艦隊の番組のフレーバー(D920)。本編の音は下の SDS2(人形劇の楽器)
+    sdsKey: () => (noise(0.012, 0.1, 3600), tone("square", 660, 540, 0.01, 0.03)), // フレーバーの打鍵(D920。小さな一打)
   };
-  function sfx(name) {
-    if (!ctx || !vol.sfx) return;
+  // 深宇宙艦隊の人形劇の楽器(todo 406。試しは docs/record/2026-12-03/sds_sound/sound.js)。番組の音の表から sfx("sds2", 楽器, ...引数) で呼ぶ。
+  // 番組をやめたら sfx("sds2Stop") で、鳴っている長い音ごと消す(専用の通り道を絞って作り直す)
+  const SDS2 = (() => {
+    let bus = null;
+    const nbuf = {};
+    const out = () => {
+      if (!bus) {
+        bus = ctx.createGain();
+        bus.gain.value = 0.8;
+        bus.connect(sfxGain);
+      }
+      return bus;
+    };
+    const noiseBuf = (d) => {
+      const k = Math.ceil(d * 10) / 10;
+      if (nbuf[k]) return nbuf[k];
+      const b = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * k)), ctx.sampleRate);
+      const a = b.getChannelData(0);
+      for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+      return (nbuf[k] = b);
+    };
+    const env = (g, t, peak, att, dur, rel) => {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + att);
+      g.gain.setValueAtTime(peak, t + Math.max(att, dur - rel));
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    };
+    function osc(type, f, t, dur, peak, o = {}) {
+      const s = ctx.createOscillator();
+      s.type = type;
+      s.frequency.setValueAtTime(f, t);
+      if (o.f1) s.frequency.exponentialRampToValueAtTime(o.f1, t + (o.glide || dur));
+      if (o.vib) {
+        const l = ctx.createOscillator(), lg = ctx.createGain();
+        l.frequency.value = o.vib;
+        lg.gain.value = f * 0.006;
+        l.connect(lg).connect(s.frequency);
+        l.start(t);
+        l.stop(t + dur + 0.1);
+      }
+      const g = ctx.createGain();
+      let node = s;
+      if (o.lp) {
+        const f2 = ctx.createBiquadFilter();
+        f2.type = "lowpass";
+        f2.Q.value = o.q || 1;
+        f2.frequency.setValueAtTime(o.lp, t);
+        if (o.lpEnv) {
+          f2.frequency.linearRampToValueAtTime(o.lpEnv, t + 0.06);
+          f2.frequency.linearRampToValueAtTime(o.lp * 1.3, t + Math.min(dur, 0.4));
+        }
+        node.connect(f2);
+        node = f2;
+      }
+      if (o.decay) {
+        g.gain.setValueAtTime(peak, t);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+      } else env(g, t, peak, o.att ?? 0.02, dur, o.rel ?? 0.06);
+      node.connect(g).connect(out());
+      s.start(t);
+      s.stop(t + dur + 0.1);
+    }
+    function nz(t, dur, peak, type, f, o = {}) {
+      const s = ctx.createBufferSource();
+      s.buffer = noiseBuf(dur + 0.1);
+      const fl = ctx.createBiquadFilter();
+      fl.type = type;
+      fl.frequency.setValueAtTime(f, t);
+      fl.Q.value = o.q || 0.8;
+      if (o.f1) fl.frequency.exponentialRampToValueAtTime(o.f1, t + dur);
+      const g = ctx.createGain();
+      if (o.att) env(g, t, peak, o.att, dur, o.rel ?? dur * 0.4);
+      else {
+        g.gain.setValueAtTime(peak, t);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+      }
+      s.connect(fl).connect(g).connect(out());
+      s.start(t);
+      s.stop(t + dur + 0.1);
+    }
+    const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const I = {
+      brass: (t, m, d, v = 0.12) => (osc("sawtooth", hz(m), t, d, v, { lp: 700, lpEnv: 2600, q: 2, att: 0.03, vib: 5.5 }), osc("square", hz(m), t, d, v * 0.35, { lp: 1800, att: 0.03 })),
+      tuba: (t, m, d, v = 0.2) => osc("sawtooth", hz(m), t, d, v, { lp: 420, lpEnv: 900, att: 0.02 }),
+      glock: (t, m, v = 0.06) => (osc("sine", hz(m), t, 0.9, v, { decay: 1 }), osc("sine", hz(m) * 2.76, t, 0.3, v * 0.4, { decay: 1 })),
+      snare: (t, v = 0.16) => (nz(t, 0.14, v, "bandpass", 2200, { q: 0.7 }), osc("triangle", 190, t, 0.08, v * 0.8, { f1: 140, decay: 1 })),
+      bd: (t, v = 0.5) => osc("sine", 120, t, 0.35, v, { f1: 42, glide: 0.2, decay: 1 }),
+      cym: (t, v = 0.08) => nz(t, 1.4, v, "highpass", 6500),
+      hyoshigi: (t, v = 0.55) => (nz(t, 0.05, v, "bandpass", 2600, { q: 9 }), osc("sine", 1880, t, 0.09, v * 0.5, { decay: 1 }), osc("sine", 2950, t + 0.004, 0.06, v * 0.3, { decay: 1 })),
+      pad: (t, ms, d, v = 0.05, type = "triangle", att = 0.4) => ms.forEach((m) => (osc(type, hz(m), t, d, v, { att: d * att, rel: d * 0.35 }), osc("sine", hz(m) * 1.003, t, d, v * 0.6, { att: d * att, rel: d * 0.35 }))),
+      choir: (t, ms, d, v = 0.045) => ms.forEach((m) => { for (const dt of [-0.004, 0, 0.005]) osc("sawtooth", hz(m) * (1 + dt), t, d, v * 0.5, { lp: 1400, att: d * 0.25, rel: d * 0.4, vib: 5 }); }),
+      ping: (t, m, v = 0.05) => osc("sine", hz(m), t, 0.5, v, { decay: 1 }),
+      drone: (t, d, m = 36, v = 0.12) => (osc("sine", hz(m), t, d, v, { att: 2, rel: 2 }), osc("sawtooth", hz(m + 7), t, d, v * 0.15, { lp: 300, att: 3, rel: 2 })),
+      whoosh: (t, d, v = 0.14, up = true) => nz(t, d, v, "bandpass", up ? 300 : 3000, { f1: up ? 4000 : 200, q: 2, att: d * 0.7, rel: d * 0.3 }),
+      rumble: (t, d, v = 0.3) => nz(t, d, v, "lowpass", 90, { att: d * 0.6, rel: d * 0.2 }),
+      tick: (t, v = 0.08) => (nz(t, 0.015, v, "highpass", 3000), osc("square", 880, t, 0.02, v * 0.4, { decay: 1 })),
+      tty: (t, d) => { for (let x = 0; x < d; x += 0.05 + Math.random() * 0.05) I.tick(t + x, 0.06); },
+      morse: (t, d) => {
+        let x = 0;
+        while (x < d) {
+          const L = Math.random() < 0.4 ? 0.18 : 0.06;
+          osc("sine", 1250, t + x, L, 0.05, { att: 0.005, rel: 0.005 });
+          x += L + 0.06 + (Math.random() < 0.25 ? 0.2 : 0);
+        }
+      },
+      thump: (t, v = 0.4) => (osc("sine", 70, t, 0.25, v, { f1: 38, decay: 1 }), nz(t, 0.08, v * 0.3, "lowpass", 400)),
+      heart: (t, v = 0.5) => (I.thump(t, v), I.thump(t + 0.22, v * 0.7)),
+      crash: (t, v = 0.4) => (nz(t, 2.2, v, "lowpass", 3000), osc("sine", 55, t, 2, v, { f1: 28, decay: 1 })),
+      stasis: (t, v = 0.05) => [84, 85, 91, 96].forEach((m) => osc("sine", hz(m), t, 2.4, v, { att: 0.005, rel: 1.5 })),
+      sting: (t, v = 0.12) => ([72, 79, 84, 88].forEach((m) => osc("triangle", hz(m), t, 1.8, v * 0.4, { decay: 1 })), osc("sine", 55, t, 1.5, v * 3, { f1: 30, decay: 1 }), nz(t, 0.6, v, "highpass", 5000)),
+      crackle: (t, d, v = 0.08) => { for (let x = 0; x < d; x += 0.03 + Math.random() * 0.12) nz(t + x, 0.03, v * Math.random(), "bandpass", 1500 + Math.random() * 3000, { q: 3 }); },
+      timp: (t, d, m = 31, v = 0.18) => { for (let x = 0; x < d; x += 0.07) osc("sine", hz(m), t + x, 0.3, v * (0.4 + 0.6 * x / d), { f1: hz(m) * 0.92, decay: 1 }); },
+    };
+    return {
+      play: (name, ...a) => I[name] && I[name](ctx.currentTime + 0.02, ...a),
+      stop: () => {
+        if (!bus) return;
+        const b = bus;
+        bus = null;
+        b.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+        setTimeout(() => b.disconnect(), 600);
+      },
+    };
+  })();
+  function sfx(name, ...args) {
+    if (!ctx) return;
+    if (name === "sds2Stop") return SDS2.stop();
+    if (!vol.sfx) return;
+    if (name === "sds2") return SDS2.play(...args);
     if (SFX_FILES[name])
       return load(SFX_FILES[name]).then((buf) => {
         if (!buf) return SYNTH[name] && SYNTH[name]();
