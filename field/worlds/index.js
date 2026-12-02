@@ -164,7 +164,7 @@ window.BOGI_WORLDS = {
     playerSprite: { img: "ki", cell: 64, frames: 7, footY: 17 },
     start: "board", // 都電で着く(D669)
     startSpawn: "start",
-    maps: { board: S_BOARD, car: S_CAR, stop: S_STOP, alley: S_ALLEY, print: S_PRINT, katsuji: S_KATSUJI, shop: S_SHOP, river: S_RIVER, rise: S_RISE, orbit: S_ORBIT, space: S_SPACE, crater: S_CRATER },
+    maps: { board: S_BOARD, car: S_CAR, stop: S_STOP, alley: S_ALLEY, print: S_PRINT, katsuji: S_KATSUJI, tv: S_TV, shop: S_SHOP, river: S_RIVER, rise: S_RISE, orbit: S_ORBIT, space: S_SPACE, crater: S_CRATER },
     // 着地のあと、鉄瓶にお湯を注いでもらうまで、きーは真っ黒
     playerTint: (api) => (api.flag("charred") ? "rgba(22, 18, 18, 0.97)" : null),
     // 単結晶に入ってから流れ星になるまでの途中でやめていたら、入るところからやり直せるようにする
