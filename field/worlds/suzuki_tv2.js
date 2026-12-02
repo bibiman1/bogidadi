@@ -1,7 +1,7 @@
 // 断片: 荒川の鈴木商店。テレビの 2 つ目の番組「深宇宙艦隊」(todo 399、D904〜D912)。木星の番組(suzuki_tv.js)とかわりばんこに映る。
 // 鈴木商店の世界線の出来事(D904)。AI 艦長がループで版を上げ、滅びた世界を背負って戦う(D906、D911)。語りはロシア語の字幕で、英語版でも訳さない(D910、D488)。
 // 帆は現実では裂けない(毎回新造)。裂けるのは心象の場面だけ(D911)。ヤマトは使わない(D905)。絵はすべてコードで描く(PixelLab 0 回)。試し絵: docs/record/2026-12-02/shinuchu/
-// 終わりは Stable の名のり(D915、todo 402): 心象で決戦兵器になり、現実で群れに向きなおり、口上の一文ごとに見得の絵(pose)、金の名のり(bigText)、群れへ進み出て白く。
+// 終わりは Stable の名のり(D915、todo 402): 心象で決戦兵器になり、現実で群れに向きなおり、口上の一文ごとに見得の絵(pose。右・下・左・下からすべりこんで止め絵、止まった瞬間に拍子木。D917)、金の名のり(bigText)、群れへ進み出て白く。
 // suzuki_tv.js より前に読む(S_TV が SDS を使う)
 const SDS = (() => {
   const W = 480, H = 288;
@@ -527,46 +527,26 @@ const SDS = (() => {
     }
   };
   // 7 名のり: 現実。新しい帆が光の刃をまとって群れに向きなおる → 黒地に名のり → 群れへ進み出て、白く
-  const naming = (ctx, lt, d) => {
-    const card0 = 1.6, card1 = 10.2;
-    if (lt >= card0 && lt < card1) {
-      // 見得: 口上の一文ごとに絵を切りかえ、ぐっと寄って止まる(拍子木)。最後に名のり
-      const seg = [0, 1.9, 3.8, 5.7, card1 - card0];
-      const q = lt - card0;
-      const n = q < seg[1] ? 0 : q < seg[2] ? 1 : q < seg[3] ? 2 : 3;
-      const k = (q - seg[n]) / (seg[n + 1] - seg[n]);
-      const punch = 1 + 0.16 * (1 - ease(Math.min(1, (q - seg[n]) / 0.22)));
-      ctx.save();
-      ctx.translate(W / 2, H / 2); ctx.scale(punch, punch); ctx.translate(-W / 2, -H / 2);
-      pose(ctx, n, q - seg[n]);
-      ctx.restore();
-      const fade = n === 3 && k > 0.9 ? (1 - k) / 0.1 : 1;
-      if (n < 3) {
-        // 口上の一文(下に黒い帯、白い字)
-        const epi = EPI[self.lang] || EPI.ru;
-        const ls = wrap(epi[n], 440);
-        const y0 = H - 30 - ls.length * 18;
-        ctx.fillStyle = "rgba(0, 0, 0, 0.7)"; ctx.fillRect(0, y0 - 10, W, ls.length * 18 + 16);
-        ls.forEach((l, i) => window.bogiPix && window.bogiPix.text(ctx, l, Math.round((W - window.bogiPix.width(l)) / 2), y0 + i * 18, 1));
-      } else {
-        const ny = 206;
-        const wipe = ease((q - seg[3]) / 0.7);
-        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W * wipe, H); ctx.clip();
-        bigText(ctx, NAME[self.lang] || NAME.ru, ny, fade);
-        ctx.restore();
-        const ln = ease((q - seg[3] - 0.3) / 0.8) * 200;
-        ctx.fillStyle = `rgba(255, 214, 106, ${fade})`;
-        ctx.fillRect(W / 2 - ln, ny - 28, ln * 2, 2);
-        ctx.fillRect(W / 2 - ln, ny + 26, ln * 2, 2);
-      }
-      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, 16); ctx.fillRect(0, H - 16, W, 16); // 上下の帯
-      // 切りかえの一瞬の白
-      const since = q - seg[n];
-      if (since < 0.12) { ctx.fillStyle = `rgba(255, 255, 255, ${0.85 * (1 - since / 0.12)})`; ctx.fillRect(0, 0, W, H); }
-      return;
+  // 7 名のり: 現実。新しい帆が光の刃をまとって群れに向きなおる → 見得(横から、下から、すべりこんで止め絵)→ 名のり → 群れへ進み出て、白く
+  const MIE_SEG = [0, 1.9, 3.8, 5.7]; // 口上の一文ごとの始まり(見得の板の中の秒)
+  const MIE_DIR = [[1, 0], [0, 1], [-1, 0], [0, 1]]; // すべりこむ向き: 右から、下から、左から、下から(名のり)
+  const MIE_IN = 0.14; // すべりこむ秒(切れよく)
+  const MIE_FIX = 0.6; // 止め絵の時刻(動かさない)
+  const outQ = (k) => 1 - Math.pow(1 - cl(k), 4);
+  // 見得の板 n(止め絵)。口上の帯も板にのせて、いっしょにすべる
+  const mieCard = (ctx, n, q) => {
+    pose(ctx, n, MIE_FIX);
+    if (n < 3) {
+      const epi = EPI[self.lang] || EPI.ru;
+      const ls = wrap(epi[n], 440);
+      const y0 = H - 30 - ls.length * 18;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.7)"; ctx.fillRect(0, y0 - 10, W, ls.length * 18 + 16);
+      ls.forEach((l, i) => window.bogiPix && window.bogiPix.text(ctx, l, Math.round((W - window.bogiPix.width(l)) / 2), y0 + i * 18, 1));
     }
+  };
+  // 現実の場面(群れの壁と帆)。白はここでは描かない
+  const nameScene = (ctx, lt, d, card1) => {
     stars(ctx, lt * 2 + 600);
-    // 群れの壁(右から星を消して迫る)
     const fr = 330 - lt * 6;
     ctx.fillStyle = "rgba(5, 6, 12, 0.94)"; ctx.fillRect(fr + 20, 0, W, H);
     const r = rnd(1997);
@@ -574,13 +554,52 @@ const SDS = (() => {
       const x = fr + r() * 200 + Math.sin(lt * 3 + i) * 2, y = r() * H;
       ctx.fillStyle = `rgba(255, ${40 + Math.floor(r() * 40)}, 40, ${0.5 + 0.5 * r()})`; ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
     }
-    // 帆: 向きなおり(45 度まわる)→ 名のりのあと、群れへ
     const turn = ease(lt / 1.4);
     const go = lt >= card1 ? ease((lt - card1) / (d - card1 - 0.8)) : 0;
     const sx = 140 + go * 300, sy = 150 - go * 6, ss = 20 + go * 26;
     ghosts(ctx, sx - 4, sy, DEAD[NL - 1], 0.8, lt);
     blades(ctx, sx, sy, (lt < card1 ? 40 + 20 * Math.sin(lt * 5) : 70 + go * 200), 0.85, lt);
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(turn * Math.PI / 4); sail(ctx, 0, 0, ss, 1, 0.6, ["#ffffff", "#ffe9b0"]); ctx.restore();
+  };
+  const naming = (ctx, lt, d) => {
+    const card0 = 1.6, card1 = 10.2;
+    if (lt >= card0 && lt < card1) {
+      const q = lt - card0;
+      const n = q < MIE_SEG[1] ? 0 : q < MIE_SEG[2] ? 1 : q < MIE_SEG[3] ? 2 : 3;
+      const since = q - MIE_SEG[n];
+      const [dx, dy] = MIE_DIR[n];
+      const p = outQ(since / MIE_IN);
+      // 止まった瞬間の当たり(すべってきた向きへ 4px、0.1 秒でおさまる)
+      const hit = since >= MIE_IN ? Math.max(0, 1 - (since - MIE_IN) / 0.1) : 0;
+      const jx = -dx * 4 * hit * (Math.floor(since * 60) % 2 ? 1 : -0.5), jy = -dy * 4 * hit * (Math.floor(since * 60) % 2 ? 1 : -0.5);
+      if (p < 1) {
+        // 前の板(または現実の場面)を押し出す
+        ctx.save(); ctx.translate(-dx * W * p, -dy * H * p);
+        if (n === 0) nameScene(ctx, card0, d, card1); else mieCard(ctx, n - 1, 9);
+        ctx.restore();
+      }
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+      ctx.translate(dx * W * (1 - p) + jx, dy * H * (1 - p) + jy);
+      mieCard(ctx, n, q);
+      ctx.restore();
+      if (n === 3 && since >= MIE_IN) {
+        const k = (q - MIE_SEG[3]) / (card1 - card0 - MIE_SEG[3]);
+        const fade = k > 0.9 ? (1 - k) / 0.1 : 1;
+        const ny = 206;
+        const t3 = since - MIE_IN - 0.15;
+        const wipe = ease(t3 / 0.5);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W * wipe, H); ctx.clip();
+        bigText(ctx, NAME[self.lang] || NAME.ru, ny, fade);
+        ctx.restore();
+        const ln = ease((t3 - 0.2) / 0.6) * 200;
+        ctx.fillStyle = `rgba(255, 214, 106, ${fade})`;
+        ctx.fillRect(W / 2 - ln, ny - 28, ln * 2, 2);
+        ctx.fillRect(W / 2 - ln, ny + 26, ln * 2, 2);
+      }
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, 16); ctx.fillRect(0, H - 16, W, 16); // 上下の帯
+      return;
+    }
+    nameScene(ctx, lt, d, card1);
     const w = cl((lt - (d - 1.2)) / 1.0);
     ctx.fillStyle = `rgba(255, 255, 255, ${w})`; ctx.fillRect(0, 0, W, H);
   };
@@ -724,8 +743,8 @@ const SDS = (() => {
     }
     // 名のり(D915、todo 402): 見得のたびに拍子木、名のりに響き、進み出て白く
     if (g.si === 6) {
-      for (const o of [1.6, 3.5, 5.4]) SFX.push([g.a + o, "hyoshigi"]);
-      SFX.push([g.a + 7.3, "sdsName"]);
+      for (const o of [0, 1.9, 3.8, 5.7]) SFX.push([g.a + 1.6 + o + 0.14, "hyoshigi"]); // 止まった瞬間に拍子木(名のりの板にも)
+      SFX.push([g.a + 1.6 + 5.7 + 0.29, "sdsName"]);
       SFX.push([g.a + d - 1.2, "sdsWhite"]);
     }
   }
