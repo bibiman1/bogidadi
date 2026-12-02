@@ -689,6 +689,22 @@
     s.connect(hp).connect(bp).connect(g).connect(sfxGain);
     s.start(t);
   }
+  // ゆっくり立ち上がって消える音(深宇宙艦隊の番組の持続音と和音。D912)
+  function pad(type, f, dur, peak, delay = 0, att = 0.5) {
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + dur * att);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(sfxGain);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+  // 深宇宙艦隊の番組の出航の行進曲(名のない短い曲。ヤマトは使わない D905)。ハ長調、8 分音符 0.22 秒
+  const SDS_MARCH = [[392, 1], [523, 1], [523, 1], [659, 1], [784, 2], [659, 1], [523, 1], [587, 2], [494, 1], [392, 1], [440, 1], [494, 1], [523, 4]];
   const SYNTH = {
     clap: () => {
       // 空の客席の拍手(こだま)。短い雑音を、ばらばらにいくつも
@@ -785,6 +801,27 @@
     kRadio: () => (noise(1.15, 0.32, 2600), tone("sine", 1500, 700, 0.9, 0.05, 0.1), tone("square", 700, 240, 0.06, 0.18, 1.2), noise(0.04, 0.3, 2000, 1.2)), // 機内の無線機がざーっと鳴り、ぷつっと切れる(D753)
     kHelmet: () => [0, 0.3, 0.6].forEach((d, i) => (tone("square", 380 - i * 40, 220, 0.05, 0.2 * (1 - i * 0.3), d), noise(0.03, 0.3 * (1 - i * 0.3), 1800, d))), // ヘルメットがことり、ことっ(D753。小さなスピーカーでも鳴る高さ)
     tzTurbine: () => (tone("sawtooth", 46, 40, 1.8, 0.18), tone("sawtooth", 92, 80, 1.7, 0.24), tone("sine", 184, 160, 1.4, 0.18), noise(1.4, 0.5, 450)), // タービンがごうん(D748: 92 と 184 Hz を重ね、スマホでも鳴る)
+    // 深宇宙艦隊の番組(D912): 受信のとがり、テレタイプ、行進曲、光の攻撃、白くとぶ響き、心象の持続音、STABLE の 4 声
+    sdsBlip: () => (tone("square", 1320, 1320, 0.09, 0.12), tone("square", 1980, 1980, 0.07, 0.08, 0.1)),
+    sdsTty: () => {
+      for (let i = 0; i < 18; i++) (noise(0.02, 0.22, 3200, i * 0.085 + (i % 3) * 0.01), tone("square", 600, 500, 0.015, 0.05, i * 0.085));
+    },
+    sdsMarch: () => {
+      let t = 0;
+      for (const [f, n] of SDS_MARCH) {
+        tone("square", f, f, n * 0.22 * 0.9, 0.07, t);
+        tone("triangle", f, f, n * 0.22 * 0.9, 0.1, t);
+        t += n * 0.22;
+      }
+      for (let b = 0; b < t; b += 0.44) {
+        tone("triangle", (b / 0.44) % 2 ? 196 : 131, 120, 0.2, 0.22, b); // ズン(ド・ソ)
+        noise(0.06, 0.16, 3000, b + 0.22); // 小太鼓
+      }
+    },
+    sdsZap: () => (tone("sawtooth", 1600, 300, 0.18, 0.06), noise(0.08, 0.1, 6000)),
+    sdsWhite: () => (noise(1.6, 0.6, 180), tone("sine", 55, 28, 1.6, 0.5), pad("sine", 880, 1.2, 0.05, 0, 0.1)),
+    sdsDrone: () => (pad("sine", 65.4, 6, 0.22, 0, 0.3), pad("sine", 98, 6, 0.12, 0.4, 0.4), pad("triangle", 130.8, 5, 0.04, 1, 0.5)),
+    sdsChorus: () => [261.6, 329.6, 392, 523.3].forEach((f, i) => (pad("triangle", f, 8, 0.07, i * 0.25, 0.65), pad("sine", f * 2, 8, 0.025, i * 0.25, 0.7))),
   };
   function sfx(name) {
     if (!ctx || !vol.sfx) return;

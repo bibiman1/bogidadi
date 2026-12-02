@@ -2,6 +2,7 @@
 // suzuki.js と suzuki_print.js のあとに読む(T、S_SHOP を使う)
 // 番組は木星衛星軌道の戦い(はまぐりとすとんす)。絵はすべてコードで描く(PixelLab 0 回)。
 // 歴史的な背景(制空戦争、銀河文明、太陽系帝国)は語らない(D901)。監督のテキストは docs/record/2026-12-02/
+// 2 つ目の番組「深宇宙艦隊」(D909〜D912)は suzuki_tv2.js。調べるとメニューで番組と字幕(ロシア語・ラテン語・日本語)を選ぶ(D913)
 "use strict";
 
 // ---- テレビ(昭和の脚つきブラウン管)。応接のいすの奥、右の壁ぎわ(試し絵: docs/record/2026-12-02/tv/)----
@@ -122,6 +123,65 @@ const STV_SUBS = [
   [124, 127.5, "すとんす、轟沈"],
   [127.5, 133, "貴人達の夕食は、決して供されることはなかった"],
 ];
+// 字幕のロシア語とラテン語(D913)。STV_SUBS と同じ順
+const STV_SUBS_RU = [
+  "Орбита спутников Юпитера",
+  "Линейный корабль Галактического торгового союза «Стонс»",
+  "«Стонс» вызывает на поединок",
+  "Речь «Стонса»",
+  "Происхождение и правота его требований",
+  "Презрение и оскорбления в адрес земной культуры",
+  "Изысканный вкус вчерашнего ужина",
+  "«Хамагури»: супер-лучевая пушка",
+  "Циклотрон, разгон частиц",
+  "Пучок заряженных частиц мощностью в тераватт",
+  "Демонстрация силы и срыв злости",
+  "Девять 46-сантиметровых рельсотронов, полный залп",
+  "Стабилизаторы отключены",
+  "1200 выстрелов в секунду",
+  "Это лишь агония низшей расы",
+  "Знатные господа заняты гаданием",
+  "Фаза — нейтраль. Ждём решения господ",
+  "Тем временем",
+  "Транспорты схлопывают свои реакторы",
+  "Гравитационный манёвр у микрочёрных дыр",
+  "0,1 процента скорости света",
+  "Карри или гамбургский стейк?",
+  "С тёртым дайконом или с соусом демиглас?",
+  "Защитный экран перехватывает",
+  "Из-за него — стая истребителей",
+  "«Стонс» потоплен",
+  "Ужин знатных господ так и не был подан",
+];
+const STV_SUBS_LA = [
+  "Orbita satellitum Iovis",
+  "Navis aciei Foederis Mercatorii Galactici, STONS",
+  "STONS ad singulare certamen provocat",
+  "Oratio STONS",
+  "Origo eius et iustitia postulatorum",
+  "Contemptus et contumelia in cultum Terrae",
+  "Sapor exquisitus cenae hesternae",
+  "HAMAGURI: tormentum radiorum maximum",
+  "Cyclotron, particulae accelerantur",
+  "Radius particularum onustarum, virtute terawatt",
+  "Ostentatio virium et ira in alios effusa",
+  "Novem tormenta magnetica XLVI centimetrorum simul emittunt",
+  "Stabilitores soluti",
+  "MCC ictus singulis secundis",
+  "Haec est vana luctatio generis inferioris",
+  "Nobiles auguriis occupati sunt",
+  "Phasis ad neutrum. Iudicium nobilium exspectatur",
+  "Interea",
+  "Naves onerariae reactores suos introrsum frangunt",
+  "Circumvolatio circa foramina nigra minima",
+  "Millesima pars velocitatis lucis",
+  "Curry, an hamburgum?",
+  "Raphanus rasus, an ius demi-glace?",
+  "Scutum defensionis intercipit",
+  "Post id, grex navicularum pugnatoriarum",
+  "STONS mergitur",
+  "Cena nobilium numquam apposita est",
+];
 // 音(秒, 名前)
 const STV_SFX = [
   [9, "chime"],
@@ -134,7 +194,23 @@ const STV_SFX = [
   [116, "fizzle"],
   [124, "nuke"],
 ];
-const sTv = { t: 0, sfxI: 0, last: 0 };
+// mode: "menu"(番組と字幕を選ぶ)/ "play"。prog: 0 = 木星の番組、1 = 深宇宙艦隊の番組(suzuki_tv2.js の SDS)。
+// sub: 字幕の言葉 "ru" / "la" / "ja"。null は番組のもとの言葉(木星は日本語、深宇宙艦隊はロシア語)。D913
+// direct: 確かめの台本用(0 か 1 を入れておくと、メニューを出さずにその番組から始める)
+const sTv = { t: 0, sfxI: 0, last: 0, prog: 0, mode: "menu", asking: false, sub: null, direct: null };
+const STV_LANGS = ["ru", "la", "ja"];
+// 字幕を幅に合わせて折り返す(ことばの切れ目。空白のない日本語は字で)
+const stvWrap = (s, max) => {
+  const sp = s.indexOf(" ") >= 0;
+  const out = [""];
+  for (const w of sp ? s.split(" ") : Array.from(s)) {
+    const cur = out[out.length - 1];
+    const nx = cur ? cur + (sp ? " " : "") + w : w;
+    if (window.bogiPix.width(nx) > max && cur) out.push(w);
+    else out[out.length - 1] = nx;
+  }
+  return out;
+};
 
 // 決まった並びの乱数(星、破片)
 const stvRand = (seed) => {
@@ -923,13 +999,15 @@ const stvDraw = (ctx, ox, oy) => {
     ctx.fillRect(0, 0, STV_W, STV_H);
   }
   // 字幕
-  const sub = STV_SUBS.find(([a, b]) => t >= a && t < b);
-  if (sub && window.bogiPix) {
-    const w = window.bogiPix.width(sub[2]);
-    const x = Math.round((STV_W - w) / 2);
+  const si = STV_SUBS.findIndex(([a, b]) => t >= a && t < b);
+  if (si >= 0 && window.bogiPix) {
+    const s = sTv.sub === "ru" ? STV_SUBS_RU[si] : sTv.sub === "la" ? STV_SUBS_LA[si] : STV_SUBS[si][2];
+    const lines = stvWrap(s, 440);
+    const w = Math.max(...lines.map((l) => window.bogiPix.width(l)));
+    const y0 = STV_H - 24 - (lines.length - 1) * 18;
     ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
-    ctx.fillRect(x - 6, STV_H - 30, w + 12, 20);
-    window.bogiPix.text(ctx, sub[2], x, STV_H - 24, 1);
+    ctx.fillRect(Math.round((STV_W - w) / 2) - 6, y0 - 6, w + 12, lines.length * 18 + 2);
+    lines.forEach((l, i) => window.bogiPix.text(ctx, l, Math.round((STV_W - window.bogiPix.width(l)) / 2), y0 + i * 18, 1));
   }
   // ブラウン管: 走査線、ちらつき、四隅の暗さ
   ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
@@ -946,6 +1024,23 @@ const stvDraw = (ctx, ox, oy) => {
   ctx.restore();
 };
 
+// メニューのあいだの画面: 昔のテレビの青い画面と走査線
+const stvMenuDraw = (ctx, ox, oy) => {
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.fillStyle = "#1a2a7a";
+  ctx.fillRect(0, 0, STV_W, STV_H);
+  if (window.bogiPix) window.bogiPix.text(ctx, "MENU", 24, 20, 1);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+  for (let y = 0; y < STV_H; y += 2) ctx.fillRect(0, y, STV_W, 1);
+  const g = ctx.createRadialGradient(STV_W / 2, STV_H / 2, STV_H * 0.45, STV_W / 2, STV_H / 2, STV_W * 0.62);
+  g.addColorStop(0, "rgba(0, 0, 0, 0)");
+  g.addColorStop(1, "rgba(0, 0, 0, 0.6)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, STV_W, STV_H);
+  ctx.restore();
+};
+
 const S_TV = {
   tile: T,
   bg: "#000",
@@ -959,6 +1054,12 @@ const S_TV = {
     sTv.t = 0;
     sTv.sfxI = 0;
     sTv.last = 0;
+    sTv.asking = false;
+    sTv.mode = "menu";
+    if (sTv.direct !== null) {
+      sTv.prog = sTv.direct;
+      sTv.mode = "play";
+    }
   },
   debug: () => sTv,
   onA() {
@@ -966,21 +1067,54 @@ const S_TV = {
   },
   // B で番組をやめて、テレビの前に戻る
   onB(api) {
-    sTv.t = STV_END + 1;
+    if (sTv.mode !== "play") return true;
+    sTv.t = (sTv.prog ? SDS.END : STV_END) + 1;
     api.warp("shop", "tv");
     return true;
   },
   // 時計は本当の経過時間で進める(ゲームの dt は 0.05 秒で頭打ちなので、スマホでゆっくりになる。D886 と同じ)
   input(api) {
     api.place(7 * T, 4 * T);
-    if (sTv.t > STV_END) return;
+    if (sTv.mode === "menu") {
+      if (sTv.asking) return;
+      sTv.asking = true;
+      // メニュー: 番組を選ぶか、字幕を変えるか(D913)
+      api.say([{ text: "番組", choices: ["木星衛星軌道", "深宇宙艦隊", "字幕", "やめる"] }], (c) => {
+        if (c === 0 || c === 1) {
+          sTv.prog = c;
+          sTv.mode = "play";
+          sTv.t = 0;
+          sTv.sfxI = 0;
+          sTv.last = 0;
+          sTv.asking = false;
+          api.sfx("whir");
+        } else if (c === 2) {
+          // 字幕の言葉は、その言葉で書く。英語版でも英語は出さない(深宇宙艦隊の真相は英語で教えない)
+          api.say([{ text: "字幕", choices: ["Русский", "Latina", "日本語"] }], (k) => {
+            if (k >= 0 && k < 3) sTv.sub = STV_LANGS[k];
+            sTv.asking = false;
+          });
+        } else {
+          sTv.mode = "done";
+          api.warp("shop", "tv");
+        }
+      });
+      return;
+    }
+    if (sTv.mode !== "play") return;
+    const end = sTv.prog ? SDS.END : STV_END;
+    const sfx = sTv.prog ? SDS.SFX : STV_SFX;
+    if (sTv.t > end) return;
     const now = performance.now() / 1000;
     sTv.t += sTv.last ? Math.min(0.25, now - sTv.last) : 0;
     sTv.last = now;
-    while (sTv.sfxI < STV_SFX.length && sTv.t >= STV_SFX[sTv.sfxI][0]) api.sfx(STV_SFX[sTv.sfxI++][1]);
-    if (sTv.t >= STV_END) api.warp("shop", "tv");
+    while (sTv.sfxI < sfx.length && sTv.t >= sfx[sTv.sfxI][0]) api.sfx(sfx[sTv.sfxI++][1]);
+    if (sTv.t >= end) api.warp("shop", "tv");
   },
   drawGround(ctx, ox, oy) {
-    stvDraw(ctx, ox, oy);
+    if (sTv.mode !== "play") return stvMenuDraw(ctx, ox, oy);
+    SDS.lang = sTv.sub || "ru";
+    if (sTv.prog) SDS.draw(ctx, ox, oy, sTv.t);
+    else stvDraw(ctx, ox, oy);
   },
 };

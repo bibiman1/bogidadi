@@ -280,6 +280,10 @@
     "ガシャン ガシャン": "clank clank",
     "シューッ！": "hissss!",
     "ポイッ！": "Out you go!",
+    // 鈴木商店のテレビのメニュー(D913)。「深宇宙艦隊」と「日本語」は訳さない(英語版でも真相は教えない)
+    "番組": "Channel",
+    "字幕": "Subtitles",
+    "やめる": "Turn off",
     // 鈴木商店のテレビの番組(todo 397、D900)
     "木星衛星軌道": "Jovian satellite orbit",
     "銀通連の戦列艦 すとんす": "Galactic Trade League ship of the line STONS",
