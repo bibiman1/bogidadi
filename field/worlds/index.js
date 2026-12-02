@@ -157,7 +157,7 @@ window.BOGI_WORLDS = {
     name: "荒川の鈴木商店",
     assetBase: "./assets/worlds/suzuki/",
     images: Object.fromEntries(
-      ["bg_board", "bg_car", "car_town", "tram_side", "bg_stop", "bg_alley", "bg_shop", "bg_river", "bg_crater", "fg_river", "fg_crater", "fg_alley", "bg_orbit", "fg_orbit", "tetsubin", "v_inside", "v_rise3", "v_fall", "rise_sky", "rise_tube", "rise_earth", "rise_cloud", "v_denpyo", "v_nifuda", "v_nouhin", "bg_print"]
+      ["bg_board", "bg_car", "car_town", "tram_side", "bg_stop", "bg_alley", "bg_shop", "bg_river", "bg_crater", "fg_river", "fg_crater", "fg_alley", "bg_orbit", "fg_orbit", "tetsubin", "v_inside", "v_rise3", "v_fall", "rise_sky", "rise_tube", "rise_earth", "rise_cloud", "v_denpyo", "v_nifuda", "v_nouhin", "bg_print", "tv_kuso_jup", "tv_kuso_sail"]
         .map((k) => [k, `${k}.png`])
         .concat([["ki", "./assets/worlds/lake/ki_walk.png"], ["matryo", "./assets/worlds/keiji/matryo.png"], ["pi", "./assets/worlds/lake/pi_walk.png"]]) // pi: 納品先の担当者の体(D655)
     ),

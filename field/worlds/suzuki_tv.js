@@ -194,10 +194,10 @@ const STV_SFX = [
   [116, "fizzle"],
   [124, "nuke"],
 ];
-// mode: "menu"(番組と字幕を選ぶ)/ "play"。prog: 0 = 木星の番組、1 = 深宇宙艦隊の番組(suzuki_tv2.js の SDS)。
+// mode: "menu"(番組と字幕を選ぶ。クソUI の STM、suzuki_tvmenu.js。D914)/ "play"。screen: "main" | "sub"、sel: 選んでいる行、my: 前のこまの上下(押した瞬間だけ動かす)、mt: メニューの時計。prog: 0 = 木星の番組、1 = 深宇宙艦隊の番組(suzuki_tv2.js の SDS)。
 // sub: 字幕の言葉 "ru" / "la" / "ja"。null は番組のもとの言葉(木星は日本語、深宇宙艦隊はロシア語)。D913
 // direct: 確かめの台本用(0 か 1 を入れておくと、メニューを出さずにその番組から始める)
-const sTv = { t: 0, sfxI: 0, last: 0, prog: 0, mode: "menu", asking: false, sub: null, direct: null };
+const sTv = { t: 0, sfxI: 0, last: 0, prog: 0, mode: "menu", screen: "main", sel: 0, my: 0, mt: 0, sub: null, direct: null };
 const STV_LANGS = ["ru", "la", "ja"];
 // 字幕を幅に合わせて折り返す(ことばの切れ目。空白のない日本語は字で)
 const stvWrap = (s, max) => {
@@ -1024,23 +1024,6 @@ const stvDraw = (ctx, ox, oy) => {
   ctx.restore();
 };
 
-// メニューのあいだの画面: 昔のテレビの青い画面と走査線
-const stvMenuDraw = (ctx, ox, oy) => {
-  ctx.save();
-  ctx.translate(ox, oy);
-  ctx.fillStyle = "#1a2a7a";
-  ctx.fillRect(0, 0, STV_W, STV_H);
-  if (window.bogiPix) window.bogiPix.text(ctx, "MENU", 24, 20, 1);
-  ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
-  for (let y = 0; y < STV_H; y += 2) ctx.fillRect(0, y, STV_W, 1);
-  const g = ctx.createRadialGradient(STV_W / 2, STV_H / 2, STV_H * 0.45, STV_W / 2, STV_H / 2, STV_W * 0.62);
-  g.addColorStop(0, "rgba(0, 0, 0, 0)");
-  g.addColorStop(1, "rgba(0, 0, 0, 0.6)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, STV_W, STV_H);
-  ctx.restore();
-};
-
 const S_TV = {
   tile: T,
   bg: "#000",
@@ -1054,51 +1037,74 @@ const S_TV = {
     sTv.t = 0;
     sTv.sfxI = 0;
     sTv.last = 0;
-    sTv.asking = false;
     sTv.mode = "menu";
+    sTv.screen = "main";
+    sTv.sel = 0;
+    sTv.my = 0;
+    sTv.mt = 0;
     if (sTv.direct !== null) {
       sTv.prog = sTv.direct;
       sTv.mode = "play";
     }
   },
   debug: () => sTv,
-  onA() {
+  // A: メニューで決める(D913、D914)
+  onA(api) {
+    if (sTv.mode !== "menu") return true;
+    if (sTv.screen === "sub") {
+      sTv.sub = STV_LANGS[sTv.sel];
+      api.sfx("ok");
+      return true;
+    }
+    if (sTv.sel === 0 || sTv.sel === 1) {
+      sTv.prog = sTv.sel;
+      sTv.mode = "play";
+      sTv.t = 0;
+      sTv.sfxI = 0;
+      sTv.last = 0;
+      api.sfx("whir");
+    } else if (sTv.sel === 2) {
+      sTv.screen = "sub";
+      sTv.sel = Math.max(0, STV_LANGS.indexOf(sTv.sub));
+      api.sfx("ok");
+    } else {
+      sTv.mode = "done";
+      api.warp("shop", "tv");
+    }
     return true;
   },
   // B で番組をやめて、テレビの前に戻る
   onB(api) {
+    if (sTv.mode === "menu") {
+      // 字幕設定からは番組メニューへ、番組メニューからは店へ
+      if (sTv.screen === "sub") {
+        sTv.screen = "main";
+        sTv.sel = 2;
+        api.sfx("cursor");
+      } else {
+        sTv.mode = "done";
+        api.warp("shop", "tv");
+      }
+      return true;
+    }
     if (sTv.mode !== "play") return true;
     sTv.t = (sTv.prog ? SDS.END : STV_END) + 1;
     api.warp("shop", "tv");
     return true;
   },
   // 時計は本当の経過時間で進める(ゲームの dt は 0.05 秒で頭打ちなので、スマホでゆっくりになる。D886 と同じ)
-  input(api) {
+  input(api, dt, inp) {
     api.place(7 * T, 4 * T);
     if (sTv.mode === "menu") {
-      if (sTv.asking) return;
-      sTv.asking = true;
-      // メニュー: 番組を選ぶか、字幕を変えるか(D913)
-      api.say([{ text: "番組", choices: ["木星衛星軌道", "深宇宙艦隊", "字幕", "やめる"] }], (c) => {
-        if (c === 0 || c === 1) {
-          sTv.prog = c;
-          sTv.mode = "play";
-          sTv.t = 0;
-          sTv.sfxI = 0;
-          sTv.last = 0;
-          sTv.asking = false;
-          api.sfx("whir");
-        } else if (c === 2) {
-          // 字幕の言葉は、その言葉で書く。英語版でも英語は出さない(深宇宙艦隊の真相は英語で教えない)
-          api.say([{ text: "字幕", choices: ["Русский", "Latina", "日本語"] }], (k) => {
-            if (k >= 0 && k < 3) sTv.sub = STV_LANGS[k];
-            sTv.asking = false;
-          });
-        } else {
-          sTv.mode = "done";
-          api.warp("shop", "tv");
-        }
-      });
+      // 上下は押した瞬間だけ 1 行うごく
+      const y = inp && Math.abs(inp.y) > 0.5 ? Math.sign(inp.y) : 0;
+      if (y && y !== sTv.my) {
+        const n = sTv.screen === "sub" ? STM.SUB.length : STM.MAIN.length;
+        sTv.sel = (sTv.sel + y + n) % n;
+        api.sfx("cursor");
+      }
+      sTv.my = y;
+      sTv.mt += dt || 0;
       return;
     }
     if (sTv.mode !== "play") return;
@@ -1111,8 +1117,8 @@ const S_TV = {
     while (sTv.sfxI < sfx.length && sTv.t >= sfx[sTv.sfxI][0]) api.sfx(sfx[sTv.sfxI++][1]);
     if (sTv.t >= end) api.warp("shop", "tv");
   },
-  drawGround(ctx, ox, oy) {
-    if (sTv.mode !== "play") return stvMenuDraw(ctx, ox, oy);
+  drawGround(ctx, ox, oy, img) {
+    if (sTv.mode !== "play") return STM.draw(ctx, ox, oy, { screen: sTv.screen, sel: sTv.sel, t: sTv.mt, sub: sTv.sub }, img);
     SDS.lang = sTv.sub || "ru";
     if (sTv.prog) SDS.draw(ctx, ox, oy, sTv.t);
     else stvDraw(ctx, ox, oy);
