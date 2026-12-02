@@ -194,7 +194,7 @@ const STV_SFX = [
   [116, "fizzle"],
   [124, "nuke"],
 ];
-// mode: "menu"(番組と字幕を選ぶ。クソUI の STM、suzuki_tvmenu.js。D914)/ "play"。screen: "main" | "sub"、sel: 選んでいる行、my: 前のこまの上下(押した瞬間だけ動かす)、mt: メニューの時計。prog: 0 = 木星の番組、1 = 深宇宙艦隊の番組(suzuki_tv2.js の SDS)。
+// mode: "menu"(言葉と番組を選ぶ。クソUI の STM、suzuki_tvmenu.js。D914、D918)/ "play"。screen: "sub"(言葉、先に出る)| "main"(番組)、sel: 選んでいる行、my: 前のこまの上下(押した瞬間だけ動かす)、mt: メニューの時計。prog: 0 = 木星の番組、1 = 深宇宙艦隊の番組(suzuki_tv2.js の SDS)。
 // sub: 字幕の言葉 "ru" / "la" / "ja"。null は番組のもとの言葉(木星は日本語、深宇宙艦隊はロシア語)。D913
 // direct: 確かめの台本用(0 か 1 を入れておくと、メニューを出さずにその番組から始める)
 const sTv = { t: 0, sfxI: 0, last: 0, prog: 0, mode: "menu", screen: "main", sel: 0, my: 0, mt: 0, sub: null, direct: null };
@@ -1038,8 +1038,9 @@ const S_TV = {
     sTv.sfxI = 0;
     sTv.last = 0;
     sTv.mode = "menu";
-    sTv.screen = "main";
-    sTv.sel = 0;
+    // D918: 毎回まず言葉の画面。矢印は前に選んだ言葉(はじめは日本語)
+    sTv.screen = "sub";
+    sTv.sel = sTv.sub ? Math.max(0, STV_LANGS.indexOf(sTv.sub)) : STV_LANGS.indexOf("ja");
     sTv.my = 0;
     sTv.mt = 0;
     if (sTv.direct !== null) {
@@ -1052,21 +1053,22 @@ const S_TV = {
   onA(api) {
     if (sTv.mode !== "menu") return true;
     if (sTv.screen === "sub") {
+      // 言葉を決めて、番組メニューへ(D918)
       sTv.sub = STV_LANGS[sTv.sel];
+      sTv.screen = "main";
+      sTv.sel = 0;
       api.sfx("ok");
       return true;
     }
-    if (sTv.sel === 0 || sTv.sel === 1) {
-      sTv.prog = sTv.sel;
+    const it = STM.MAIN[sTv.sel];
+    if (it && it.prog !== undefined) {
+      sTv.prog = it.prog;
+      SDS.lang = sTv.sub || "ru"; // 深宇宙艦隊の打鍵音の表は言葉で変わる(D920)。最初のこまから合わせる
       sTv.mode = "play";
       sTv.t = 0;
       sTv.sfxI = 0;
       sTv.last = 0;
       api.sfx("whir");
-    } else if (sTv.sel === 2) {
-      sTv.screen = "sub";
-      sTv.sel = Math.max(0, STV_LANGS.indexOf(sTv.sub));
-      api.sfx("ok");
     } else {
       sTv.mode = "done";
       api.warp("shop", "tv");
@@ -1076,10 +1078,10 @@ const S_TV = {
   // B で番組をやめて、テレビの前に戻る
   onB(api) {
     if (sTv.mode === "menu") {
-      // 字幕設定からは番組メニューへ、番組メニューからは店へ
-      if (sTv.screen === "sub") {
-        sTv.screen = "main";
-        sTv.sel = 2;
+      // 番組メニューからは言葉の画面へ、言葉の画面からは店へ(D918)
+      if (sTv.screen === "main") {
+        sTv.screen = "sub";
+        sTv.sel = Math.max(0, STV_LANGS.indexOf(sTv.sub));
         api.sfx("cursor");
       } else {
         sTv.mode = "done";

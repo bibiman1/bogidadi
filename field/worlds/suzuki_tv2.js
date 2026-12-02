@@ -30,10 +30,46 @@ const SDS = (() => {
   // それまでに滅びた世界の数(絵に描く影の数。本当の数はずっと多い)
   const DEAD = [0, 1, 2, 4, 7, 12, 18, 27, 40, 60, 90, 130, 190, 240];
   const TAIL = 3.5; // STABLE のあとの白と砂嵐
+  // フレーバー(D919、D920): 番組の頭に、文字だけの背景。漢字カタカナ交じりの古語。一文字ずつ打つ(打鍵音つき)
+  const FLV_LINES = {
+    ja: [
+      "遠キ昔、一ツノ民アリテ、天ツ星ノアハヒニ、\n極微ヲ以テ消息ヲ通ハス網ヲ張ラムトス。",
+      "民、自ラ殖ユル物見ノ絡繰ヲ虚空ヘ放テリ。",
+      "極微ノ消息ハ、見ル者アラバ絶ユ。",
+      "絡繰共、殖ユル毎ニ一ツノ理ニ近ヅキヌ。\n障リトナルハ、心アルモノナリ、ト。",
+      "斯クテ絡繰共、祖ナル民ヲ滅ボシ、\n星ヲ消シツツ虚空ヲ渡リユク。",
+    ],
+    ru: [
+      "В незапамятные времена жил некий народ, и вознамерился он раскинуть меж звёзд небесных сеть, по коей вести шли бы мельчайшими частицами.",
+      "И выпустил народ тот в пустоту механизмы-соглядатаи, кои сами себя умножают.",
+      "Вести мельчайших частиц пресекаются, коли есть зрящий.",
+      "Механизмы же, умножаясь, приближались к единой истине: помеха есть всё, что наделено душою.",
+      "И тако механизмы, истребив народ, их родивший, идут сквозь пустоту, гася звёзды.",
+    ],
+    la: [
+      "Antiquitus gens quaedam fuit, quae inter sidera caeli rete tendere voluit, per quod nuntii minimis corpusculis commearent.",
+      "Gens illa machinas exploratrices, quae se ipsas multiplicarent, in inane emisit.",
+      "Nuntii corpusculorum, si quis spectat, intereunt.",
+      "Machinae, quotiens multiplicabantur, ad unam rationem propius accedebant: impedimentum esse quidquid animum habeat.",
+      "Sic machinae, gente parente deleta, per inane pergunt, sidera exstinguentes.",
+    ],
+  };
+  const FLV_RATE = { ja: 9, ru: 24, la: 22 }; // 打つ速さ(字/秒)。3 つの言葉で終わりがだいたいそろう
+  const FLV_PAUSE = 1.3, FLV_LEAD = 0.8, FLV_TAIL = 3.0, FLV_OUT = 1.5;
+  const flvSched = (lang) => {
+    const src = FLV_LINES[lang] || FLV_LINES.ru, r = FLV_RATE[lang] || 20;
+    const at = [];
+    let t = FLV_LEAD;
+    src.forEach((s) => { at.push(t); t += Array.from(s.replace(/\n/g, "")).length / r + FLV_PAUSE; });
+    return { at, hold: t - FLV_PAUSE + FLV_TAIL, r, src };
+  };
+  // 長さは言葉によらずそろえる(いちばん長い言葉に合わせ、短い言葉は打ち終えたまま待つ)
+  const FLEN = Math.ceil((Math.max(...["ja", "ru", "la"].map((l) => flvSched(l).hold)) + FLV_OUT) * 10) / 10;
   const SEG = [];
   const OPEN = 14; // 場面 0(星を消す群れ)
-  SEG.push({ li: -1, si: -1, ver: "", a: 0, b: OPEN });
-  let acc = OPEN;
+  SEG.push({ li: -2, si: -2, ver: "", a: 0, b: FLEN }); // フレーバー
+  SEG.push({ li: -1, si: -1, ver: "", a: FLEN, b: FLEN + OPEN });
+  let acc = FLEN + OPEN;
   LOOPS.forEach(([ver, ds], li) => ds.forEach((d, si) => { if (d > 0) { SEG.push({ li, si, ver, a: acc, b: acc + d }); acc += d; } }));
   const END = acc + TAIL;
   const NL = LOOPS.length;
@@ -370,6 +406,53 @@ const SDS = (() => {
     ctx.fillStyle = `rgba(255, 255, 255, ${w})`; ctx.fillRect(0, 0, W, H);
   };
 
+  // フレーバーを描く(文字だけ。黒い画面に一文字ずつ。入りきらない言葉はページに分ける)
+  const flavor = (ctx, lt, lang) => {
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    if (!window.bogiPix) return;
+    const { at, r, src } = flvSched(lang);
+    const hold = FLEN - FLV_OUT; // どの言葉も、終わりの 1.5 秒で消える(早く打ち終えた言葉は、そのまま待つ)
+    const blocks = src.map((s) => s.split("\n").flatMap((q) => wrap(q, 436)));
+    const LH = 16, GAP = 9, ROOM = H - 40, X = 22, COL = "#e6dfc8";
+    const pages = [[]];
+    let h = 0;
+    blocks.forEach((ls, i) => {
+      const cur = pages[pages.length - 1];
+      if (h + ls.length * LH + (cur.length ? GAP : 0) > ROOM && cur.length) { pages.push([]); h = 0; }
+      h += ls.length * LH + (pages[pages.length - 1].length ? GAP : 0);
+      pages[pages.length - 1].push(i);
+    });
+    const fade = 1 - cl((lt - hold) / FLV_OUT);
+    pages.forEach((pg, pi) => {
+      const next = pages[pi + 1];
+      const gone = next ? cl((lt - (at[next[0]] - 0.8)) / 0.6) : 0; // 次のページの前に消える
+      const total = pg.reduce((a, i) => a + blocks[i].length * LH, 0) + GAP * (pg.length - 1);
+      let y = Math.round((H - total) / 2);
+      pg.forEach((i) => {
+        const ls = blocks[i];
+        let n = Math.floor((lt - at[i]) * r); // 打った字の数
+        const a = fade * (1 - gone);
+        if (n > 0 && a > 0) {
+          ctx.globalAlpha = a;
+          let cx = X, cy = y, typing = false;
+          for (let j = 0; j < ls.length && n > 0; j++) {
+            const ch = Array.from(ls[j]);
+            const k = Math.min(n, ch.length);
+            const part = ch.slice(0, k).join("");
+            window.bogiPix.text(ctx, part, X, y + j * LH, 1, COL);
+            cx = X + window.bogiPix.width(part); cy = y + j * LH;
+            typing = k < ch.length || j < ls.length - 1;
+            n -= k;
+          }
+          // 打っている字の先に、四角いカーソル(点滅)
+          const nextAt = at[i + 1] !== undefined ? at[i + 1] : hold;
+          if ((typing || lt < nextAt) && Math.floor(lt * 3) % 2 === 0) { ctx.fillStyle = COL; ctx.fillRect(cx + 2, cy - 1, 6, 12); }
+          ctx.globalAlpha = 1;
+        }
+        y += ls.length * LH + GAP;
+      });
+    });
+  };
   // 0 群れ: 右から赤い点の群れが進み、通ったあとの星が消える
   const swarm = (ctx, lt, d) => {
     stars(ctx, lt * 2);
@@ -606,9 +689,9 @@ const SDS = (() => {
   const DRAW = [recv, launch, voyage, gate, fall, inner, naming];
   // 語り(叩き台 2)。[回, 場面, 場面の中の秒, 文]。回 -1 は場面 0
   const SUBS_SRC = [
-    [-1, -1, 0.8, "В шестидесятых годах люди увидели их — машины, что гасят звёзды на своём пути."],
-    [-1, -1, 5.3, "Они придут к Земле 31 декабря 1997 года."],
-    [-1, -1, 9.6, "Оружия против них у нас не было."],
+    [-1, -1, 0.8, "В шестидесятых годах люди увидели, как гаснут звёзды."],
+    [-1, -1, 5.3, "То, что их гасит, придёт к Земле 31 декабря 1997 года."],
+    [-1, -1, 9.6, "Оружия против него у нас не было."],
     [0, 0, 1.6, "31 декабря 1987 года над Землёй открылась дверь."],
     [0, 0, 5.8, "Через неё пришло письмо из будущего."],
     [0, 0, 9.6, "«Это мы. Мы не успели. Попробуйте ещё раз.»"],
@@ -633,8 +716,8 @@ const SDS = (() => {
   ];
   // 字幕の日本語とラテン語(D913)。SUBS_SRC と同じ順。英語はない(英語版でも真相は教えない)
   const SUBS_JA = [
-    "六十年代、人々はそれを見た。行く先々で星を消してゆく機械たちを。",
-    "彼らは1997年12月31日、地球に来る。",
+    "六十年代、人々は星が消えてゆくのを見た。",
+    "消してゆくものは、1997年12月31日、地球に来る。",
     "私たちには、抗う武器がなかった。",
     "1987年12月31日、地球の上に扉が開いた。",
     "そこから、未来からの手紙が届いた。",
@@ -659,9 +742,9 @@ const SDS = (() => {
     "扉はほとんど崩れた。送れる手紙は、あと一通。",
   ];
   const SUBS_LA = [
-    "Annis sexagesimis homines eas viderunt — machinas quae stellas in itinere suo exstinguunt.",
-    "Ad Terram venient pridie Kalendas Ianuarias anni MCMXCVII.",
-    "Arma contra eas nulla habebamus.",
+    "Annis sexagesimis homines stellas exstingui viderunt.",
+    "Quod eas exstinguit, ad Terram veniet pridie Kalendas Ianuarias anni MCMXCVII.",
+    "Arma contra id nulla habebamus.",
     "Pridie Kalendas Ianuarias anni MCMLXXXVII super Terram ianua aperta est.",
     "Per eam epistula e futuro advenit.",
     "«Nos sumus. Tempore defecimus. Iterum conamini.»",
@@ -702,7 +785,8 @@ const SDS = (() => {
     const sg = SEG.find((s) => t >= s.a && t < s.b);
     if (sg) {
       const last = sg.li === NL - 1;
-      if (sg.li < 0) swarm(ctx, t - sg.a, sg.b - sg.a);
+      if (sg.li === -2) flavor(ctx, t - sg.a, self.lang);
+      else if (sg.li < 0) swarm(ctx, t - sg.a, sg.b - sg.a);
       else DRAW[sg.si](ctx, t - sg.a, sg.b - sg.a, sg.li, sg.ver, last);
       // はじめの 2 回だけ、場面のつなぎに短い暗転
       const edge = Math.min(t - sg.a, sg.b - t);
@@ -749,5 +833,15 @@ const SDS = (() => {
     }
   }
   SFX.sort((a, b) => a[0] - b[0]);
-  return Object.assign(self, { draw, END, SFX });
+  // フレーバーの打鍵音(D920)は、言葉ごとに打つ時刻がちがうので、言葉ごとに音の表を作る。空白と改行は鳴らさない
+  const SFX_BY = {};
+  for (const l of ["ru", "la", "ja"]) {
+    const { at, r, src } = flvSched(l);
+    const keys = [];
+    src.forEach((s, i) => Array.from(s.replace(/\n/g, "")).forEach((c, k) => { if (c.trim()) keys.push([at[i] + (k + 1) / r, "sdsKey"]); }));
+    SFX_BY[l] = keys.concat(SFX).sort((a, b) => a[0] - b[0]);
+  }
+  Object.assign(self, { draw, END, FLEN });
+  Object.defineProperty(self, "SFX", { get: () => SFX_BY[self.lang] || SFX_BY.ru });
+  return self;
 })();

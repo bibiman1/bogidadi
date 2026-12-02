@@ -2,6 +2,7 @@
 // 監督の言葉: 「デザインを学んだ事がない奴がクリップアートで作った、フォントがバラバラで意味不明なグラデーションがかかってるクソUI」
 // ゲームの窓と字の決まり(窓はどれも同じ形)の、ここだけの例外。字はゲームのドットの字(bogiPix.glyphs)を伸ばす・傾ける・太らせる・袋文字にして、書体をバラバラに見せる(ブラウザの字は使わない)。
 // クリップアートは PixelLab の絵(docs/record/2026-12-02/tvmenu_dasai/gen/a2_00.png)から雑に切り抜いた tv_kuso_jup.png、tv_kuso_sail.png。
+// D918: 調べると先に言葉の画面(screen "sub")、選ぶと番組メニュー(screen "main")。メニューの字は選んだ言葉(sub: ru / la / ja)。番組は時系列の順(深宇宙艦隊 → 木星)。
 // suzuki_tv.js より前に読む。STM.draw(ctx, ox, oy, st, img): st = { screen: "main" | "sub", sel, t, sub }、img は絵の名前から絵を返す
 "use strict";
 const STM = (() => {
@@ -117,12 +118,14 @@ const STM = (() => {
 
   // 見出しと選択肢(それぞれ別の「書体」)
   const RAINBOW = grad(["#ff2a2a", "#ffae00", "#fff200", "#2ad400", "#00a8ff", "#a23cff"]);
+  // 番組メニュー: 時系列の順(D918)。ボタンは書体と色ごと番組についていき、置き場所は今のまま。prog は番組の番号
   const MAIN = [
-    { s: "木星衛星軌道", x: 196, y: 82, bw: 238, bh: 38, cols: ["#3df03a", "#ff2a6d"], bev: ["#c8ffb0", "#6a0030"], f: { sx: 2, sy: 2, fill: grad(["#fffb00", "#ff7a00"]), out: "#2a0050", shadow: [3, 3] } },
-    { s: "深宇宙艦隊", x: 224, y: 132, bw: 196, bh: 34, cols: ["#2a3cff", "#fff23a"], bev: ["#b0c0ff", "#4a4000"], f: { sx: 2, sy: 2, skew: 0.35, fill: solid("#ff2ad4"), out: "#ffffff" } },
-    { s: "字幕", x: 176, y: 180, bw: 118, bh: 40, cols: ["#ff9a2a", "#7a2aff", "#2affd4"], bev: ["#ffe0b0", "#20004a"], f: { sx: 3, sy: 2, fill: solid("#ffffff"), hollow: "#0a0a40", bold: true } },
-    { s: "やめる", x: 318, y: 236, bw: 92, bh: 26, cols: ["#c8c8c8", "#6a6a6a"], bev: ["#ffffff", "#2a2a2a"], f: { sx: 1, sy: 1, fill: solid("#d00000"), shadow: [1, 1], shadowCol: "#ffff00" } },
+    { prog: 1, s: { ja: "深宇宙艦隊", ru: "Флот дальнего космоса", la: "Classis spatii profundi" }, x: 196, y: 82, bw: 196, bh: 34, cols: ["#2a3cff", "#fff23a"], bev: ["#b0c0ff", "#4a4000"], f: { sx: 2, sy: 2, skew: 0.35, fill: solid("#ff2ad4"), out: "#ffffff" } },
+    { prog: 0, s: { ja: "木星衛星軌道", ru: "Орбита спутников Юпитера", la: "Orbita satellitum Iovis" }, x: 224, y: 132, bw: 238, bh: 38, cols: ["#3df03a", "#ff2a6d"], bev: ["#c8ffb0", "#6a0030"], f: { sx: 2, sy: 2, fill: grad(["#fffb00", "#ff7a00"]), out: "#2a0050", shadow: [3, 3] } },
+    { s: { ja: "やめる", ru: "Выключить", la: "Exstingue" }, x: 318, y: 236, bw: 92, bh: 26, cols: ["#c8c8c8", "#6a6a6a"], bev: ["#ffffff", "#2a2a2a"], f: { sx: 1, sy: 1, fill: solid("#d00000"), shadow: [1, 1], shadowCol: "#ffff00" } },
   ];
+  const TITLE = { ja: "番組メニュー", ru: "Программы", la: "Programmata" };
+  const BACK = { ja: "B　もどる", ru: "B  назад", la: "B  redi" };
   const SUB = [
     { s: "Русский", x: 180, y: 96, bw: 220, bh: 38, cols: ["#ffffff", "#2a5aff", "#ff2a2a"], bev: ["#ffffff", "#3a0000"], f: { sx: 2, sy: 2, fill: grad(["#00104a", "#ff0040"]), out: "#ffffff" } },
     { s: "Latina", x: 236, y: 146, bw: 160, bh: 36, cols: ["#d4af37", "#7a1a1a"], bev: ["#fff0a0", "#300000"], f: { sx: 2, sy: 2, skew: 0.45, fill: solid("#fff4c0"), out: "#3a1a00" } },
@@ -140,8 +143,13 @@ const STM = (() => {
     clip(ctx, img("tv_kuso_sail"), 132, 66, 0.75, 0.5 + Math.sin(st.t * 1.3) * 0.08);
     const sub = st.screen === "sub";
     // 見出し: 虹のワードアート(横に伸びて、ふちが 2 重)
-    const title = sub ? "字幕設定" : "番組メニュー";
-    put(ctx, title, 172, 18, { sx: 3, sy: 2, fill: RAINBOW, out: "#1a0040", outW: 2, shadow: [5, 6], shadowCol: "#00ffd0" });
+    const L = st.sub || "ja";
+    const title = sub ? "Язык・Lingua・言語" : TITLE[L];
+    // 長い言葉の見出しは、横を縮め、それでも入らなければ左へずらす(画面の外は切らない)
+    let tsx = 3;
+    while (tsx > 1 && w(title, tsx) > W - 14) tsx--;
+    const tx = Math.max(6, Math.min(172, W - 8 - w(title, tsx)));
+    put(ctx, title, tx, 18, { sx: tsx, sy: 2, fill: RAINBOW, out: "#1a0040", outW: 2, shadow: [5, 6], shadowCol: "#00ffd0" });
     const items = sub ? SUB : MAIN;
     items.forEach((it, i) => {
       const on = i === st.sel;
@@ -149,10 +157,13 @@ const STM = (() => {
       button(ctx, it.x + wob, it.y, it.bw, it.bh, it.cols, it.bev);
       // 英語で長くなった字は、画面からはみ出さないところまで横に縮める(はみ出しはボタンまで。画面の外は切らない)
       const f = Object.assign({}, it.f);
-      while ((f.sx || 1) > 1 && w(it.s, f.sx) > W - it.x - 12) f.sx--;
-      const tw = w(it.s, f.sx || 1);
+      const s = typeof it.s === "string" ? it.s : it.s[L];
+      while ((f.sx || 1) > 1 && w(s, f.sx) > W - it.x - 12) f.sx--;
+      const tw = w(s, f.sx || 1);
       const th = 16 * (f.sy || 1);
-      put(ctx, it.s, it.x + wob + Math.round((it.bw - tw) / 2) - (f.skew ? 6 : 0), it.y + Math.round((it.bh - th) / 2) + 2, f);
+      // それでも入らなければ、字だけ左へずらす(ボタンからはみ出すのはクソUIのうち)
+      const sx0 = Math.min(it.x + wob + Math.round((it.bw - tw) / 2) - (f.skew ? 6 : 0), W - 10 - tw - (f.skew ? Math.round(16 * f.skew * (f.sx || 1)) : 0));
+      put(ctx, s, sx0, it.y + Math.round((it.bh - th) / 2) + 2, f);
       // 選んでいる字幕に、手描きの星
       if (sub && st.sub === ["ru", "la", "ja"][i]) {
         ctx.fillStyle = "#fff200";
@@ -184,11 +195,11 @@ const STM = (() => {
       ctx.stroke();
     }
     // 字幕の画面だけ: もどり方(小さすぎる字)
-    if (sub) put(ctx, "B　もどる", 384, 264, { sx: 1, sy: 1, fill: solid("#3a3a3a") });
+    if (!sub) put(ctx, BACK[L], Math.min(384, W - 6 - w(BACK[L])), 264, { sx: 1, sy: 1, fill: solid("#3a3a3a") });
     // ブラウン管の走査線
     ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
     for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1);
     ctx.restore();
   };
-  return { draw, MAIN, SUB };
+  return { draw, MAIN, SUB, w };
 })();
