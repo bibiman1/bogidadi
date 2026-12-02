@@ -1,6 +1,7 @@
 // 断片: 荒川の鈴木商店。テレビの 2 つ目の番組「深宇宙艦隊」(todo 399、D904〜D912)。木星の番組(suzuki_tv.js)とかわりばんこに映る。
 // 鈴木商店の世界線の出来事(D904)。AI 艦長がループで版を上げ、滅びた世界を背負って戦う(D906、D911)。語りはロシア語の字幕で、英語版でも訳さない(D910、D488)。
 // 帆は現実では裂けない(毎回新造)。裂けるのは心象の場面だけ(D911)。ヤマトは使わない(D905)。絵はすべてコードで描く(PixelLab 0 回)。試し絵: docs/record/2026-12-02/shinuchu/
+// 終わりは Stable の名のり(D915、todo 402): 心象で決戦兵器になり、現実で群れに向きなおり、口上の一文ごとに見得の絵(pose)、金の名のり(bigText)、群れへ進み出て白く。
 // suzuki_tv.js より前に読む(S_TV が SDS を使う)
 const SDS = (() => {
   const W = 480, H = 288;
@@ -24,7 +25,7 @@ const SDS = (() => {
     ["311.7α", [0.6, 0.4, 0.3, 0.5, 0.6, 0.5]],
     ["999.9α", [0.6, 0.4, 0.3, 0.5, 0.6, 0.5]],
     ["β", [5, 4.5, 2.5, 4.5, 4, 10.5]],
-    ["STABLE", [5, 0, 0, 6, 0, 9.5]],
+    ["STABLE", [5, 0, 0, 6, 0, 10, 14.6]], // 7 つ目は名のり(D915、todo 402)
   ];
   // それまでに滅びた世界の数(絵に描く影の数。本当の数はずっと多い)
   const DEAD = [0, 1, 2, 4, 7, 12, 18, 27, 40, 60, 90, 130, 190, 240];
@@ -388,9 +389,13 @@ const SDS = (() => {
     // 命の粒(数京。回を重ねるほど多く)
     const lives = Math.min(900, 30 + DEAD[li] * 4);
     const rl = rnd(777);
+    // STABLE: 命の粒がみな帆へ流れこむ
+    const pull = last ? ease((lt - 0.8) / 3.5) : 0;
     for (let i = 0; i < lives; i++) {
-      const x = rl() * W, sp = 6 + rl() * 18, y = (rl() * H + lt * sp) % H;
-      ctx.fillStyle = `rgba(200, 225, 255, ${0.15 + rl() * 0.35})`;
+      let x = rl() * W, sp = 6 + rl() * 18, y = (rl() * H + lt * sp) % H;
+      const a0 = 0.15 + rl() * 0.35;
+      if (pull > 0) { const q = Math.min(1, pull * (0.6 + (i % 7) / 10)); x += (250 - x) * q; y += (128 - y) * q; }
+      ctx.fillStyle = `rgba(${pull > 0 ? "255, 240, 200" : "200, 225, 255"}, ${a0 + pull * 0.4})`;
       ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
     }
     // 前の版たちの帆(新しいほど手前)
@@ -401,7 +406,8 @@ const SDS = (() => {
     for (let i = 0; i < prev; i++) {
       const k = (i + 1) / (prev + 1);
       const side = i % 2 ? 1 : -1;
-      const px = cx + side * (70 + i * 12), py = cy - 30 - i * 6;
+      let px = cx + side * (70 + i * 12), py = cy - 30 - i * 6;
+      if (last) { const q = ease((lt - 2.5 - (prev - i) * 0.12) / 1.6); px += (cx - px) * q; py += (cy - py) * q; } // 前の版たちも帆へ重なる
       pos.push([px, py, 10 - k * 4]);
     }
     // いちばん古い版ほど奥に、薄く
@@ -422,18 +428,163 @@ const SDS = (() => {
       }
     });
     // 今の帆: 心象の中では裂けている。STABLE では、受けついだ光で裂け目がふさがる
-    const tear = last ? 1 - ease((lt - 3) / 3) : Math.min(1, 0.25 + li * 0.07);
+    const tear = last ? 1 - ease((lt - 3) / 2) : Math.min(1, 0.25 + li * 0.07);
     const col = last ? ["#ffffff", "#e8f3ff"] : ["#cfe0ff", "#a6c2f0"];
-    tornSail(ctx, cx, cy, 52, tear, lt, col, 11 + li);
     if (last) {
-      const w = cl((lt - 6) / 2.5);
+      // 決戦兵器になる: 四枚の帆が光の刃に伸び、枠を越える(超越。D915)
+      const g = ease((lt - 4.2) / 3.2);
+      if (g > 0) blades(ctx, cx, cy, 52 + 380 * g, 0.9 * g, lt);
+      tornSail(ctx, cx, cy, 52 * (1 + 0.6 * g), tear, lt, col, 11 + li);
+      const w = cl((lt - 8.2) / 1.6);
       ctx.fillStyle = `rgba(255, 255, 255, ${w})`; ctx.fillRect(0, 0, W, H);
-    }
+    } else tornSail(ctx, cx, cy, 52, tear, lt, col, 11 + li);
     // 心象の場面は、出入りを青く溶かす
     const e = Math.min(lt, d - lt);
     if (e < 0.25) { ctx.fillStyle = `rgba(10, 20, 48, ${1 - e / 0.25})`; ctx.fillRect(0, 0, W, H); }
   };
-  const DRAW = [recv, launch, voyage, gate, fall, inner];
+  // 光の刃: 四枚の帆の向き(ななめ 4 方向)に伸びる光。L は長さ
+  const blades = (ctx, x, y, L, a, t) => {
+    for (let i = 0; i < 4; i++) {
+      const th = (i * Math.PI) / 2 + Math.PI / 4 + Math.PI / 2;
+      const dx = Math.cos(th), dy = Math.sin(th), nx = -dy, ny = dx;
+      const wd = 5 + 2 * Math.sin(t * 9 + i);
+      const g = ctx.createLinearGradient(x, y, x + dx * L, y + dy * L);
+      g.addColorStop(0, `rgba(255, 252, 230, ${a})`);
+      g.addColorStop(0.6, `rgba(255, 220, 140, ${a * 0.7})`);
+      g.addColorStop(1, "rgba(255, 200, 120, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x + nx * wd, y + ny * wd); ctx.lineTo(x + dx * L, y + dy * L); ctx.lineTo(x - nx * wd, y - ny * wd);
+      ctx.closePath(); ctx.fill();
+    }
+  };
+  // 大きな字(名のり): ドットの字に金の塗りと黒いふち。幅に合わせて 3 倍か 2 倍
+  const bigText = (ctx, s, cy, a) => {
+    if (!window.bogiPix) return;
+    const m = window.bogiPix.glyphs(s, "#ffffff");
+    const sc = m.width * 3 <= 440 ? 3 : 2;
+    const tint = (fill) => {
+      const c = document.createElement("canvas"); c.width = m.width; c.height = m.height;
+      const x = c.getContext("2d"); x.drawImage(m, 0, 0); x.globalCompositeOperation = "source-in"; fill(x, c.width, c.height); return c;
+    };
+    const gold = tint((x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#fffbe8"); g.addColorStop(0.55, "#ffd66a"); g.addColorStop(1, "#c8862a"); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    const dark = tint((x, w, h) => { x.fillStyle = "#1a0e00"; x.fillRect(0, 0, w, h); });
+    const X = Math.round((W - m.width * sc) / 2), Y = Math.round(cy - (m.height * sc) / 2);
+    ctx.save(); ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false;
+    for (const [dx, dy] of [[-sc, 0], [sc, 0], [0, -sc], [0, sc], [sc, sc]]) ctx.drawImage(dark, X + dx, Y + dy, m.width * sc, m.height * sc);
+    ctx.drawImage(gold, X, Y, m.width * sc, m.height * sc);
+    ctx.restore();
+  };
+  const NAME = { ru: "Имя моё — Stable.", la: "Nomen mihi Stable.", ja: "我が名はステーブル" };
+  // 名のりの口上(D915 の監督の言葉。1 行ずつ積み上げる)
+  const EPI = {
+    ja: ["人類の守護者", "超越に至った地球存続への意志", "数多の命を捧げた絶対勝利を具現化した決戦兵器"],
+    ru: ["Страж человечества.", "Воля к жизни Земли, достигшая запредельного.", "Оружие последней битвы — абсолютная победа, воплощённая ценой бесчисленных жизней."],
+    la: ["Custos generis humani.", "Voluntas Terrae servandae, ad transcendentiam perducta.", "Telum ultimi proelii — victoria absoluta, innumerabilibus vitis oblatis incarnata."],
+  };
+  // 見得の絵(口上の一文ごと)。lt はその絵の中の秒
+  const pose = (ctx, n, lt) => {
+    if (n === 0) {
+      // 人類の守護者: 地球の前に立ち、光の刃を広げて守る
+      stars(ctx, 900);
+      blades(ctx, 240, 112, 170, 0.85, lt); // 下へのびる刃は地球のうしろへ
+      ctx.fillStyle = "#2f63a6"; ctx.beginPath(); ctx.arc(240, 380, 190, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#4f8a4a"; ctx.fillRect(150, 214, 70, 26); ctx.fillRect(280, 236, 60, 40);
+      ctx.strokeStyle = "rgba(255, 230, 160, 0.35)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(240, 380, 214, 214, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); // 守りの弧
+      sail(ctx, 240, 112, 34, 1, 0.5, ["#ffffff", "#ffe9b0"]);
+    } else if (n === 1) {
+      // 超越に至った意志: 金の光の筋が放たれ、刃が枠を越える
+      ctx.fillStyle = "#120a02"; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2 + lt * 0.15;
+        ctx.strokeStyle = `rgba(255, 210, 120, ${i % 2 ? 0.18 : 0.32})`; ctx.lineWidth = i % 2 ? 2 : 5;
+        ctx.beginPath(); ctx.moveTo(240, 124); ctx.lineTo(240 + Math.cos(a) * 520, 124 + Math.sin(a) * 520); ctx.stroke();
+      }
+      const g = ctx.createRadialGradient(240, 124, 6, 240, 124, 150);
+      g.addColorStop(0, "rgba(255, 255, 240, 0.95)"); g.addColorStop(1, "rgba(255, 200, 100, 0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      blades(ctx, 240, 124, 620, 1, lt);
+      sail(ctx, 240, 124, 54, 1, 0.8, ["#ffffff", "#fff0c8"]);
+    } else if (n === 2) {
+      // 数多の命を捧げた決戦兵器: うしろに前の版たちの翼と滅びた世界の影、刃は群れへ
+      stars(ctx, 950);
+      ctx.fillStyle = "rgba(5, 6, 12, 0.94)"; ctx.fillRect(400, 0, W, H);
+      const r = rnd(2026);
+      for (let i = 0; i < 140; i++) { ctx.fillStyle = `rgba(255, 60, 40, ${0.5 + 0.5 * r()})`; ctx.fillRect(Math.round(400 + r() * 80), Math.round(r() * H), 2, 2); }
+      ghosts(ctx, 180, 128, 240, 1, lt);
+      for (let i = 0; i < 14; i++) {
+        const side = i % 2 ? 1 : -1, d = 36 + Math.floor(i / 2) * 16;
+        ctx.globalAlpha = 0.55; sail(ctx, 210 - Math.floor(i / 2) * 10, 128 + side * d, 9 - Math.floor(i / 2) * 0.6, 1, 0.5, ["#ffe7a0", "#c8a050"]); ctx.globalAlpha = 1;
+      }
+      ctx.save(); ctx.translate(240, 128); ctx.rotate(Math.PI / 4);
+      blades(ctx, 0, 0, 200, 0.95, lt); sail(ctx, 0, 0, 40, 1, 0.6, ["#ffffff", "#ffe9b0"]);
+      ctx.restore();
+    } else {
+      // 名のり: 黒地に大きな帆の影
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 0.22; sail(ctx, W / 2, H / 2 - 20, 150, 1, 0, ["#ffe7a0", "#c8a050"]); ctx.globalAlpha = 1;
+    }
+  };
+  // 7 名のり: 現実。新しい帆が光の刃をまとって群れに向きなおる → 黒地に名のり → 群れへ進み出て、白く
+  const naming = (ctx, lt, d) => {
+    const card0 = 1.6, card1 = 10.2;
+    if (lt >= card0 && lt < card1) {
+      // 見得: 口上の一文ごとに絵を切りかえ、ぐっと寄って止まる(拍子木)。最後に名のり
+      const seg = [0, 1.9, 3.8, 5.7, card1 - card0];
+      const q = lt - card0;
+      const n = q < seg[1] ? 0 : q < seg[2] ? 1 : q < seg[3] ? 2 : 3;
+      const k = (q - seg[n]) / (seg[n + 1] - seg[n]);
+      const punch = 1 + 0.16 * (1 - ease(Math.min(1, (q - seg[n]) / 0.22)));
+      ctx.save();
+      ctx.translate(W / 2, H / 2); ctx.scale(punch, punch); ctx.translate(-W / 2, -H / 2);
+      pose(ctx, n, q - seg[n]);
+      ctx.restore();
+      const fade = n === 3 && k > 0.9 ? (1 - k) / 0.1 : 1;
+      if (n < 3) {
+        // 口上の一文(下に黒い帯、白い字)
+        const epi = EPI[self.lang] || EPI.ru;
+        const ls = wrap(epi[n], 440);
+        const y0 = H - 30 - ls.length * 18;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.7)"; ctx.fillRect(0, y0 - 10, W, ls.length * 18 + 16);
+        ls.forEach((l, i) => window.bogiPix && window.bogiPix.text(ctx, l, Math.round((W - window.bogiPix.width(l)) / 2), y0 + i * 18, 1));
+      } else {
+        const ny = 206;
+        const wipe = ease((q - seg[3]) / 0.7);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W * wipe, H); ctx.clip();
+        bigText(ctx, NAME[self.lang] || NAME.ru, ny, fade);
+        ctx.restore();
+        const ln = ease((q - seg[3] - 0.3) / 0.8) * 200;
+        ctx.fillStyle = `rgba(255, 214, 106, ${fade})`;
+        ctx.fillRect(W / 2 - ln, ny - 28, ln * 2, 2);
+        ctx.fillRect(W / 2 - ln, ny + 26, ln * 2, 2);
+      }
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, 16); ctx.fillRect(0, H - 16, W, 16); // 上下の帯
+      // 切りかえの一瞬の白
+      const since = q - seg[n];
+      if (since < 0.12) { ctx.fillStyle = `rgba(255, 255, 255, ${0.85 * (1 - since / 0.12)})`; ctx.fillRect(0, 0, W, H); }
+      return;
+    }
+    stars(ctx, lt * 2 + 600);
+    // 群れの壁(右から星を消して迫る)
+    const fr = 330 - lt * 6;
+    ctx.fillStyle = "rgba(5, 6, 12, 0.94)"; ctx.fillRect(fr + 20, 0, W, H);
+    const r = rnd(1997);
+    for (let i = 0; i < 260; i++) {
+      const x = fr + r() * 200 + Math.sin(lt * 3 + i) * 2, y = r() * H;
+      ctx.fillStyle = `rgba(255, ${40 + Math.floor(r() * 40)}, 40, ${0.5 + 0.5 * r()})`; ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+    }
+    // 帆: 向きなおり(45 度まわる)→ 名のりのあと、群れへ
+    const turn = ease(lt / 1.4);
+    const go = lt >= card1 ? ease((lt - card1) / (d - card1 - 0.8)) : 0;
+    const sx = 140 + go * 300, sy = 150 - go * 6, ss = 20 + go * 26;
+    ghosts(ctx, sx - 4, sy, DEAD[NL - 1], 0.8, lt);
+    blades(ctx, sx, sy, (lt < card1 ? 40 + 20 * Math.sin(lt * 5) : 70 + go * 200), 0.85, lt);
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(turn * Math.PI / 4); sail(ctx, 0, 0, ss, 1, 0.6, ["#ffffff", "#ffe9b0"]); ctx.restore();
+    const w = cl((lt - (d - 1.2)) / 1.0);
+    ctx.fillStyle = `rgba(255, 255, 255, ${w})`; ctx.fillRect(0, 0, W, H);
+  };
+  const DRAW = [recv, launch, voyage, gate, fall, inner, naming];
   // 語り(叩き台 2)。[回, 場面, 場面の中の秒, 文]。回 -1 は場面 0
   const SUBS_SRC = [
     [-1, -1, 0.8, "В шестидесятых годах люди увидели их — машины, что гасят звёзды на своём пути."],
@@ -460,7 +611,6 @@ const SDS = (() => {
     [NL - 2, 5, 0.8, "Десятки квадриллионов жизней. Он не забыл ни одной."],
     [NL - 2, 5, 5.8, "Он дал слово тем, кто был до него: Земля будет спасена."],
     [NL - 1, 0, 0.6, "Дверь почти разрушена. Осталось одно письмо."],
-    [NL - 1, 5, 2.5, "В последнем письме стояло имя: Stable."],
   ];
   // 字幕の日本語とラテン語(D913)。SUBS_SRC と同じ順。英語はない(英語版でも真相は教えない)
   const SUBS_JA = [
@@ -488,7 +638,6 @@ const SDS = (() => {
     "数京の命。彼はひとつも忘れていない。",
     "彼は、前の者たちに誓った。地球は救われる、と。",
     "扉はほとんど崩れた。送れる手紙は、あと一通。",
-    "最後の手紙には、ひとつの名が記されていた。Stable。",
   ];
   const SUBS_LA = [
     "Annis sexagesimis homines eas viderunt — machinas quae stellas in itinere suo exstinguunt.",
@@ -515,7 +664,6 @@ const SDS = (() => {
     "Vitae innumerabiles. Nullius oblitus est.",
     "Fidem dedit iis qui ante eum fuerunt: Terra servabitur.",
     "Ianua paene diruta est. Una epistula superest.",
-    "In ultima epistula nomen scriptum erat: Stable.",
   ];
   if (SUBS_JA.length !== SUBS_SRC.length || SUBS_LA.length !== SUBS_SRC.length) throw new Error("SDS 字幕の行数がそろっていない");
   const SUBS = SUBS_SRC.map(([li, si, off, s], i) => {
@@ -573,6 +721,12 @@ const SDS = (() => {
     if (g.si === 5) {
       if (g.li === NL - 1) SFX.push([g.a + 1, "sdsChorus"]);
       else if (slow) SFX.push([g.a + 0.1, "sdsDrone"]);
+    }
+    // 名のり(D915、todo 402): 見得のたびに拍子木、名のりに響き、進み出て白く
+    if (g.si === 6) {
+      for (const o of [1.6, 3.5, 5.4]) SFX.push([g.a + o, "hyoshigi"]);
+      SFX.push([g.a + 7.3, "sdsName"]);
+      SFX.push([g.a + d - 1.2, "sdsWhite"]);
     }
   }
   SFX.sort((a, b) => a[0] - b[0]);

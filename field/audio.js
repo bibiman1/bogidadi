@@ -821,6 +821,7 @@
     sdsZap: () => (tone("sawtooth", 1600, 300, 0.18, 0.06), noise(0.08, 0.1, 6000)),
     sdsWhite: () => (noise(1.6, 0.6, 180), tone("sine", 55, 28, 1.6, 0.5), pad("sine", 880, 1.2, 0.05, 0, 0.1)),
     sdsDrone: () => (pad("sine", 65.4, 6, 0.22, 0, 0.3), pad("sine", 98, 6, 0.12, 0.4, 0.4), pad("triangle", 130.8, 5, 0.04, 1, 0.5)),
+    sdsName: () => (noise(1.2, 0.5, 160), tone("sine", 49, 30, 2.2, 0.55), [196, 246.9, 293.7, 392].forEach((f, i) => pad("triangle", f, 3.2, 0.06, 0.05 + i * 0.03, 0.15))), // Stable の名のり(D915)
     sdsChorus: () => [261.6, 329.6, 392, 523.3].forEach((f, i) => (pad("triangle", f, 8, 0.07, i * 0.25, 0.65), pad("sine", f * 2, 8, 0.025, i * 0.25, 0.7))),
   };
   function sfx(name) {
