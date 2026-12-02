@@ -375,49 +375,127 @@ const stvS2 = (ctx, lt, t) => {
   stvGlow(ctx, 240, 140, 200, `hsla(${h}, 80%, 55%, 0.25)`);
   stvGar(ctx, 230, 145, 2.2, 1, stvHueCol(h, 62), t);
 };
+// はまぐりのサイクロトロンはコマの形(todo 398、D902): 胴体が芯で、8 本の柱は胴体に垂直な面に放射状にのびる。回るときも軸は胴体。
+// 胴体の向き u(画面の上)と、それに直交する n。輪は画面では n の向きに長く、u の向きに k 倍つぶれた楕円
+const stvRingPt = (cx, cy, u, n, R, k, th) => [cx + n[0] * R * Math.cos(th) + u[0] * R * k * Math.sin(th), cy + n[1] * R * Math.cos(th) + u[1] * R * k * Math.sin(th)];
+// はまぐり(胴体のまわりに roll だけ回す。0 で艦橋が上。艦橋と砲塔は cos(roll) でつぶし、裏にあるときは胴体の後ろに描く)
+const stvHamaRoll = (ctx, x, y, s, a, roll) => {
+  const c = Math.cos(roll);
+  const sup = (front) => {
+    if (Math.sin(roll) > 0 !== front) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.scale(s, s * c);
+    ctx.fillStyle = "#8a9199";
+    ctx.fillRect(-4, -20, 10, 12);
+    ctx.fillRect(-1, -27, 5, 7);
+    ctx.fillStyle = "#3a3f46";
+    ctx.fillRect(-3, -17, 8, 2);
+    ctx.fillStyle = "#c8c8c0";
+    ctx.fillRect(1, -33, 1, 6);
+    for (const tx of [-28, -15, 22]) {
+      ctx.fillStyle = "#6a7078";
+      ctx.fillRect(tx - 4, -12, 8, 4);
+      ctx.fillStyle = "#454a51";
+      for (let b = -1; b <= 1; b++) ctx.fillRect(tx, -10.5 + b * 1.2, 11, 0.8);
+    }
+    ctx.restore();
+  };
+  sup(false);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+  ctx.scale(s, s);
+  ctx.fillStyle = "#7c838c";
+  ctx.beginPath();
+  ctx.moveTo(-60, 0);
+  ctx.lineTo(-42, -8);
+  ctx.lineTo(42, -8);
+  ctx.lineTo(60, 0);
+  ctx.lineTo(42, 8);
+  ctx.lineTo(-42, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#9aa1aa";
+  ctx.fillRect(-42, -8, 84, 4);
+  ctx.fillStyle = "#5c626a";
+  ctx.fillRect(-42, 4, 84, 4);
+  ctx.fillStyle = "#4a4f56";
+  for (let i = -36; i <= 36; i += 12) ctx.fillRect(i, -8, 1, 16);
+  // 胴を回る光の筋(回っているのが分かるように)
+  ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+  const ph = (((roll / (Math.PI * 2)) % 1) + 1) % 1;
+  ctx.fillRect(-42, -8 + ph * 16, 84, 1);
+  ctx.restore();
+  sup(true);
+};
+// 柱と輪(胴体のまん中が芯)。grow 0〜1 で柱がのび、fold 0〜1 で先が倒れてつながる。spin は輪の回り。front は手前の半分だけ
+const stvCyclo = (ctx, cx, cy, a, R, k, grow, fold, spin, front, lw = 3) => {
+  const u = [Math.cos(a), Math.sin(a)];
+  const n = [-Math.sin(a), Math.cos(a)];
+  ctx.strokeStyle = "#a8aeb6";
+  ctx.lineWidth = lw;
+  for (let i = 0; i < 8; i++) {
+    const th = (i / 8) * Math.PI * 2 + spin;
+    if (Math.sin(th) > 0 !== front) continue; // sin > 0 が手前
+    const r = R * grow;
+    const [x0, y0] = stvRingPt(cx, cy, u, n, 10, k, th);
+    const [x1, y1] = stvRingPt(cx, cy, u, n, r, k, th);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    if (fold > 0) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      for (let j = 1; j <= 6; j++) {
+        const [x, y] = stvRingPt(cx, cy, u, n, r, k, th + ((Math.PI * 2) / 8) * fold * (j / 6));
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+};
+// 粒子を加速している輪の光(手前か奥の半分)と、輪を回る粒子
+const stvRingGlow = (ctx, cx, cy, a, R, k, lt, front, alpha) => {
+  const u = [Math.cos(a), Math.sin(a)];
+  const n = [-Math.sin(a), Math.cos(a)];
+  ctx.strokeStyle = `rgba(120, 200, 255, ${alpha})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let j = 0; j <= 32; j++) {
+    const [x, y] = stvRingPt(cx, cy, u, n, R, k, (front ? 0 : Math.PI) + (j / 32) * Math.PI);
+    if (j) ctx.lineTo(x, y);
+    else ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+  const p = (lt * 3) % (Math.PI * 2);
+  if (Math.sin(p) > 0 === front) {
+    const [x, y] = stvRingPt(cx, cy, u, n, R, k, p);
+    stvGlow(ctx, x, y, 8, "rgba(200, 240, 255, 0.95)");
+  }
+};
+
 // 3 光線砲(30〜50 秒)
 const stvS3 = (ctx, lt, t) => {
   stvStars(ctx, lt * 0.2);
   if (lt < 10) {
-    // はまぐりから 8 本の柱がのび、先が倒れてつながり、円環になる
+    // はまぐりの胴体を芯に、8 本の柱が放射状にのび、先が倒れてつながり、円環になる(コマの形)
     stvJupiter(ctx, 60, 330, 150);
     const cx = 240;
     const cy = 150;
-    stvHama(ctx, cx, cy, 1.3, -0.15, 0);
+    const a = -0.15;
+    const R = 75;
+    const k = 0.38;
     const grow = stvEase(lt / 4);
     const fold = stvEase((lt - 4.5) / 2.5);
-    const R = 70 * grow;
-    ctx.strokeStyle = "#a8aeb6";
-    ctx.lineWidth = 3;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const ex = cx + Math.cos(a) * R;
-      const ey = cy + Math.sin(a) * R * 0.55;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 8);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
-      if (fold > 0) {
-        const a2 = a + (Math.PI * 2 * fold) / 8;
-        ctx.beginPath();
-        ctx.moveTo(ex, ey);
-        for (let k = 1; k <= 6; k++) {
-          const aa = stvLerp(a, a2, k / 6);
-          ctx.lineTo(cx + Math.cos(aa) * R, cy + Math.sin(aa) * R * 0.55);
-        }
-        ctx.stroke();
-      }
-    }
-    if (lt > 7.5) {
-      const ch = stvEase((lt - 7.5) / 2.5);
-      ctx.strokeStyle = `rgba(120, 200, 255, ${0.3 + 0.5 * ch})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 70, 38.5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      const p = (lt * 3) % (Math.PI * 2);
-      stvGlow(ctx, cx + Math.cos(p) * 70, cy + Math.sin(p) * 38.5, 8, "rgba(200, 240, 255, 0.95)");
-    }
+    const glow = 0.3 + 0.5 * stvEase((lt - 7.5) / 2.5);
+    stvCyclo(ctx, cx, cy, a, R, k, grow, fold, 0, false);
+    if (lt > 7.5) stvRingGlow(ctx, cx, cy, a, R, k, lt, false, glow);
+    stvHamaRoll(ctx, cx, cy, 1.3, a, 0);
+    stvCyclo(ctx, cx, cy, a, R, k, grow, fold, 0, true);
+    if (lt > 7.5) stvRingGlow(ctx, cx, cy, a, R, k, lt, true, glow);
     return;
   }
   // すとんすのまわりの虚空に、サイクロトロンが 5 つ。はまぐりのビームが直撃し、防御スクリーンが七色に光る
@@ -489,28 +567,39 @@ const stvS4 = (ctx, lt, t) => {
     }
     return;
   }
-  // スタビライザー解除。反動でスプリンクラーのように回り、四方へ乱射
+  // スタビライザー解除。反動で胴体を軸にコマのように回り、輪の面に乱射(todo 398)
+  const cx = hx + 40;
+  const cy = hy - 10;
+  const a = -1.15; // 胴体を立て気味に(コマの軸)
+  const R = 60;
+  const k = 0.35;
   const spin = (lt - 9) * (lt - 9) * 1.6;
-  stvHama(ctx, hx + 40, hy - 10, 1.0, spin, 0);
-  if (lt < 18.5) {
-    // 砲弾は回る艦から渦を巻いて外へ(古いものほど遠い)
-    const cx = hx + 40;
-    const cy = hy - 10;
+  const u = [Math.cos(a), Math.sin(a)];
+  const n = [-Math.sin(a), Math.cos(a)];
+  // 砲弾: 輪の面に、古いものほど遠く(渦を巻いて外へ)
+  const shells = (front) => {
+    if (lt >= 18.5) return;
     ctx.strokeStyle = "rgba(255, 225, 170, 0.85)";
     ctx.lineWidth = 1.5;
     for (let i = 0; i < 90; i++) {
       const age = (i / 90) * 1.6;
-      const a0 = (lt - age - 9) * (lt - age - 9) * 1.6 + (i % 2) * Math.PI;
-      const d = 18 + age * 180;
-      const x = cx + Math.cos(a0) * d;
-      const y = cy + Math.sin(a0) * d * 0.8;
+      const th = (lt - age - 9) * (lt - age - 9) * 1.6 + (i % 3) * ((Math.PI * 2) / 3);
+      if (Math.sin(th) > 0 !== front) continue;
+      const d = 20 + age * 170;
+      const [x, y] = stvRingPt(cx, cy, u, n, d, k, th);
+      const [x2, y2] = stvRingPt(cx, cy, u, n, d + 7, k, th);
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + Math.cos(a0) * 6, y + Math.sin(a0) * 5);
+      ctx.lineTo(x2, y2);
       ctx.stroke();
     }
-    stvGlow(ctx, cx, cy, 30, `rgba(255, 220, 160, ${0.3 + 0.2 * Math.sin(t * 50)})`);
-  }
+  };
+  shells(false);
+  stvCyclo(ctx, cx, cy, a, R, k, 1, 1, spin, false);
+  stvHamaRoll(ctx, cx, cy, 1.0, a, spin);
+  stvCyclo(ctx, cx, cy, a, R, k, 1, 1, spin, true);
+  shells(true);
+  if (lt < 18.5) stvGlow(ctx, cx, cy, 26, `rgba(255, 220, 160, ${0.25 + 0.2 * Math.sin(t * 50)})`);
 };
 // 5 防御スクリーンの見立て(70〜85 秒)
 const stvS5 = (ctx, lt, t) => {
@@ -539,7 +628,9 @@ const stvS5 = (ctx, lt, t) => {
   ctx.ellipse(gx, gy, 175, 70, 0, 0, Math.PI * 2);
   ctx.stroke();
   // 遠くで回るだけのはまぐり
-  stvHama(ctx, 430, 50, 0.25, t * 3, 0);
+  stvCyclo(ctx, 430, 50, -1.15, 15, 0.35, 1, 1, t * 3, false, 1);
+  stvHamaRoll(ctx, 430, 50, 0.25, -1.15, t * 3); // 胴体を軸に回る(todo 398)
+  stvCyclo(ctx, 430, 50, -1.15, 15, 0.35, 1, 1, t * 3, true, 1);
 };
 // 6 伏兵(85〜105 秒)
 const stvS6 = (ctx, lt, t) => {
