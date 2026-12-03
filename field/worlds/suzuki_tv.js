@@ -1090,7 +1090,7 @@ const S_TV = {
       return true;
     }
     if (sTv.mode !== "play") return true;
-    sTv.t = (sTv.prog ? SDS.END : STV_END) + 1;
+    sTv.t = (sTv.prog ? SDS.END : JUP.END) + 1;
     api.sfx("sds2Stop");
     api.warp("shop", "tv");
     return true;
@@ -1111,8 +1111,8 @@ const S_TV = {
       return;
     }
     if (sTv.mode !== "play") return;
-    const end = sTv.prog ? SDS.END : STV_END;
-    const sfx = sTv.prog ? SDS.SFX : STV_SFX;
+    const end = sTv.prog ? SDS.END : JUP.END; // 木星は人形劇(suzuki_jup.js、todo 407)
+    const sfx = sTv.prog ? SDS.SFX : JUP.SFX;
     if (sTv.t > end) return;
     const now = performance.now() / 1000;
     sTv.t += sTv.last ? Math.min(0.25, now - sTv.last) : 0;
@@ -1126,7 +1126,8 @@ const S_TV = {
   drawGround(ctx, ox, oy, img) {
     if (sTv.mode !== "play") return STM.draw(ctx, ox, oy, { screen: sTv.screen, sel: sTv.sel, t: sTv.mt, sub: sTv.sub }, img);
     SDS.lang = sTv.sub || "ru";
+    JUP.lang = sTv.sub || "ja";
     if (sTv.prog) SDS.draw(ctx, ox, oy, sTv.t, img);
-    else stvDraw(ctx, ox, oy);
+    else JUP.draw(ctx, ox, oy, sTv.t, img);
   },
 };
