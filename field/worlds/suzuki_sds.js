@@ -118,7 +118,7 @@ const SDS_SHOW = (() => {
     return c;
   });
   // ステーブルの張り子(高さ h): そのまま、黒い体、上と左右のふちの光、体の形の後光(D929)
-  const ST_W = 246, ST_H = 295;
+  const ST_W = 175, ST_H = 290; // 帆をまとった影(D953、試しの stable4c)
   const stab = (h) => once(`st|${h}`, () => {
     const w = Math.round((ST_W * h) / ST_H);
     const plain = mk(w, h), px = plain.getContext("2d", { willReadFrequently: true });
@@ -679,7 +679,7 @@ const SDS_SHOW = (() => {
   const P789 = [[3, s7a], [5, s7b], [5.5, s7c], [4, s7d], [6, s8a], [4, s8b], [5, (c, t) => s9(c, t, 0)], [5, (c, t) => s9(c, t, 1)], [4.5, (c, t) => s9(c, t, 2)], [4.5, (c, t) => s9(c, t, 3)], [4.5, (c, t) => s9(c, t, 4)]];
 
   // ---- 場面 10: 扉が崩れる → ステーブルを部分から少しずつ見せる → 見得 → 群れの幕へ → 幕(D929、D930) ----
-  const EYES = [[115.5, 48.5], [130.0, 48.5]], CORE_P = [123, 98];
+  const EYES = [[80.5, 44], [92.5, 44]], CORE_P = [85, 165];
   const doorFall = (ctx, t) => {
     blackStage(ctx, t, 0.4); door(ctx, 240, 110, 140, 1, t);
     const r = cracks(ctx, 240, 110, 14);
@@ -757,9 +757,9 @@ const SDS_SHOW = (() => {
   };
   const REVEAL = [
     [1.6, (ctx) => fillAll(ctx, [4, 4, 8])], // 暗転のまま、間
-    [2.2, (ctx, t) => spotShot(ctx, t, 123, 262, 3.0, 240, 150, 220)], // 足元
-    [2.2, (ctx, t) => spotShot(ctx, t, 22, 22, 3.0, 300, 110, 230, gleam)], // 帆の先
-    [2.4, (ctx, t) => spotShot(ctx, t, 123, 98, 3.0, 240, 140, 200, coreGlow)], // 胴(胸の核)
+    [2.2, (ctx, t) => spotShot(ctx, t, 85, 222, 3.0, 240, 150, 220)], // 足元(帆の裾)
+    [2.2, (ctx, t) => spotShot(ctx, t, 48, 190, 3.0, 300, 110, 230, gleam)], // 帆の先(裾の帆。目はまだ見せない)
+    [2.4, (ctx, t) => spotShot(ctx, t, 85, 165, 3.0, 240, 140, 200, coreGlow)], // 胴(胸の核)
     [2.8, eyesOnly], // 顔(目だけ)
     [2.8, silhouette], // 全身(影)
   ];
@@ -791,7 +791,7 @@ const SDS_SHOW = (() => {
         x.fillStyle = C(GOLD, 34 / 255);
         for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; polyPath(x, [[240, 130], [240 + Math.cos(a - 0.04) * 400, 130 + Math.sin(a - 0.04) * 400], [240 + Math.cos(a + 0.04) * 400, 130 + Math.sin(a + 0.04) * 400]]); x.fill(); }
         glow(x, 240, 130, 140, 50);
-        putStable(x, 240, 250, 226);
+        putStable(x, 240, 250, 226); // 名のりのあとも張り子の人形のまま(D954)
       }),
     ];
   });
