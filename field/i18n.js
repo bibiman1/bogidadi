@@ -339,6 +339,7 @@
     "46サンチレールガン × 9門": "46 cm railgun × 9",
     "初速 秒速10km": "Muzzle velocity 10 km/s",
     "反応炉爆縮": "Reactor implosion",
+    "工作船": "Work ship",
     "事象の地平線 1ナノメートル未満": "Event horizon under 1 nanometer",
     "潮汐力スイングバイ": "Tidal swing-by",
     "公社警備護衛部門 宇宙戦闘機隊": "Corporation Security & Escort: space fighter wing",
