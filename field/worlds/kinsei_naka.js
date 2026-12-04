@@ -322,7 +322,7 @@ const KN_NAKA = {
   map: kGrid(14, 9, (c, r) => r < 2 || c >= 13),
   legend: K_LEGEND,
   drawGround: kImage("bg_naka", 14 * T, 9 * T),
-  spawns: { door: { x: 6.5 * T, y: 8.3 * T, facing: "north" } },
+  spawns: { door: { x: 6.5 * T, y: 8.3 * T, facing: "north" }, tv: { x: KN_TV.x, y: KN_TV.y + 26, facing: "north" } }, // tv: 番組(kinsei_tv.js)から戻る所
   onEnter(api) {
     // ロケ(カチンコ → ピザ作り)は一度だけ(D892)。途中でページを離れて戻ってきたときも、やり直さず、きこりはピザを持って飛び出したあと
     // (前はロケをはじめからやり直していて、カチンコが何度も出た。監督「ぼぎだぢクッキングのカチンコが何度も出てくる」)
@@ -609,7 +609,7 @@ const KN_NAKA = {
       },
     },
     {
-      // ブラウン管のテレビ(D389): 撮った映像、「ぼぎだぢクッキング」のタイトル画がちらつく。調べると一枚絵
+      // ブラウン管のテレビ(D389): 撮った映像、「ぼぎだぢクッキング」のタイトル画がちらつく。調べると番組(D1040)
       id: "tv",
       x: KN_TV.x,
       y: KN_TV.y,
@@ -641,7 +641,11 @@ const KN_NAKA = {
         const r = Math.floor(t * 30) % KN_TV_SCREEN.h;
         ctx.fillRect(x0, y0 + r, KN_TV_SCREEN.w, 1);
       },
-      interact: (api) => api.show("v_title"),
+      // D1040: 調べると、画面いっぱいで番組「ぼぎだぢクッキング」(勝った世界線の人形劇、kinsei_tv.js)が流れる。前はタイトル画の一枚絵
+      interact(api) {
+        api.sfx("whir");
+        api.warp("tv", "view");
+      },
       canInteract: (api) => api.flag("cut"), // 消えているあいだは調べられない(D400)
     },
     {

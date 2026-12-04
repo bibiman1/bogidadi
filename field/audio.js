@@ -1156,6 +1156,61 @@
       crackle: (t, d, v = 0.08) => { for (let x = 0; x < d; x += 0.03 + Math.random() * 0.12) nz(t + x, 0.03, v * Math.random(), "bandpass", 1500 + Math.random() * 3000, { q: 3 }); },
       timp: (t, d, m = 31, v = 0.18) => { for (let x = 0; x < d; x += 0.07) osc("sine", hz(m), t + x, 0.3, v * (0.4 + 0.6 * x / d), { f1: hz(m) * 0.92, decay: 1 }); },
     };
+    // 金星のテレビの「ぼぎだぢクッキング」の楽器(12-05、D1040。試しは docs/record/2026-12-05/cooking_full/sound.js)。木琴、すべり笛、ぼぎの鳴き声、鐘、明るい BGM
+    Object.assign(I, {
+      xylo: (t, m, v = 0.07) => (osc("sine", hz(m), t, 0.45, v, { decay: 1 }), osc("sine", hz(m) * 3.9, t, 0.08, v * 0.35, { decay: 1 }), nz(t, 0.01, v * 0.4, "highpass", 4000)),
+      marimba: (t, m, v = 0.12) => (osc("sine", hz(m), t, 0.6, v, { decay: 1 }), osc("sine", hz(m) * 4, t, 0.1, v * 0.2, { decay: 1 })),
+      wood: (t, v = 0.08) => (nz(t, 0.04, v, "bandpass", 1800, { q: 6 }), osc("sine", 980, t, 0.05, v * 0.6, { decay: 1 })),
+      slide: (t, d, m0, m1, v = 0.06) => osc("sine", hz(m0), t, d, v, { f1: hz(m1), glide: d, vib: 7, att: 0.03, rel: 0.08 }),
+      chirp: (t, who, mood = 0, v = 0.06) => {
+        // ぼぎの短い鳴き声(D1000)。mood 1 は喜ぶ、-1 はいやがる。きこりはリモコンの豚の電子音とモーター
+        if (who === "kk") {
+          for (let k = 0; k < 2; k++) osc("square", mood < 0 ? 700 - k * 120 : 1150 + k * 260, t + k * 0.09, 0.06, v * 0.45, { lp: 3000, att: 0.004, rel: 0.01 });
+          nz(t, 0.25, v * 0.3, "bandpass", 180, { q: 4, att: 0.05 });
+          return;
+        }
+        const f0 = who === "pi" ? 900 : 620, up = mood >= 0;
+        osc("sine", f0, t, 0.14, v, { f1: f0 * (up ? 1.45 : 0.62), glide: 0.12, att: 0.01, rel: 0.04 });
+        if (mood > 0) osc("sine", f0 * 1.2, t + 0.13, 0.12, v * 0.8, { f1: f0 * 1.8, glide: 0.1, att: 0.01, rel: 0.04 });
+      },
+      splat: (t, v = 0.16) => (nz(t, 0.18, v, "lowpass", 900, { f1: 200 }), osc("sine", 160, t, 0.22, v * 0.7, { f1: 60, decay: 1 }), osc("triangle", 330, t + 0.02, 0.25, v * 0.15, { f1: 300, vib: 13, decay: 1 })),
+      chomp: (t, v = 0.1) => (nz(t, 0.05, v, "bandpass", 1200, { q: 2 }), nz(t + 0.11, 0.05, v * 0.8, "bandpass", 1000, { q: 2 })),
+      bell: (t, m = 43, v = 0.12) => [[1, 1], [2.01, 0.6], [2.76, 0.45], [5.4, 0.2]].forEach(([r, a]) => (osc("sine", hz(m) * r, t, 4.5, v * a, { decay: 1 }), osc("sine", hz(m) * r * 1.004, t, 4.5, v * a * 0.6, { decay: 1 }))),
+      trem: (t, d, v = 0.05) => { for (let x = 0; x < d; x += 0.07) [38, 39].forEach((m) => osc("sawtooth", hz(m), t + x, 0.06, v, { lp: 500, att: 0.01, rel: 0.02 })); },
+      retch: (t, v = 0.12) => (nz(t, 0.35, v, "bandpass", 300, { f1: 140, q: 3, att: 0.05 }), osc("sawtooth", 140, t, 0.3, v * 0.3, { f1: 90, lp: 600 })),
+      ratchet: (t, d, v = 0.05) => { let x = 0, g = 0.035; while (x < d) { I.tick(t + x, v); x += g; g *= 1.06; } },
+      fire: (t, d, v = 0.06) => (nz(t, d, v, "lowpass", 600, { att: 0.3, rel: 0.4 }), I.crackle(t, d, v)),
+      zip: (t, v = 0.06) => nz(t, 0.3, v, "bandpass", 1500, { f1: 4000, q: 2, att: 0.15, rel: 0.1 }),
+      // 明るい BGM(新しく書いた節。ハ長調、1 拍 0.6 秒、8 小節でくり返す)。d 秒で止まる(地獄の赤でぷつっと)
+      bgm: (t0, d, v = 1) => {
+        const B = 0.6, t1 = t0 + d, loop = 32 * B;
+        const MEL = [[76, 1], [79, 1], [84, 1], [79, 1], [81, 1], [79, 1], [76, 2], [77, 1], [81, 1], [86, 1], [81, 1], [79, 3], [0, 1],
+                     [76, 1], [79, 1], [84, 1], [88, 1], [86, 1], [84, 1], [81, 1], [79, 1], [77, 1], [76, 1], [74, 1], [79, 1], [72, 2], [0, 2]];
+        const ROOT = [48, 48, 53, 55, 48, 53, 50, 48];
+        for (let L = t0; L < t1; L += loop) {
+          let x = 0;
+          for (const [m, n] of MEL) {
+            const t = L + x * B;
+            if (m && t < t1 - 0.05) { I.xylo(t, m, 0.055 * v); if (n >= 2) I.xylo(t + B, m, 0.03 * v); }
+            x += n;
+          }
+          for (let bar = 0; bar < 8; bar++)
+            for (let b = 0; b < 4; b++) {
+              const t = L + (bar * 4 + b) * B;
+              if (t >= t1 - 0.05) continue;
+              if (b % 2 === 0) I.marimba(t, ROOT[bar] - (b ? 5 : 0), 0.1 * v);
+              else I.wood(t, 0.05 * v);
+              if (b === 3) I.wood(t + B / 2, 0.03 * v);
+            }
+        }
+      },
+      jingle: (t) => {
+        [[72, 0], [76, 0.15], [79, 0.3], [84, 0.45]].forEach(([m, d]) => I.xylo(t + d, m, 0.07));
+        [60, 64, 67, 72].forEach((m) => I.xylo(t + 0.75, m, 0.05));
+        I.marimba(t + 0.75, 36, 0.14);
+        I.slide(t + 1.0, 0.5, 72, 84, 0.04);
+      },
+    });
     return {
       play: (name, ...a) => I[name] && I[name](ctx.currentTime + 0.02, ...a),
       stop: () => {

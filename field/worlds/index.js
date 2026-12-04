@@ -276,7 +276,7 @@ window.BOGI_WORLDS = {
     playerSprite: { img: "ki", cell: 64, frames: 7, footY: 17 },
     start: "sando",
     startSpawn: "start",
-    maps: { sando: KN_SANDO, naka: KN_NAKA, sancho: KN_SANCHO },
+    maps: { sando: KN_SANDO, naka: KN_NAKA, sancho: KN_SANCHO, tv: KN_TVSHOW },
     // 木箱(ピザの材料)を頭にのせて運ぶ: 押し付けられてから、作業台に置くまで(D380)
     // ピールを持つ → 取り出したきこりのピザを、ピールにのせて運ぶ(作業台で切るまで。D395)
     carry: (api) =>
