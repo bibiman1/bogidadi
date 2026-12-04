@@ -335,6 +335,7 @@
     "スーパー光線砲": "Super Ray Cannon",
     "主機関直結サイクロトロン": "Cyclotron, coupled to the main engine",
     "テラワット出力 荷電粒子ビーム": "Terawatt charged-particle beam",
+    "防御スクリーン": "Defense screen",
     "46サンチレールガン × 9門": "46 cm railgun × 9",
     "初速 秒速10km": "Muzzle velocity 10 km/s",
     "反応炉爆縮": "Reactor implosion",
