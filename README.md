@@ -1,4 +1,4 @@
-# ぼぎだぢ Ver.3.0
+# ぼぎだぢ Ver.3.1
 
 ブラウザで遊べるドット絵の小さな RPG。遊ぶ: https://bibiman1.github.io/bogidadi/
 
