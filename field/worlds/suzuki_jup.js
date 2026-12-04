@@ -716,21 +716,66 @@ const JUP_SHOW = (() => {
   [[4.6, 7.5, "反応炉爆縮"], [5.2, 7.5, "事象の地平線 1ナノメートル未満"], [11.0, 13.0, "潮汐力スイングバイ"], [9.6, 12.3, "公社警備護衛部門 宇宙戦闘機隊"], [10.4, 12.3, "推進剤 二フッ化酸素(劇物)"], [12.6, 15.0, "0.001c"], [15.0, 19.0, "公転軌道平面と90度"]].forEach(([a, b, s]) => card(4, a, b, s));
   [[1.0, 3.6, "46サンチレールガン砲弾"], [4.3, 8, "機首30mm機関砲"], [5.0, 9, "0.001cで打ち込まれる30mmタングステン弾"]].forEach(([a, b, s]) => card(6, a, b, s));
 
+  // 札のロシア語・ラテン語(D981、todo 420)。英語版は i18n.js で訳す
+  const CARD_TR = {
+    "宇宙重巡洋艦はまぐり(地球文化工芸品公社)": ["Тяжёлый космический крейсер «Хамагури» (Земная корпорация культурных ремёсел)", "Navis gravis HAMAGURI (Societas Artificiorum Culturae Terrestris)"],
+    "戦列艦すとんす(銀河通商連合)": ["Линейный корабль «Стонс» (Галактический торговый союз)", "Navis aciei STONS (Foedus Mercatorium Galacticum)"],
+    "スーパー光線砲": ["Суперлучевая пушка", "Tormentum radiorum supremum"],
+    "主機関直結サイクロトロン": ["Циклотрон на главном двигателе", "Cyclotron machinae principali iunctum"],
+    "テラワット出力 荷電粒子ビーム": ["Пучок заряженных частиц, тераватт", "Radius particularum oneratarum, terawatt"],
+    "防御スクリーン": ["Защитный экран", "Scutum defensionis"],
+    "46サンチレールガン × 9門": ["46-см рельсотрон × 9", "Tormentum electromagneticum 46 cm × 9"],
+    "初速 秒速10km": ["Начальная скорость 10 км/с", "Velocitas initialis 10 km/s"],
+    "毎秒1200発": ["1200 выстрелов в секунду", "1200 ictus in secundo"],
+    "反応炉爆縮": ["Схлопывание реактора", "Implosio reactoris"],
+    "事象の地平線 1ナノメートル未満": ["Горизонт событий меньше 1 нанометра", "Horizon eventuum minor quam 1 nanometrum"],
+    "潮汐力スイングバイ": ["Приливный гравитационный манёвр", "Flexus gravitatis per vim aestus"],
+    "公社警備護衛部門 宇宙戦闘機隊": ["Охрана и конвой корпорации: космические истребители", "Custodia Societatis: ala navicularum pugnatoriarum"],
+    "推進剤 二フッ化酸素(劇物)": ["Топливо: дифторид кислорода (яд)", "Propellens: oxygenii difluoridum (venenum)"],
+    "0.001c": ["0,001c", "0.001c"],
+    "公転軌道平面と90度": ["90 градусов к плоскости орбиты", "90 gradus ad planum orbitae"],
+    "46サンチレールガン砲弾": ["Снаряд 46-см рельсотрона", "Glans tormenti electromagnetici 46 cm"],
+    "機首30mm機関砲": ["Носовая 30-мм автопушка", "Tormentum celere 30 mm in prora"],
+    "0.001cで打ち込まれる30mmタングステン弾": ["30-мм вольфрамовый снаряд на 0,001c", "Glans wolframii 30 mm, celeritate 0.001c"],
+  };
+  // 長い札は言葉の切れ目で折り返す。日本語と英語のいちばん長い札(折り返さない)か 300 の広いほうを超えたら、
+  // 行の数を最少にして、行の長さをそろえる(ロシア語の字は幅が広く、詰めて折ると 4 行になった)
+  let CARD_MAX = 0;
+  const cardLines = (P, s) => {
+    if (!CARD_MAX) CARD_MAX = Math.max(300, ...CARDS.map(([, , j]) => Math.max(P.width(j), P.width(window.bogiLang ? window.bogiLang.tr(j) : j))));
+    const tr = (self.lang === "ru" || self.lang === "la") && CARD_TR[s] ? CARD_TR[s][self.lang === "ru" ? 0 : 1] : s;
+    const full = P.width(tr);
+    if (full <= CARD_MAX || tr.indexOf(" ") < 0) return [tr];
+    const words = tr.split(" "), n = Math.ceil(full / CARD_MAX);
+    const fill = (lim) => {
+      const out = [""];
+      for (const w of words) {
+        const cur = out[out.length - 1], nx = cur ? cur + " " + w : w;
+        if (P.width(nx) > lim && cur) out.push(w); else out[out.length - 1] = nx;
+      }
+      return out;
+    };
+    for (let lim = Math.ceil(full / n); lim < CARD_MAX; lim += 4) { const out = fill(lim); if (out.length <= n) return out; }
+    return fill(CARD_MAX);
+  };
+  const CARD_LH = 16; // 折り返した札の 2 行目からの行の高さ
   const drawCards = (ctx, st, p, cam) => {
     const P = window.bogiPix; if (!P) return;
     if (p === 2 && cam !== null && cam !== "bow") return; // 場面 2〜4 は引きのときだけ
-    let x = 20, row = 0;
+    let x = 20, row = 0, rowY = 0, rowH = 0;
     for (const [a, b, s, fx] of CARDS) {
       if (st < a || st >= b) continue;
-      const w = P.width(s) + 12;
+      const ls = cardLines(P, s), h = 20 + (ls.length - 1) * CARD_LH;
+      const w = Math.max(...ls.map((l) => P.width(l))) + 12;
       let cx = fx ?? x;
-      if (fx === undefined && cx + w > W - 8 && x > 20) { row++; cx = 20; }
+      if (fx === undefined && cx + w > W - 8 && x > 20) { row++; cx = 20; rowY += rowH + 4; rowH = 0; }
       cx = Math.min(cx, W - 8 - w);
-      const y = Math.round(34 + Math.min(1, (st - a) * 3) * 14 + row * 24 - (p === 1 ? 6 : 0));
+      rowH = Math.max(rowH, h);
+      const y = Math.round(34 + Math.min(1, (st - a) * 3) * 14 + rowY - (p === 1 ? 6 : 0));
       ctx.strokeStyle = "rgb(90,80,70)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(cx + w / 2) + 0.5, TOP); ctx.lineTo(Math.round(cx + w / 2) + 0.5, y); ctx.stroke();
-      ctx.fillStyle = "rgb(236,226,196)"; ctx.fillRect(Math.round(cx), y, Math.round(w), 20);
-      ctx.strokeStyle = "rgb(70,40,30)"; ctx.strokeRect(Math.round(cx) + 0.5, y + 0.5, Math.round(w) - 1, 19);
-      P.text(ctx, s, Math.round(cx + 6), y + 2, 1, "#281812");
+      ctx.fillStyle = "rgb(236,226,196)"; ctx.fillRect(Math.round(cx), y, Math.round(w), h);
+      ctx.strokeStyle = "rgb(70,40,30)"; ctx.strokeRect(Math.round(cx) + 0.5, y + 0.5, Math.round(w) - 1, h - 1);
+      ls.forEach((l, k) => P.text(ctx, l, Math.round(cx + 6), y + 2 + k * CARD_LH, 1, "#281812"));
       if (fx === undefined) x = cx + w + 12;
     }
   };
@@ -793,6 +838,7 @@ const JUP = (() => {
     "その背後から、戦闘機の一群が腹の下から駆け上がる": ["А за ним из-под брюха взмывает стая истребителей", "Post eam grex navicularum pugnatoriarum sub ventre sursum ruit"],
     "「背後に戦闘機とな!?」": ["«Истребители — позади!?»", "«Naviculae pugnatoriae a tergo!?»"],
     "「無念……止められぬ。」": ["«Увы… не остановить.»", "«Heu… sisti non possunt.»"],
+    "工作船": ["Корабль-мастерская", "Navis fabrilis"],
   };
   let OLD = null;
   const subText = (s, lang) => {
