@@ -852,16 +852,53 @@ const SDS_SHOW = (() => {
     else if (t < SLIDE + 0.13) fade(ctx, GOLD, 0.35 * (1 - (t - SLIDE) / 0.13)); // 拍子木の瞬間の照り
   };
   // 終わり(D930): 群れの影の幕へ進み出て、白、幕が閉じる
-  const shadowBack = (ctx, t, su) => onScreen(ctx, 0.75, (sw) => swarm(ctx, sw / 2, 40 + 20 * su, 90 + 90 * su, t, SHADOW, true, 9, 40));
   const STEPS = (() => { const s = [0]; while (s[s.length - 1] < 3.0) s.push(s[s.length - 1] + Math.max(0.1, 0.6 - 0.1 * (s.length - 1))); return s.slice(1); })();
-  const advanceCore = (ctx, t) => { // 0〜2: 幕の群れが広がる。2〜5: 拍子木が速まる中、一歩ずつ奥へ。5〜5.8: 飛びこむ
-    shadowBack(ctx, t, Math.min(1, t / 2.5));
+  // 名のりのあと(todo 421、D982): 武者は袖へ歩み去って影絵の幕の裏へ回り、拍子木ごとに裏の明かりへ一歩ずつ寄る。
+  // 影絵は明かりに寄るほど影が大きくなる。武者の影(竿の帆ごと)が群れの影に重なって呑みこみ、白へ。舞台の奥行は使わない
+  // 武者の影絵: 体は影、竿の帆は金のセロハン(群れの赤い目と同じ、影絵の色の穴)。群れの影の中でも武者と分かる
+  const stableShadow = () => once("stshadow", () => {
+    const thr = (f, col, al) => {
+      const c = mk(W, H), x = c.getContext("2d", { willReadFrequently: true });
+      f(x);
+      const d = x.getImageData(0, 0, W, H), a = d.data;
+      for (let i = 0; i < a.length; i += 4) { const on = a[i + 3] > 150; a[i] = col[0]; a[i + 1] = col[1]; a[i + 2] = col[2]; a[i + 3] = on ? al : 0; }
+      x.putImageData(d, 0, 0);
+      return c;
+    };
+    const s = MU_HH / MU_H;
+    const fans = thr((x) => nebuta(x, MU_X, MU_BOT, MU_HH, 0, Infinity, 0), [255, 214, 110], 200);
+    const body = thr((x) => x.drawImage(muSil(), Math.round(MU_X - (MU_W * s) / 2), MU_BOT - MU_HH, Math.round(MU_W * s), MU_HH), SHADOW, 255);
+    const c = mk(W, H), x = c.getContext("2d");
+    x.drawImage(fans, 0, 0); x.drawImage(body, 0, 0);
+    return c;
+  });
+  const EXIT = [1.2, 2.0]; // 武者が上手の袖へはける
+  const advanceCore = (ctx, t) => { // 0〜2: 幕の群れが広がり、武者は袖へ。2〜5: 拍子木が速まる中、影が一歩ずつ大きくなる。5〜5.8: 呑みこむ
     let k = 0;
-    if (t >= 5) k = 0.7 + 0.3 * Math.min(1, (t - 5) / 0.8);
-    else if (t >= 2) k = (STEPS.filter((x) => 2 + x <= t).length / STEPS.length) * 0.7;
-    const h = Math.round(MU_HH - 150 * k), bottom = MU_BOT - 62 * k - (t > 5 ? 90 * Math.max(0, (t - 5) / 0.8) : 0);
-    const bob = t >= 2 && t < 5 && STEPS.some((x) => t - 2 - x >= 0 && t - 2 - x < 0.08) ? -3 : 0;
-    nebuta(ctx, MU_X, bottom + bob, h, 1, Infinity, t);
+    if (t >= 5) k = 1 + 1.6 * ease((t - 5) / 0.8);
+    else if (t >= 2) {
+      const n = STEPS.filter((x) => 2 + x <= t).length, last = n ? 2 + STEPS[n - 1] : 2;
+      k = ((n - 1 + ease((t - last) / 0.12)) / STEPS.length);
+      k = Math.max(0, k);
+    }
+    const appear = cl((t - 1.6) / 0.5);
+    onScreen(ctx, 0.75, (sw, sh) => {
+      swarm(ctx, sw / 2, 40 + 20 * Math.min(1, t / 2.5), 90 + 90 * Math.min(1, t / 2.5), t, SHADOW, true, 9, 40);
+      if (appear <= 0) return;
+      const h = 70 + 230 * k, sc = h / MU_HH, kk = Math.min(1, k);
+      const cx = sw * (0.74 - 0.24 * kk); // 幕の右下に小さく出て、明かりに寄るほど真ん中へ
+      const chest = MU_BOT - 0.55 * MU_HH, cy = (sh - 6 - 0.55 * 70) * (1 - kk) + sh * 0.5 * kk; // 胸を軸に大きくなる(帆が幕からはみ出しすぎない)
+      const bottom = cy + (MU_BOT - chest) * sc;
+      const sway = Math.sin(t * 2.2) * 1.5;
+      ctx.globalAlpha = appear;
+      ctx.drawImage(stableShadow(), Math.round(cx + sway - MU_X * sc), Math.round(bottom - MU_BOT * sc), Math.round(W * sc), Math.round(H * sc));
+      ctx.globalAlpha = 1;
+    });
+    if (t < EXIT[1]) { // 幕の前の武者: 一歩ずつ上手へ(はけるときも、拍子木のない小走り)
+      const u = ease((t - EXIT[0]) / (EXIT[1] - EXIT[0]));
+      const bob = t > EXIT[0] ? -Math.abs(Math.sin((t - EXIT[0]) * 14)) * 3 : 0;
+      nebuta(ctx, MU_X + 330 * u, MU_BOT + bob, MU_HH, 1, Infinity, t);
+    }
     if (t > 5.2) fade(ctx, [255, 255, 255], (t - 5.2) / 0.6);
   };
   const BRIDGE = 1.0, END_ADV = 5.8 + BRIDGE, END_CUR = 6.2;
