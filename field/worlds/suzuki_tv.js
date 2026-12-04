@@ -1049,6 +1049,8 @@ const S_TV = {
     }
   },
   debug: () => sTv,
+  // 人形劇のあいだは、地の音(ブーン)を消す。番組の終わりか、やめて店へ戻れば元の大きさ(D969)
+  bgmLevel: () => (sTv.mode === "play" && sTv.t < (sTv.prog ? SDS.END : JUP.END) ? 0 : 1),
   // A: メニューで決める(D913、D914)
   onA(api) {
     if (sTv.mode !== "menu") return true;
