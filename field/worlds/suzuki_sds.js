@@ -516,6 +516,7 @@ const SDS_SHOW = (() => {
   };
   const BONES = [["pel", "neck"], ["neck", "head"], ["sh-1", "sh1"]];
   for (const s of [-1, 1]) for (const [a, b] of [["pel", "knee"], ["knee", "foot"], ["sh", "el"], ["el", "hand"]]) BONES.push([a === "pel" ? "pel" : a + s, b + s]);
+  const BRK = { crack: 0.2, shatter: 0.9, rise: 0.8 }; // 場面 9 の覚醒: ひび / 割れる / 火が立ちきるまで(秒)
   const alpha = (ctx, ox, oy, sc, t, o = {}) => {
     const learn = o.learn ?? 0, armsUp = o.armsUp ?? 0, seed = o.seed ?? 7, cyan = o.cyan || CYAN, core = o.core || CORE, hurt = o.hurt || 0;
     const P = alphaPts(t, armsUp), Q = {};
@@ -541,10 +542,42 @@ const SDS_SHOW = (() => {
     const w = Math.max(1, Math.round(sc * 0.9));
     for (const [a, b] of BONES) line(ctx, Q[a][0], Q[a][1], Q[b][0], Q[b][1], WIRE, w);
     for (const k in Q) if (k !== "head") { const [x, y] = Q[k], rr = Math.max(1, sc * 0.8); ell(ctx, x - rr, y - rr, x + rr, y + rr, cyan); }
-    ell(ctx, hx - R, hy - R, hx + R, hy + R, [210, 245, 255], WIRE);
-    line(ctx, hx - R * 0.35, hy + R * 0.85, hx - R * 0.35, hy - R * 0.1, WIRE);
-    line(ctx, hx + R * 0.35, hy + R * 0.85, hx + R * 0.35, hy - R * 0.1, WIRE);
-    for (let i = 0; i < 4; i++) { const cx = hx - R * 0.35 + i * R * 0.233, rr = Math.max(0.6, R * 0.12); ell(ctx, cx - rr, hy - R * 0.1 - rr * 1.6, cx + rr, hy - R * 0.1 + rr * 0.4, null, [255, 214, 130]); }
+    // 頭: 豆電球。brk(秒)を渡すと、割れて中からろうそくの火が立つ(D968、自己変革)。candle はそのあとの頭
+    const brk = o.brk, candle = o.candle || (brk !== undefined && brk >= BRK.shatter);
+    if (!candle) {
+      ell(ctx, hx - R, hy - R, hx + R, hy + R, [210, 245, 255], WIRE);
+      line(ctx, hx - R * 0.35, hy + R * 0.85, hx - R * 0.35, hy - R * 0.1, WIRE);
+      line(ctx, hx + R * 0.35, hy + R * 0.85, hx + R * 0.35, hy - R * 0.1, WIRE);
+      for (let i = 0; i < 4; i++) { const cx = hx - R * 0.35 + i * R * 0.233, rr = Math.max(0.6, R * 0.12); ell(ctx, cx - rr, hy - R * 0.1 - rr * 1.6, cx + rr, hy - R * 0.1 + rr * 0.4, null, [255, 214, 130]); }
+      if (brk !== undefined && brk > BRK.crack) { // ひびが走る
+        const k = cl((brk - BRK.crack) / (BRK.shatter - BRK.crack)), rc = LCG(968);
+        for (let i = 0; i < 5; i++) {
+          let x = hx + R * 0.2, y = hy - R * 0.5; const a0 = rc.uniform(0, Math.PI * 2);
+          for (let j = 0; j < 3 && j < k * 4; j++) { const a = a0 + rc.uniform(-0.6, 0.6), L = R * 0.4, nx = x + Math.cos(a) * L, ny = y + Math.sin(a) * L; line(ctx, x, y, nx, ny, [90, 110, 130]); x = nx; y = ny; }
+        }
+        if (Math.sin(brk * 40) > 0.6) glow(ctx, hx, hy, R * 1.6, 60, [255, 255, 255]); // 電球がまたたく
+      }
+    } else {
+      const k = brk === undefined ? 1 : ease((brk - BRK.shatter) / BRK.rise); // 火が芯から立ちのぼる
+      glow(ctx, hx, hy, R * 3.2 * (0.4 + 0.6 * k), 70 * k, [255, 170, 70]);
+      ctx.fillStyle = "rgb(70,60,50)"; ctx.fillRect(Math.round(hx - 0.5), Math.round(hy + R * 0.45), Math.max(1, Math.round(sc * 0.4)), Math.round(R * 0.45)); // 芯
+      const f = 1 + 0.18 * Math.sin(t * 13) + 0.1 * Math.sin(t * 23 + 1), sway = Math.sin(t * 5) * R * 0.12 * k;
+      const h = R * 1.9 * k * f, wd = R * 0.55 * (0.5 + 0.5 * k), by = hy + R * 0.55;
+      ctx.beginPath(); ctx.moveTo(hx - wd, by - h * 0.25); ctx.quadraticCurveTo(hx - wd, by + wd * 0.6, hx, by + wd * 0.6); ctx.quadraticCurveTo(hx + wd, by + wd * 0.6, hx + wd, by - h * 0.25); ctx.quadraticCurveTo(hx + wd * 0.6, by - h * 0.7, hx + sway, by - h); ctx.quadraticCurveTo(hx - wd * 0.6, by - h * 0.7, hx - wd, by - h * 0.25);
+      ctx.fillStyle = "rgb(255,140,40)"; ctx.fill();
+      const w2 = wd * 0.55, h2 = h * 0.6;
+      ctx.beginPath(); ctx.moveTo(hx - w2, by - h2 * 0.2); ctx.quadraticCurveTo(hx, by + w2, hx + w2, by - h2 * 0.2); ctx.quadraticCurveTo(hx + w2 * 0.5, by - h2 * 0.7, hx + sway * 0.6, by - h2); ctx.quadraticCurveTo(hx - w2 * 0.5, by - h2 * 0.7, hx - w2, by - h2 * 0.2);
+      ctx.fillStyle = "rgb(255,236,160)"; ctx.fill();
+      if (brk !== undefined) { // 割れたガラスのかけらが落ちる
+        const rs = LCG(969), dt = brk - BRK.shatter;
+        for (let i = 0; i < 16; i++) {
+          const a = rs.uniform(0, Math.PI * 2), v = rs.uniform(10, 26) * sc, x = hx + Math.cos(a) * (R * 0.8 + v * dt * 0.5), y = hy + Math.sin(a) * R * 0.8 + (Math.sin(a) * v * 0.4) * dt + 60 * sc * dt * dt;
+          if (y > H - BOT) continue;
+          const s = Math.max(1, Math.round(rs.uniform(0.3, 0.7) * sc)), on = Math.sin(t * 20 + i) > 0;
+          ctx.fillStyle = on ? "rgb(230,250,255)" : "rgb(130,170,190)"; ctx.fillRect(Math.round(x), Math.round(y), s, s);
+        }
+      }
+    }
     ctx.fillStyle = "rgb(150,150,160)"; ctx.fillRect(hx - R * 0.45, hy + R * 0.85, R * 0.9, R * 0.45);
     for (const k of ["head", "hand-1", "hand1"]) { const [x, y] = Q[k]; line(ctx, x, TOP, x, y - (k === "head" ? R : 0), [120, 120, 128]); }
   };
@@ -647,8 +680,8 @@ const SDS_SHOW = (() => {
     const u = Math.min(1, t / 3);
     if (phase === 0) alpha(ctx, 240, 168, 4.0, t, { learn: 0.9, cyan: mix(CYAN, GOLD, u), core: mix(CORE, GOLDC, u) });
     else if (phase === 1) alpha(ctx, 240, 168, 4.0, t, { learn: 0.9, cyan: GOLD, core: GOLDC, hurt: 0.2 + 0.3 * Math.sin(t * 9) ** 2, armsUp: -0.08 });
-    else if (phase === 2) alpha(ctx, 240, 168, 4.0, t, { learn: 1.0, cyan: GOLD, core: GOLDC, armsUp: u * 0.9 });
-    else alpha(ctx, 240, 176, phase === 3 ? 2.4 : 1.8, t, { learn: 1.0, cyan: GOLD, core: GOLDC, armsUp: 0.9 });
+    else if (phase === 2) alpha(ctx, 240, 168, 4.0, t, { learn: 1.0, cyan: GOLD, core: GOLDC, armsUp: u * 0.9, brk: t });
+    else alpha(ctx, 240, 176, phase === 3 ? 2.4 : 1.8, t, { learn: 1.0, cyan: GOLD, core: GOLDC, armsUp: 0.9, candle: true });
   };
   const P789 = [[3, s7a], [5, s7b], [5.5, s7c], [4, s7d], [6, s8a], [4, s8b], [5, (c, t) => s9(c, t, 0)], [5, (c, t) => s9(c, t, 1)], [4.5, (c, t) => s9(c, t, 2)], [4.5, (c, t) => s9(c, t, 3)], [4.5, (c, t) => s9(c, t, 4)]];
 
@@ -907,6 +940,9 @@ const SDS_SHOW = (() => {
     q(t9[1] + 0.5, "whoosh", 4, 0.05, false);
     q(t9[2], "pad", [48, 55, 64, 67, 72], 4.5, 0.045);
     q(t9[2] + 4.0, "timp", 0.5);
+    q(t9[2] + BRK.crack, "tick", 0.05); q(t9[2] + BRK.crack + 0.35, "tick", 0.06); // 電球にひび
+    q(t9[2] + BRK.shatter, "cym", 0.06); [96, 100, 103, 98, 105].forEach((m, i) => q(t9[2] + BRK.shatter + i * 0.07, "ping", m, 0.025)); // 割れる
+    q(t9[2] + BRK.shatter + 0.1, "whoosh", BRK.rise + 0.4, 0.06); q(t9[2] + BRK.shatter + 0.2, "crackle", 3.2, 0.03); // 火が立つ
     const r = LCG(2);
     for (let i = 0; i < 40; i++) q(t9[3] + i * 0.11, "ping", r.choice([88, 91, 93, 96, 98, 100]), 0.02);
     q(t9[4], "choir", [60, 64, 67, 72], 4.5, 0.05);
