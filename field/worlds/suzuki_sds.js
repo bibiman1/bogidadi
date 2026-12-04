@@ -652,8 +652,8 @@ const SDS_SHOW = (() => {
   };
   const P789 = [[3, s7a], [5, s7b], [5.5, s7c], [4, s7d], [6, s8a], [4, s8b], [5, (c, t) => s9(c, t, 0)], [5, (c, t) => s9(c, t, 1)], [4.5, (c, t) => s9(c, t, 2)], [4.5, (c, t) => s9(c, t, 3)], [4.5, (c, t) => s9(c, t, 4)]];
 
-  // ---- 場面 10(D958〜D965): 扉が崩れる → 暗転、無数のろうそくの火が武者(ねぶた)に集まって灯る → 背の扇の帆が灯る
-  //      → 見得(2 で釣りものの地球が下りる)→ 名のり → 群れの幕へ → 幕(D930)。試しは docs/record/2026-12-04/candles/ ----
+  // ---- 場面 10(D958〜D966): 扉が崩れる → 暗転、無数のろうそくの火が集まって人の形になり消える → 背の扇の帆が灯り、逆光の武者
+  //      → 見得(シルエット。2 で大きな釣りものの地球が下りる)→ 名のりで一気に灯る → 群れの幕へ → 幕(D930)。試しは docs/record/2026-12-04/candles/ ----
   const doorFall = (ctx, t) => {
     blackStage(ctx, t, 0.4); door(ctx, 240, 110, 140, 1, t);
     const r = cracks(ctx, 240, 110, 14);
@@ -690,10 +690,26 @@ const SDS_SHOW = (() => {
     if (k < 1) { x.globalCompositeOperation = "source-atop"; x.fillStyle = `rgba(4,3,6,${0.85 * (1 - k)})`; x.fillRect(0, 0, MU_W, MU_H); x.globalCompositeOperation = "source-over"; }
     return muLayer;
   };
-  // ねぶた全体を (cx, bottom) に高さ h で置く。mu は武者の灯り、fan は帆が灯りはじめてからの秒(Infinity で全部)
-  const nebuta = (ctx, cx, bottom, h, mu, fan, t) => {
+  // 名のりまでの武者(D966): 灯をともさず、うしろの帆の光で上と左右のふちだけが光る逆光のシルエット
+  const muSil = () => once("musil", () => {
+    const c = mk(MU_W, MU_H), x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(im("sds_musha"), 0, 0);
+    const src = x.getImageData(0, 0, MU_W, MU_H), a = (xx, y) => (xx < 0 || y < 0 || xx >= MU_W || y >= MU_H ? 0 : src.data[(y * MU_W + xx) * 4 + 3]);
+    const o = x.createImageData(MU_W, MU_H), q = o.data;
+    for (let y = 0; y < MU_H; y++) for (let xx = 0; xx < MU_W; xx++) {
+      const v = a(xx, y), i = (y * MU_W + xx) * 4;
+      if (!v) continue;
+      const rim = Math.max(v - a(xx, y - 2), (Math.max(v - a(xx - 2, y), v - a(xx + 2, y)) * 0.6), 0) / 255;
+      q[i] = 12 + 243 * rim; q[i + 1] = 10 + 216 * rim; q[i + 2] = 14 + 146 * rim; q[i + 3] = v;
+    }
+    x.putImageData(o, 0, 0);
+    return c;
+  });
+  // ねぶた全体を (cx, bottom) に高さ h で置く。mu は武者の灯り、fan は帆が灯りはじめてからの秒(Infinity で全部)、sil はシルエットの濃さ
+  const nebuta = (ctx, cx, bottom, h, mu, fan, t, sil = 0) => {
     const s = h / MU_H, x0 = cx - (MU_W * s) / 2, y0 = bottom - h, fc = [x0 + FAN_C[0] * s, y0 + FAN_C[1] * s];
-    if (mu > 0) glow(ctx, fc[0], fc[1] + 20 * s, 150 * s, 90 * mu);
+    const fanLit = fan === Infinity ? 1 : cl(fan / FAN_T);
+    if (mu > 0 || fanLit > 0) glow(ctx, fc[0], fc[1] + 20 * s, 150 * s, Math.max(90 * mu, 80 * fanLit));
     const sm = ctx.imageSmoothingEnabled;
     for (const f of FAN) {
       const k = fan === Infinity ? 1 : ease((fan - f.at) / 0.35);
@@ -707,6 +723,10 @@ const SDS_SHOW = (() => {
       ctx.imageSmoothingEnabled = s < 1;
       ctx.globalAlpha = Math.min(1, mu * 1.6);
       ctx.drawImage(litMusha(mu), Math.round(x0), Math.round(y0), Math.round(MU_W * s), Math.round(h));
+      ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm;
+    } else if (sil > 0) {
+      ctx.imageSmoothingEnabled = s < 1; ctx.globalAlpha = Math.min(1, sil);
+      ctx.drawImage(muSil(), Math.round(x0), Math.round(y0), Math.round(MU_W * s), Math.round(h));
       ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm;
     }
     return [x0, y0, s];
@@ -730,7 +750,7 @@ const SDS_SHOW = (() => {
   })();
   // 版が一つ進むたびに火が前の火から移り、倍々に増えて数えきれなくなる(D964。数は版と厳密に合わせない)
   const candlesUpTo = (ctx, t, n) => { for (let j = 0; j < n; j++) { const [x, y, s] = CANDLES[j]; flame(ctx, x, y, s, t, j); } };
-  // 名のりの暗転: 火が弧を描いて武者の体に吸いこまれる。行き先は武者の絵の不透明な所
+  // 名のりの暗転: 火が弧を描いて飛び、武者の形に集まる(D966: 集まった火は人の形になって消える)。行き先は武者の絵の不透明な所
   const MU_X = 240, MU_BOT = 242, MU_HH = 205, NF = 360;
   const muPts = () => once("mupts", () => {
     const c = mk(MU_W, MU_H), x = c.getContext("2d", { willReadFrequently: true });
@@ -743,12 +763,12 @@ const SDS_SHOW = (() => {
       return { sx, sy, ss, tx: x0 + px * s, ty: y0 + py * s, dl: r.uniform(0, 3.2) };
     });
   });
-  const REV = { go: 1.6, full: 8.0, sail: 9.4 }, REV_T = 14.0, FLY = 2.6;
+  const REV = { go: 1.6, out: 8.0, sail: 9.6 }, REV_T = 14.0, FLY = 2.6; // 火が飛ぶ / 人の形の火が消える / 帆が灯る
   // 釣りものの地球(D962〜D965): 番組の張り子の地球の丸だけを、2 本の糸で吊る。e = 0 で上の外、1 で下りきる
   const hungEarth = (ctx, e, t) => {
     if (e <= 0) return;
-    const w = 100, top = -110 + 140 * ease(e) + Math.sin(t * 1.3) * 1.2, cx = MU_X;
-    for (const dx of [-26, 26]) line(ctx, cx + dx, 0, cx + dx, top + 14, [120, 112, 96]);
+    const w = 246, top = -w - 4 + (w + 34) * ease(e) + Math.sin(t * 1.3) * 1.2, cx = MU_X; // 武者のうしろに、ふちと大陸が見える大きさ(D965)
+    for (const dx of [-62, 62]) line(ctx, cx + dx, 0, cx + dx, top + 30, [120, 112, 96]);
     const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 0.4 + 0.6 * Math.min(1, e * 1.5);
     ctx.drawImage(im("sds_earth"), 0, 0, 90, 92, Math.round(cx - w / 2), Math.round(top), w, Math.round((w * 92) / 90));
@@ -765,38 +785,38 @@ const SDS_SHOW = (() => {
     ctx.save();
     if (z !== 1) { ctx.translate(W / 2 - MU_X * z, H / 2 - (o.cy || 130) * z); ctx.scale(z, z); }
     hungEarth(ctx, o.earth || 0, t);
-    nebuta(ctx, MU_X, MU_BOT, MU_HH, o.mu, o.fan, t);
+    nebuta(ctx, MU_X, MU_BOT, MU_HH, o.mu, o.fan, t, o.sil || 0);
     ctx.restore();
   };
   const reveal = (ctx, t) => {
-    blackStage(ctx, t, 0.15 + 0.2 * ease((t - REV.go) / 6));
-    const P = muPts();
-    let arrived = 0;
-    for (const p of P) if (t - REV.go - p.dl >= FLY) arrived++;
-    const flick = (k) => (k > 0 && k < 0.99 ? k * (1 + 0.05 * Math.sin(t * 23)) : k);
-    const mu = flick(0.5 * (arrived / P.length) + 0.5 * ease((t - REV.full) / 0.8));
-    nebuta(ctx, MU_X, MU_BOT, MU_HH, mu, t < REV.sail ? -1 : t - REV.sail, t);
+    blackStage(ctx, t, 0.15 + 0.2 * ease((t - REV.go) / 6) - 0.2 * ease((t - REV.out) / 1.2));
+    const P = muPts(), fan = t < REV.sail ? -1 : t - REV.sail;
+    nebuta(ctx, MU_X, MU_BOT, MU_HH, 0, fan, t, ease((t - REV.sail - 0.6) / 2.0)); // 帆の光が強まるほど、影の武者が浮かぶ
+    if (t >= REV.out + 1.4) return;
     const a0 = Math.min(1, t / 1.2); // 暗転の中に、ろうそくが灯っていく
     P.forEach((p, j) => {
       const k = ease((t - REV.go - p.dl) / FLY);
-      if (k >= 1) return;
       if (k <= 0) { if (j < P.length * a0) flame(ctx, p.sx, p.sy, p.ss, t, j); return; }
+      const off = ease((t - REV.out - (j % 7) * 0.09) / 0.6); // 人の形になった火が、ふっと消える
+      if (off >= 1) return;
       const x = p.sx + (p.tx - p.sx) * k, y = p.sy + (p.ty - p.sy) * k - Math.sin(k * Math.PI) * 40;
-      flame(ctx, x, y, p.ss * (1 - 0.5 * k), t, j, false);
+      flame(ctx, x, y, Math.max(0.45, p.ss * (1 - 0.4 * k)) * (1 - off), t, j, false);
     });
   };
-  // 見得(D917): 拍子木で切りかわる 4 つの姿。2 で釣りものの地球が下りる(D962)、3 は胸に寄って命の粒、4 は名のりの全光
+  // 見得(D917): 拍子木で切りかわる 4 つの姿。1〜3 は逆光のシルエット、2 で釣りものの地球が下りる(D962)、3 は胸に寄って命の粒
+  // 4 の名のりの拍子木ひとつで、武者に一気に火がともる(D966)
   const MIE = [
-    (ctx, t) => stage10(ctx, t, { mu: 1, fan: Infinity }), // 人類の守護者
-    (ctx, t) => stage10(ctx, t, { mu: 1, fan: Infinity, earth: Math.min(1, t / 1.8) }), // 超越に至った地球存続への意志
-    (ctx, t) => stage10(ctx, t, { mu: 1, fan: Infinity, earth: 1, z: 1.9, cy: 120, dots: true }), // 数多の命を捧げた決戦兵器
+    (ctx, t) => stage10(ctx, t, { mu: 0, sil: 1, fan: Infinity }), // 人類の守護者
+    (ctx, t) => stage10(ctx, t, { mu: 0, sil: 1, fan: Infinity, earth: Math.min(1, t / 1.8) }), // 超越に至った地球存続への意志
+    (ctx, t) => stage10(ctx, t, { mu: 0, sil: 1, fan: Infinity, earth: 1, z: 1.9, cy: 120, dots: true }), // 数多の命を捧げた決戦兵器
     (ctx, t) => stage10(ctx, t, { mu: 1, fan: Infinity, earth: 1, rays: true }), // 我が名はステーブル
   ];
   const SLIDE = 0.14, MIE_LEN = 2.4;
   const mie = (ctx, t, k) => {
     if (t < SLIDE) return k > 0 ? MIE[k - 1](ctx, MIE_LEN + t) : reveal(ctx, REV_T);
     MIE[k](ctx, t - SLIDE);
-    if (t < SLIDE + 0.13) fade(ctx, GOLD, 0.35 * (1 - (t - SLIDE) / 0.13)); // 拍子木の瞬間の照り
+    if (k === 3) { if (t < SLIDE + 0.6) fade(ctx, [255, 240, 200], 0.85 * (1 - ease((t - SLIDE) / 0.6))); } // 火がともる瞬間の光
+    else if (t < SLIDE + 0.13) fade(ctx, GOLD, 0.35 * (1 - (t - SLIDE) / 0.13)); // 拍子木の瞬間の照り
   };
   // 終わり(D930): 群れの影の幕へ進み出て、白、幕が閉じる
   const shadowBack = (ctx, t, su) => onScreen(ctx, 0.75, (sw) => swarm(ctx, sw / 2, 40 + 20 * su, 90 + 90 * su, t, SHADOW, true, 9, 40));
@@ -892,14 +912,15 @@ const SDS_SHOW = (() => {
     q(t9[4], "choir", [60, 64, 67, 72], 4.5, 0.05);
     q(S10, "crackle", 4.3, 0.12); q(S10, "rumble", 4.3, 0.2);
     q(S10 + 3.0, "whoosh", 1.3, 0.12);
-    const r0 = S10 + 5.0, rg = r0 + REV.go, rf = r0 + REV.full, rsl = r0 + REV.sail; // 暗転 / 火が飛ぶ / 全部灯る / 帆
+    const r0 = S10 + 5.0, rg = r0 + REV.go, rf = r0 + REV.out, rsl = r0 + REV.sail; // 暗転 / 火が飛ぶ / 火が消える / 帆
     q(r0, "drone", REV_T + 1, 26, 0.12);
-    q(r0 + 0.2, "crackle", REV.full - 0.2, 0.035); // ろうそくのはぜる音
+    q(r0 + 0.2, "crackle", REV.out - 0.2, 0.035); // ろうそくのはぜる音
     q(r0 + 0.2, "pad", [48, 55, 60], REV.go + 1, 0.02, "sine");
     const rp = LCG(3);
     for (let i = 0; i < 44; i++) q(rg + 0.4 + i * 0.13, "ping", rp.choice([84, 86, 88, 91, 93, 96]), 0.016); // 火が武者に吸いこまれる
-    q(rf, "pad", [43, 50, 55, 59, 62], 2.8, 0.05, "sawtooth", 0.9);
-    q(rf + 0.6, "timp", 1.2);
+    q(rf, "whoosh", 0.9, 0.07, false); // 火がふっと消える
+    q(rsl + 1.4, "pad", [43, 50, 55, 59, 62], 2.8, 0.05, "sawtooth", 0.9); // 逆光に影が浮かぶ
+    q(rsl + 2.0, "timp", 1.2);
     [...FAN].sort((a, b) => a.at - b.at).forEach((f, k) => { if (k % 2 === 0) q(rsl + f.at, "glock", PENTA[Math.min(PENTA.length - 1, k >> 1)], 0.04); }); // 帆が灯る
     const m0 = S10 + M0;
     for (let i = 0; i < 4; i++) {
@@ -908,7 +929,7 @@ const SDS_SHOW = (() => {
       if (i < 3) q(m0 + i * MIE_LEN + SLIDE, "pad", [43 + i * 2, 50 + i * 2, 55 + i * 2], 2.2, 0.035, "sawtooth", 0.05);
     }
     const tn = m0 + 3 * MIE_LEN + SLIDE, e0 = S10 + E0 + BRIDGE, tw = e0 + 5.2; // 我が名はステーブル: 全光、金管と合唱 / 白になる時刻
-    q(tn, "cym", 0.15); q(tn, "bd", 0.7);
+    q(tn, "cym", 0.15); q(tn, "bd", 0.7); q(tn, "whoosh", 0.5, 0.14); // 一気に火がともる
     q(tn, "choir", [55, 59, 62, 67, 71], tw - tn, 0.06);
     for (const m of [55, 59, 62, 67]) q(tn, "brass", m, 4.0, 0.07);
     q(tn, "tuba", 31, 4.0, 0.18);
@@ -944,10 +965,10 @@ const SDS_SHOW = (() => {
   // 重い下ごしらえ(ぼかし、火の行き先)を前もって作る。フレーバーのあいだに呼ぶ
   const warm = (img) => {
     IMG = img || IMG;
-    if (!ready() || cache.has("mupts")) return;
+    if (!ready() || cache.has("musil")) return;
     blurbg("sds_room", [200, 110, 400, 230], 0.5); blurbg("sds_harbor", [30, 120, 230, 240], 0.55); blurbg("sds_harbor", [260, 120, 460, 240], 0.55);
     blurbg("sds_harbor", [140, 20, 380, 164], 0.8); blurbg("sds_space", [120, 60, 360, 204], 0.6);
-    muPts();
+    muPts(); muSil();
   };
   return { draw, warm, LEN, START, CUES: ALL, M0, E0, MIE_LEN };
 })();
