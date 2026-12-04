@@ -686,7 +686,7 @@ const SDS_SHOW = (() => {
   const P789 = [[3, s7a], [5, s7b], [5.5, s7c], [4, s7d], [6, s8a], [4, s8b], [5, (c, t) => s9(c, t, 0)], [5, (c, t) => s9(c, t, 1)], [4.5, (c, t) => s9(c, t, 2)], [4.5, (c, t) => s9(c, t, 3)], [4.5, (c, t) => s9(c, t, 4)]];
 
   // ---- 場面 10(D958〜D966): 扉が崩れる → 暗転、無数のろうそくの火が集まって人の形になり消える → 背の扇の帆が灯り、逆光の武者
-  //      → 見得(シルエット。2 で大きな釣りものの地球が下りる)→ 名のりで一気に灯る → 群れの幕へ → 幕(D930)。試しは docs/record/2026-12-04/candles/ ----
+  //      → 見得(シルエット。2 で大きな釣りものの地球が下りる)→ 名のりで一気に灯る → 拍子木で定式幕(D983)。試しは docs/record/2026-12-04/candles/ ----
   const doorFall = (ctx, t) => {
     blackStage(ctx, t, 0.4); door(ctx, 240, 110, 140, 1, t);
     const r = cracks(ctx, 240, 110, 14);
@@ -851,57 +851,34 @@ const SDS_SHOW = (() => {
     if (k === 3) { if (t < SLIDE + 0.6) fade(ctx, [255, 240, 200], 0.85 * (1 - ease((t - SLIDE) / 0.6))); } // 火がともる瞬間の光
     else if (t < SLIDE + 0.13) fade(ctx, GOLD, 0.35 * (1 - (t - SLIDE) / 0.13)); // 拍子木の瞬間の照り
   };
-  // 終わり(D930): 群れの影の幕へ進み出て、白、幕が閉じる
+  // 終わり(D983): 名のりの見得のまま、群れの影の幕を背に、拍子木で定式幕が閉まる
   const STEPS = (() => { const s = [0]; while (s[s.length - 1] < 3.0) s.push(s[s.length - 1] + Math.max(0.1, 0.6 - 0.1 * (s.length - 1))); return s.slice(1); })();
-  // 名のりのあと(todo 421、D982): 武者は袖へ歩み去って影絵の幕の裏へ回り、拍子木ごとに裏の明かりへ一歩ずつ寄る。
-  // 影絵は明かりに寄るほど影が大きくなる。武者の影(竿の帆ごと)が群れの影に重なって呑みこみ、白へ。舞台の奥行は使わない
-  // 武者の影絵: 体は影、竿の帆は金のセロハン(群れの赤い目と同じ、影絵の色の穴)。群れの影の中でも武者と分かる
-  const stableShadow = () => once("stshadow", () => {
-    const thr = (f, col, al) => {
-      const c = mk(W, H), x = c.getContext("2d", { willReadFrequently: true });
-      f(x);
-      const d = x.getImageData(0, 0, W, H), a = d.data;
-      for (let i = 0; i < a.length; i += 4) { const on = a[i + 3] > 150; a[i] = col[0]; a[i + 1] = col[1]; a[i + 2] = col[2]; a[i + 3] = on ? al : 0; }
-      x.putImageData(d, 0, 0);
-      return c;
-    };
-    const s = MU_HH / MU_H;
-    const fans = thr((x) => nebuta(x, MU_X, MU_BOT, MU_HH, 0, Infinity, 0), [255, 214, 110], 200);
-    const body = thr((x) => x.drawImage(muSil(), Math.round(MU_X - (MU_W * s) / 2), MU_BOT - MU_HH, Math.round(MU_W * s), MU_HH), SHADOW, 255);
-    const c = mk(W, H), x = c.getContext("2d");
-    x.drawImage(fans, 0, 0); x.drawImage(body, 0, 0);
-    return c;
-  });
-  const EXIT = [1.2, 2.0]; // 武者が上手の袖へはける
-  const advanceCore = (ctx, t) => { // 0〜2: 幕の群れが広がり、武者は袖へ。2〜5: 拍子木が速まる中、影が一歩ずつ大きくなる。5〜5.8: 呑みこむ
-    let k = 0;
-    if (t >= 5) k = 1 + 1.6 * ease((t - 5) / 0.8);
-    else if (t >= 2) {
-      const n = STEPS.filter((x) => 2 + x <= t).length, last = n ? 2 + STEPS[n - 1] : 2;
-      k = ((n - 1 + ease((t - last) / 0.12)) / STEPS.length);
-      k = Math.max(0, k);
+  // 名のりのあと(todo 422、D983。D982 の影絵をやめる): ねぶたは自分で光るので影にならない。、武者は灯ったまま群れの影の幕を背に立ち、拍子木で上手から定式幕が走って閉まる
+  const JOSHIKI = [[30, 26, 24], [150, 72, 40], [26, 86, 54]]; // 舞台に向かって左から 黒・柿・萌葱
+  const MAKU0 = 2 + STEPS[0], MAKU1 = 2 + STEPS[STEPS.length - 1]; // 柝頭で走りだし、刻みの最後で閉まりきる
+  const joshiki = (ctx, p) => { // p: 0 開き 〜 1 閉じきり。幕は上手(右)から下手(左)へ
+    if (p <= 0) return;
+    const sw = Math.ceil(W / 9), x0 = Math.round(W - 9 * sw * p);
+    for (let i = 0; i < 9; i++) {
+      const xa = x0 + i * sw, xb = Math.min(W, xa + sw);
+      if (xa >= W) break;
+      const c = JOSHIKI[i % 3];
+      ctx.fillStyle = C(c); ctx.fillRect(xa, 0, xb - xa, H);
+      for (let f = 0; f < sw; f += 9) { // ひだ
+        const xx = xa + f; if (xx >= W) break;
+        ctx.fillStyle = C(c.map((v) => v * 0.72)); ctx.fillRect(xx + 6, 0, 2, H);
+        ctx.fillStyle = C(c.map((v) => Math.min(255, v * 1.18 + 6))); ctx.fillRect(xx + 2, 0, 2, H);
+      }
     }
-    const appear = cl((t - 1.6) / 0.5);
-    onScreen(ctx, 0.75, (sw, sh) => {
-      swarm(ctx, sw / 2, 40 + 20 * Math.min(1, t / 2.5), 90 + 90 * Math.min(1, t / 2.5), t, SHADOW, true, 9, 40);
-      if (appear <= 0) return;
-      const h = 70 + 230 * k, sc = h / MU_HH, kk = Math.min(1, k);
-      const cx = sw * (0.74 - 0.24 * kk); // 幕の右下に小さく出て、明かりに寄るほど真ん中へ
-      const chest = MU_BOT - 0.55 * MU_HH, cy = (sh - 6 - 0.55 * 70) * (1 - kk) + sh * 0.5 * kk; // 胸を軸に大きくなる(帆が幕からはみ出しすぎない)
-      const bottom = cy + (MU_BOT - chest) * sc;
-      const sway = Math.sin(t * 2.2) * 1.5;
-      ctx.globalAlpha = appear;
-      ctx.drawImage(stableShadow(), Math.round(cx + sway - MU_X * sc), Math.round(bottom - MU_BOT * sc), Math.round(W * sc), Math.round(H * sc));
-      ctx.globalAlpha = 1;
-    });
-    if (t < EXIT[1]) { // 幕の前の武者: 一歩ずつ上手へ(はけるときも、拍子木のない小走り)
-      const u = ease((t - EXIT[0]) / (EXIT[1] - EXIT[0]));
-      const bob = t > EXIT[0] ? -Math.abs(Math.sin((t - EXIT[0]) * 14)) * 3 : 0;
-      nebuta(ctx, MU_X + 330 * u, MU_BOT + bob, MU_HH, 1, Infinity, t);
-    }
-    if (t > 5.2) fade(ctx, [255, 255, 255], (t - 5.2) / 0.6);
+    if (p < 1) { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(x0 - 3, 0, 3, H); } // 走る幕の端の影
   };
-  const BRIDGE = 1.0, END_ADV = 5.8 + BRIDGE, END_CUR = 6.2;
+  const advanceCore = (ctx, t) => {
+    onScreen(ctx, 0.75, (sw, sh) => swarm(ctx, sw / 2, 40 + 20 * Math.min(1, t / 2.5), 90 + 90 * Math.min(1, t / 2.5), t, SHADOW, true, 9, 40));
+    nebuta(ctx, MU_X, MU_BOT, MU_HH, 1, Infinity, t);
+    const u = cl((t - MAKU0) / (MAKU1 - MAKU0));
+    joshiki(ctx, u * u * (3 - 2 * u));
+  };
+  const BRIDGE = 1.0, END_ADV = 5.8 + BRIDGE, END_CUR = 1.5; // 閉まった定式幕のまま
   const bridgeLayer = mk(W, H);
   const advance = (ctx, t) => { // はじめの 1 秒: 名のりの放射の光と地球が引いて、舞台の照明にもどる
     if (t < BRIDGE) {
@@ -911,19 +888,7 @@ const SDS_SHOW = (() => {
     }
     advanceCore(ctx, t - BRIDGE);
   };
-  const curtain = (ctx, t) => { // 白、無音 → 舞台にもどり、幕がゆっくり閉じる(「おわり」の札はない)
-    if (t < 2) return fillAll(ctx, [255, 255, 255]);
-    t -= 2;
-    put(ctx, im("sds_shadow"), 0, 0);
-    fade(ctx, [255, 255, 255], 1 - Math.min(1, t / 0.8));
-    const u = ease((t - 0.8) / 3.0), half = W / 2;
-    for (const side of [-1, 1]) {
-      const w = half * u, x0 = side < 0 ? 0 : W - w;
-      ctx.fillStyle = "rgb(110,18,28)"; ctx.fillRect(x0, 0, w, H);
-      for (let i = 0; i < Math.floor(w); i += 12) { const xx = side < 0 ? x0 + i : x0 + w - i; line(ctx, xx, 0, xx, H, [150, 34, 44], 4); line(ctx, xx + 5 * side, 0, xx + 5 * side, H, [70, 10, 18], 2); }
-    }
-    ctx.fillStyle = "rgb(96,14,24)"; ctx.fillRect(0, 0, W, 34); line(ctx, 0, 34, W, 34, [200, 160, 80], 2);
-  };
+  const curtain = (ctx) => joshiki(ctx, 1); // 閉まった定式幕(「おわり」の札はない)
   const M0 = 5 + REV_T, E0 = M0 + 4 * MIE_LEN + 1.6;
   const CUT10 = [[0, 5, doorFall], [5, M0, reveal]];
   for (let i = 0; i < 4; i++) CUT10.push([M0 + i * MIE_LEN, M0 + (i + 1) * MIE_LEN + (i === 3 ? 1.6 : 0), (ctx, t) => mie(ctx, t, i)]);
@@ -1001,16 +966,14 @@ const SDS_SHOW = (() => {
       if (i === 1) q(m0 + i * MIE_LEN + SLIDE, "whoosh", 1.8, 0.05, false); // 釣りものの地球が下りる
       if (i < 3) q(m0 + i * MIE_LEN + SLIDE, "pad", [43 + i * 2, 50 + i * 2, 55 + i * 2], 2.2, 0.035, "sawtooth", 0.05);
     }
-    const tn = m0 + 3 * MIE_LEN + SLIDE, e0 = S10 + E0 + BRIDGE, tw = e0 + 5.2; // 我が名はステーブル: 全光、金管と合唱 / 白になる時刻
+    const tn = m0 + 3 * MIE_LEN + SLIDE, e0 = S10 + E0 + BRIDGE, tw = e0 + MAKU1; // 我が名はステーブル: 全光、金管と合唱 / 定式幕が閉まりきる時刻
     q(tn, "cym", 0.15); q(tn, "bd", 0.7); q(tn, "whoosh", 0.5, 0.14); // 一気に火がともる
     q(tn, "choir", [55, 59, 62, 67, 71], tw - tn, 0.06);
     for (const m of [55, 59, 62, 67]) q(tn, "brass", m, 4.0, 0.07);
     q(tn, "tuba", 31, 4.0, 0.18);
     q(e0 - BRIDGE, "rumble", 5.2 + BRIDGE, 0.25);
     for (const s of STEPS) { q(e0 + 2 + s, "hyoshigi", 0.45); q(e0 + 2 + s, "bd", 0.3); }
-    q(e0 + 5.0, "whoosh", 0.8, 0.16);
-    q(tw, "crash", 0.5);
-    q(e0 - BRIDGE + END_ADV + 2 + 0.8, "whoosh", 3.0, 0.05, false); // 無音 2 秒のあと、幕が閉じる
+    q(e0 + MAKU0, "whoosh", MAKU1 - MAKU0, 0.05, false); // 定式幕が走る(D983)
   })();
   // 行進曲「軍艦」(瀬戸口藤吉、D974)。2 分の 2 拍子、2 分音符 = 120 で 1 小節 1 秒。前奏 4 小節、主題 16 小節、「真鉄のその艦」4 小節で、場面 3 の 24 秒。
   // 旋律はトランペット 1 の実音(docs/record/2026-12-04/gunkan/ のパート譜)。低音と打楽器は、その和音で書いた。
