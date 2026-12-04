@@ -686,7 +686,7 @@ const SDS_SHOW = (() => {
   const P789 = [[3, s7a], [5, s7b], [5.5, s7c], [4, s7d], [6, s8a], [4, s8b], [5, (c, t) => s9(c, t, 0)], [5, (c, t) => s9(c, t, 1)], [4.5, (c, t) => s9(c, t, 2)], [4.5, (c, t) => s9(c, t, 3)], [4.5, (c, t) => s9(c, t, 4)]];
 
   // ---- 場面 10(D958〜D966): 扉が崩れる → 暗転、無数のろうそくの火が集まって人の形になり消える → 背の扇の帆が灯り、逆光の武者
-  //      → 見得(シルエット。2 で大きな釣りものの地球が下りる)→ 名のりで一気に灯る → 拍子木で定式幕(D983)。試しは docs/record/2026-12-04/candles/ ----
+  //      → 見得(シルエット。2 で大きな釣りものの地球が下りる)→ 名のりで一気に灯る → 拍子木で定式幕(D983)→ 引いて人形劇の緞帳(D984)。試しは docs/record/2026-12-04/candles/ ----
   const doorFall = (ctx, t) => {
     blackStage(ctx, t, 0.4); door(ctx, 240, 110, 140, 1, t);
     const r = cracks(ctx, 240, 110, 14);
@@ -851,7 +851,7 @@ const SDS_SHOW = (() => {
     if (k === 3) { if (t < SLIDE + 0.6) fade(ctx, [255, 240, 200], 0.85 * (1 - ease((t - SLIDE) / 0.6))); } // 火がともる瞬間の光
     else if (t < SLIDE + 0.13) fade(ctx, GOLD, 0.35 * (1 - (t - SLIDE) / 0.13)); // 拍子木の瞬間の照り
   };
-  // 終わり(D983): 名のりの見得のまま、群れの影の幕を背に、拍子木で定式幕が閉まる
+  // 終わり(D983・D984): 名のりの見得のまま、群れの影の幕を背に、拍子木で定式幕が閉まる。引いて、人形劇の緞帳が下りる
   const STEPS = (() => { const s = [0]; while (s[s.length - 1] < 3.0) s.push(s[s.length - 1] + Math.max(0.1, 0.6 - 0.1 * (s.length - 1))); return s.slice(1); })();
   // 名のりのあと(todo 422、D983。D982 の影絵をやめる): ねぶたは自分で光るので影にならない。、武者は灯ったまま群れの影の幕を背に立ち、拍子木で上手から定式幕が走って閉まる
   const JOSHIKI = [[30, 26, 24], [150, 72, 40], [26, 86, 54]]; // 舞台に向かって左から 黒・柿・萌葱
@@ -878,7 +878,7 @@ const SDS_SHOW = (() => {
     const u = cl((t - MAKU0) / (MAKU1 - MAKU0));
     joshiki(ctx, u * u * (3 - 2 * u));
   };
-  const BRIDGE = 1.0, END_ADV = 5.8 + BRIDGE, END_CUR = 1.5; // 閉まった定式幕のまま
+  const BRIDGE = 1.0, END_ADV = 5.8 + BRIDGE, END_CUR = 5.7; // 引いて、人形劇の緞帳が下りて 1.2 秒
   const bridgeLayer = mk(W, H);
   const advance = (ctx, t) => { // はじめの 1 秒: 名のりの放射の光と地球が引いて、舞台の照明にもどる
     if (t < BRIDGE) {
@@ -888,7 +888,47 @@ const SDS_SHOW = (() => {
     }
     advanceCore(ctx, t - BRIDGE);
   };
-  const curtain = (ctx) => joshiki(ctx, 1); // 閉まった定式幕(「おわり」の札はない)
+  // 入れ子(todo 423、D984): 定式幕が閉まりきったら、カメラが引いて人形劇の舞台の額縁が見え、人形劇の緞帳(赤)が上から下りる
+  const PULL = [0.4, 2.2], DROP = [2.5, 4.5], PULL_S = 0.6, PULL_CY = (TOP + H - BOT) / 2;
+  const innerLayer = mk(W, H);
+  const proscenium = (ctx, ox, oy, ow, oh, s) => { // 人形劇の舞台: 額縁、上の水引幕、下の蹴込みと足もとの明かり。外は暗いスタジオ
+    const fw = 16 * s, vh = 20 * s;
+    ctx.fillStyle = "rgb(12,10,14)"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgb(70,34,22)"; ctx.fillRect(ox - fw, oy - fw - vh, ow + 2 * fw, oh + 2 * fw + vh); // 木の額縁
+    ctx.fillStyle = "rgb(98,52,30)"; ctx.fillRect(ox - fw + 2 * s, oy - fw - vh + 2 * s, ow + 2 * fw - 4 * s, 3 * s);
+    ctx.fillStyle = "rgb(200,160,80)"; ctx.fillRect(ox - 3 * s, oy - vh - 3 * s, ow + 6 * s, oh + vh + 6 * s); // 金の縁
+    ctx.fillStyle = "rgb(40,20,14)"; ctx.fillRect(ox - 1.5 * s, oy - vh - 1.5 * s, ow + 3 * s, oh + vh + 3 * s);
+    ctx.fillStyle = "rgb(30,26,40)"; ctx.fillRect(ox - fw - 40 * s, oy + oh + fw, ow + 2 * fw + 80 * s, 60 * s); // スタジオの床
+    for (let i = 0; i < 9; i++) { const lx = ox + ow * (i + 0.5) / 9; glowDot(ctx, lx, oy + oh + fw * 0.5, 3 * s); } // 足もとの明かり
+  };
+  const glowDot = (ctx, x, y, r) => { ctx.fillStyle = "rgba(255,210,120,0.25)"; ctx.fillRect(x - 2 * r, y - r, 4 * r, 2 * r); ctx.fillStyle = "rgb(255,226,150)"; ctx.fillRect(x - r / 2, y - r / 3, r, r * 0.67); };
+  const valance = (ctx, ox, oy, ow, s) => { // 水引幕(赤、すそは金のふさ)
+    const vh = 20 * s;
+    ctx.fillStyle = "rgb(124,20,30)"; ctx.fillRect(ox, oy - vh, ow, vh);
+    for (let x = 0; x < ow; x += 24 * s) { ctx.fillStyle = "rgb(150,30,40)"; ctx.fillRect(ox + x + 4 * s, oy - vh, 6 * s, vh); }
+    ctx.fillStyle = "rgb(200,160,80)"; ctx.fillRect(ox, oy - 3 * s, ow, 2 * s);
+  };
+  const dropCurtain = (ctx, ox, oy, ow, oh, s, u) => { // 人形劇の緞帳: 上から下りる赤い幕
+    if (u <= 0) return;
+    const h = oh * u;
+    ctx.fillStyle = "rgb(110,18,28)"; ctx.fillRect(ox, oy, ow, h);
+    for (let x = 0; x < ow; x += 12 * s) { ctx.fillStyle = "rgb(150,34,44)"; ctx.fillRect(ox + x, oy, 4 * s, h); ctx.fillStyle = "rgb(70,10,18)"; ctx.fillRect(ox + x + 7 * s, oy, 2 * s, h); }
+    ctx.fillStyle = "rgb(200,160,80)"; ctx.fillRect(ox, oy + h - 3 * s, ow, 3 * s); // すその金
+  };
+  const curtain = (ctx, t) => {
+    const k = ease((t - PULL[0]) / (PULL[1] - PULL[0])), s = 1 - (1 - PULL_S) * k;
+    const ow = W * s, oh = H * s, ox = W / 2 - ow / 2, oy = PULL_CY - (PULL_CY) * s;
+    const ix = innerLayer.getContext("2d"); joshiki(ix, 1);
+    // 額縁の開口は、引く前の画面の見えている所(上下の黒い帯の内側)
+    const ay = oy + TOP * s, ah = (H - TOP - BOT) * s, apron = 16 * s; // 引くと、定式幕の手前に人形劇の舞台の床(張り出し)が見えてくる
+    proscenium(ctx, ox, ay, ow, ah + apron, s);
+    ctx.drawImage(innerLayer, 0, TOP, W, H - TOP - BOT, ox, ay, ow, ah);
+    ctx.fillStyle = "rgb(150,98,56)"; ctx.fillRect(ox, ay + ah, ow, apron); // 床板
+    for (let x = 0; x < ow; x += 20 * s) { ctx.fillStyle = "rgb(110,68,38)"; ctx.fillRect(ox + x, ay + ah, 1.5 * s, apron); }
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(ox, ay + ah, ow, 3 * s); // 幕のすその影
+    dropCurtain(ctx, ox, ay, ow, ah, s, ease((t - DROP[0]) / (DROP[1] - DROP[0])));
+    valance(ctx, ox, ay, ow, s);
+  };
   const M0 = 5 + REV_T, E0 = M0 + 4 * MIE_LEN + 1.6;
   const CUT10 = [[0, 5, doorFall], [5, M0, reveal]];
   for (let i = 0; i < 4; i++) CUT10.push([M0 + i * MIE_LEN, M0 + (i + 1) * MIE_LEN + (i === 3 ? 1.6 : 0), (ctx, t) => mie(ctx, t, i)]);
@@ -974,6 +1014,7 @@ const SDS_SHOW = (() => {
     q(e0 - BRIDGE, "rumble", 5.2 + BRIDGE, 0.25);
     for (const s of STEPS) { q(e0 + 2 + s, "hyoshigi", 0.45); q(e0 + 2 + s, "bd", 0.3); }
     q(e0 + MAKU0, "whoosh", MAKU1 - MAKU0, 0.05, false); // 定式幕が走る(D983)
+    q(e0 - BRIDGE + END_ADV + DROP[0], "whoosh", DROP[1] - DROP[0], 0.05, false); // 人形劇の緞帳が下りる(D984)
   })();
   // 行進曲「軍艦」(瀬戸口藤吉、D974)。2 分の 2 拍子、2 分音符 = 120 で 1 小節 1 秒。前奏 4 小節、主題 16 小節、「真鉄のその艦」4 小節で、場面 3 の 24 秒。
   // 旋律はトランペット 1 の実音(docs/record/2026-12-04/gunkan/ のパート譜)。低音と打楽器は、その和音で書いた。
