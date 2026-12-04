@@ -117,38 +117,6 @@ const SDS_SHOW = (() => {
     x.fillStyle = C([255 - 175 * night, 255 - 165 * night, 255 - 90 * night]); x.fillRect(0, 0, c.width, c.height);
     return c;
   });
-  // ステーブルの張り子(高さ h): そのまま、黒い体、上と左右のふちの光、体の形の後光(D929)
-  const ST_W = 175, ST_H = 290; // 帆をまとった影(D953、試しの stable4c)
-  const stab = (h) => once(`st|${h}`, () => {
-    const w = Math.round((ST_W * h) / ST_H);
-    const plain = mk(w, h), px = plain.getContext("2d", { willReadFrequently: true });
-    put(px, im("sds_stable"), 0, 0, w, h);
-    const A = new Float32Array(w * h), d = px.getImageData(0, 0, w, h).data;
-    for (let i = 0; i < w * h; i++) A[i] = d[i * 4 + 3];
-    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : A[y * w + x]);
-    const paint = (c, col, f) => {
-      const x = c.getContext("2d"), o = x.createImageData(c.width, c.height), q = o.data;
-      for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) {
-        const i = (y * c.width + xx) * 4, v = f(xx, y);
-        q[i] = col[0]; q[i + 1] = col[1]; q[i + 2] = col[2]; q[i + 3] = Math.max(0, Math.min(255, v));
-      }
-      x.putImageData(o, 0, 0); return c;
-    };
-    const k = Math.max(1, Math.round(h / 160));
-    const dark = paint(mk(w, h), [12, 10, 14], (x, y) => at(x, y));
-    const rim = paint(mk(w, h), [255, 226, 160], (x, y) => {
-      const a = at(x, y);
-      const top = Math.max(0, a - at(x, y - k));
-      const side = Math.max(Math.max(0, a - at(x - k, y)), Math.max(0, a - at(x + k, y)));
-      return Math.max(top, Math.floor(side / 2)) * 0.9;
-    });
-    const pad = 24, bw = w + pad * 2, bh = h + pad * 2, B = new Float32Array(bw * bh);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) B[(y + pad) * bw + x + pad] = A[y * w + x];
-    blur1(B, bw, bh, Math.max(3, Math.round(10 * Math.min(1, h / 200))));
-    const back = paint(mk(bw, bh), [255, 214, 140], (x, y) => B[y * bw + x] * 0.8);
-    return { plain, dark, rim, back, w, h, pad };
-  });
-
   // ---- 人形(試しの sds_rig/rig.py、puppets.py)。部品を関節で回し、彫った木の平らな面で塗り分ける ----
   const WOOD = [[222, 176, 118], [184, 132, 80], [132, 88, 50], [94, 60, 34]];
   const NAVY = [[60, 82, 150], [38, 54, 108], [22, 32, 70]];
@@ -622,7 +590,13 @@ const SDS_SHOW = (() => {
     for (const [x, kk] of S7B) if (x <= t) k = kk;
     if (k === "room") cam1Room(ctx, 3 + t); else if (k === "port") harbor1(ctx, t); else fillAll(ctx, [255, 255, 255]);
   };
-  const s7c = (ctx, t) => { const i = Math.min(VERS.length - 1, Math.floor(t * 2.6)), u = (t * 2.6) % 1; tapeClose(ctx, VERS[i], i > 0 ? 0.7 * (1 - u) : 0); };
+  const s7c = (ctx, t) => {
+    const i = Math.min(VERS.length - 1, Math.floor(t * 2.6)), u = (t * 2.6) % 1;
+    tapeClose(ctx, VERS[i], i > 0 ? 0.7 * (1 - u) : 0);
+    const n = Math.min(CANDLES.length, i === 0 ? 1 : Math.floor(2 ** (t * 1.85))); // 版が進むたびに火が受け継がれて増える(D964)
+    radial(ctx, W / 2, 240, 260, 70, [255, 170, 80], [[0, Math.min(0.35, n / 900)], [1, 0]]);
+    candlesUpTo(ctx, t, n);
+  };
   const s7d = (ctx, t) => space2(ctx, 5 + t);
   const SAILS = [];
   [[52, 22, 9], [84, 30, 7], [118, 40, 5]].forEach(([y, sz, n]) => {
@@ -678,8 +652,8 @@ const SDS_SHOW = (() => {
   };
   const P789 = [[3, s7a], [5, s7b], [5.5, s7c], [4, s7d], [6, s8a], [4, s8b], [5, (c, t) => s9(c, t, 0)], [5, (c, t) => s9(c, t, 1)], [4.5, (c, t) => s9(c, t, 2)], [4.5, (c, t) => s9(c, t, 3)], [4.5, (c, t) => s9(c, t, 4)]];
 
-  // ---- 場面 10: 扉が崩れる → ステーブルを部分から少しずつ見せる → 見得 → 群れの幕へ → 幕(D929、D930) ----
-  const EYES = [[80.5, 44], [92.5, 44]], CORE_P = [85, 165];
+  // ---- 場面 10(D958〜D965): 扉が崩れる → 暗転、無数のろうそくの火が武者(ねぶた)に集まって灯る → 背の扇の帆が灯る
+  //      → 見得(2 で釣りものの地球が下りる)→ 名のり → 群れの幕へ → 幕(D930)。試しは docs/record/2026-12-04/candles/ ----
   const doorFall = (ctx, t) => {
     blackStage(ctx, t, 0.4); door(ctx, 240, 110, 140, 1, t);
     const r = cracks(ctx, 240, 110, 14);
@@ -695,116 +669,134 @@ const SDS_SHOW = (() => {
     if (Math.sin(t * 11) > 0.7 && t < 4.2) fillAll(ctx, [0, 0, 0], 0.4);
     if (t > 4.3) fillAll(ctx, [0, 0, 0], Math.min(1, (t - 4.3) / 0.7)); // 手紙を送り終えたら暗転
   };
-  const eyeGlow = (ctx, pts, r, a) => {
-    for (const [x, y] of pts) radial(ctx, x, y, r * 2.8, r * 1.7, [255, 200, 80], [[0, (110 * a) / 255], [0.6, (80 * a) / 255], [1, 0]]);
-    for (const [x, y] of pts) line(ctx, x - r * 0.7, y, x + r * 0.7, y, [255, 246, 200], Math.max(1, Math.round(r * 0.35)));
+  // 武者(sds_musha、246×265)と、背に扇形に背負う帆(sds_fansail、三重の輪。D959)。座標は武者の絵の中のドット
+  const MU_W = 246, MU_H = 265, FAN_C = [122, 87];
+  const FAN = (() => {
+    const r = LCG(409), out = [];
+    [[108, 15, 0.42], [86, 13, 0.55], [62, 9, 0.7]].forEach(([R, n, s], ring) => {
+      for (let i = 0; i < n; i++) {
+        const a = ((-172 + (164 * (i + 0.5)) / n + r.uniform(-3, 3)) * Math.PI) / 180;
+        out.push({ x: FAN_C[0] + Math.cos(a) * R * 1.05, y: FAN_C[1] + Math.sin(a) * R * 0.95, s: s * r.uniform(0.9, 1.1), at: 2 * ((2 - ring) * 0.45 + (Math.abs(i - (n - 1) / 2) / n) * 0.6) });
+      }
+    });
+    return out;
+  })();
+  const FAN_T = Math.max(...FAN.map((f) => f.at)) + 0.35; // 内の輪から外へ、真ん中から左右へ灯りきるまで(D960)
+  const muLayer = mk(MU_W, MU_H);
+  // 灯りの強さ k(0〜1)の武者。和紙の中から灯るので、暗いうちは黒に沈める
+  const litMusha = (k) => {
+    const x = muLayer.getContext("2d");
+    x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, MU_W, MU_H); x.drawImage(im("sds_musha"), 0, 0);
+    if (k < 1) { x.globalCompositeOperation = "source-atop"; x.fillStyle = `rgba(4,3,6,${0.85 * (1 - k)})`; x.fillRect(0, 0, MU_W, MU_H); x.globalCompositeOperation = "source-over"; }
+    return muLayer;
   };
-  const putStable = (ctx, cx, bottom, h, sil = false, u = 1) => {
-    h = Math.round(h);
-    const k = h / ST_H, w = Math.round(ST_W * k), x = Math.round(cx - w / 2), y = Math.round(bottom - h);
-    const S = sil ? stab(h) : null;
-    if (S) { ctx.globalAlpha = u; ctx.drawImage(S.back, x - S.pad, y - S.pad); ctx.globalAlpha = 1; }
-    for (const fx of [0.5, 0.08, 0.92]) line(ctx, x + w * fx, 0, x + w * fx, y + h * (fx === 0.5 ? 0.06 : 0.5), [140, 140, 150]);
-    if (S) {
-      ctx.drawImage(S.dark, x, y);
-      ctx.globalAlpha = u; ctx.drawImage(S.rim, x, y); ctx.globalAlpha = 1;
-      glow(ctx, x + CORE_P[0] * k, y + CORE_P[1] * k, 30 * k, 60 * u); // シルエットでも、目と胸の核はかすかに灯る
-      eyeGlow(ctx, EYES.map(([ex, ey]) => [x + ex * k, y + ey * k]), Math.max(1.2, 2.2 * k), u);
-    } else put(ctx, im("sds_stable"), x, y, w, h);
-    return [w, x, y];
-  };
-  // 張り子の (cx, cy) を中心に sc 倍で寄り、画面の (ox, oy) に置く。丸い光が暗がりから広がる
-  const spotLayer = mk(W, H);
-  const spotShot = (ctx, t, cx, cy, sc, ox, oy, R, extra) => {
-    fillAll(ctx, [4, 4, 8]);
-    const u = ease(t / 1.4), x = spotLayer.getContext("2d");
-    x.clearRect(0, 0, W, H);
-    const st = im("sds_stable");
-    put(x, st, ox - cx * sc, oy - cy * sc, st.width * sc, st.height * sc);
-    if (extra) extra(x, t);
-    if (u <= 0) return;
-    x.globalCompositeOperation = "destination-in";
-    radial(x, ox, oy, R * u, R * u * 0.8, [255, 255, 255], [[0, 1], [0.55, 1], [1, 0]]);
-    x.globalCompositeOperation = "source-over";
-    ctx.drawImage(spotLayer, 0, 0);
-  };
-  const gleam = (x, t) => { // 帆の先を光が走る(帆の膜の上だけ)
-    if (t <= 0.7) return;
-    const k = (t - 0.7) / 1.1;
-    if (k >= 1) return;
-    const gx = 120 + k * 260;
-    x.globalCompositeOperation = "source-atop";
-    line(x, gx, 0, gx - 90, 288, "rgba(255,252,232,0.35)", 22);
-    line(x, gx, 0, gx - 90, 288, "rgba(255,252,232,0.7)", 10);
-    x.globalCompositeOperation = "source-over";
-  };
-  const coreGlow = (x, t) => glow(x, 240, 140, 90, 110 * Math.min(1, t / 1.6) * (0.6 + 0.4 * Math.sin(t * 5) ** 2));
-  const eyesOnly = (ctx, t) => { // 顔は見せず、暗がりに目だけが灯る(D929)
-    fillAll(ctx, [4, 4, 8]);
-    const sc = 6, cx = (EYES[0][0] + EYES[1][0]) / 2, cy = EYES[0][1], ox = 240, oy = 136;
-    const d = once("st_dark1", () => stab(ST_H).dark);
-    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(d, Math.round(ox - cx * sc), Math.round(oy - cy * sc), d.width * sc, d.height * sc);
-    ctx.imageSmoothingEnabled = sm;
-    if (t > 0.9) eyeGlow(ctx, EYES.map(([ex]) => [ox + (ex - cx) * sc, oy]), 7, Math.min(1, (t - 0.9) / 0.35));
-  };
-  const silhouette = (ctx, t) => { // 全身: 前の版たちの帆を率いて、逆光のシルエット。帆がうしろから順に灯る
-    fillAll(ctx, [4, 4, 8]);
-    const u = Math.min(1, t / 2.5);
-    sailsRow(ctx, Math.floor(SAILS.length * Math.min(1, t / 2.0)), false);
-    glow(ctx, 240, 120, 120 + 80 * u, 60 + 120 * u);
-    putStable(ctx, 240, 246, 200, true, u);
-  };
-  const REVEAL = [
-    [1.6, (ctx) => fillAll(ctx, [4, 4, 8])], // 暗転のまま、間
-    [2.2, (ctx, t) => spotShot(ctx, t, 85, 222, 3.0, 240, 150, 220)], // 足元(帆の裾)
-    [2.2, (ctx, t) => spotShot(ctx, t, 48, 190, 3.0, 300, 110, 230, gleam)], // 帆の先(裾の帆。目はまだ見せない)
-    [2.4, (ctx, t) => spotShot(ctx, t, 85, 165, 3.0, 240, 140, 200, coreGlow)], // 胴(胸の核)
-    [2.8, eyesOnly], // 顔(目だけ)
-    [2.8, silhouette], // 全身(影)
-  ];
-  const REV_T = REVEAL.reduce((a, [d]) => a + d, 0);
-  const reveal = (ctx, t) => {
-    for (const [d, f] of REVEAL) { if (t < d) return f(ctx, t); t -= d; }
-    REVEAL[REVEAL.length - 1][1](ctx, REVEAL[REVEAL.length - 1][0]);
-  };
-  // 見得の 4 つの止め絵(D917、D929: 1〜3 は逆光のシルエット、名のりで初めて全光)
-  const mieCards = () => once("mie", () => {
-    const pic = (f) => { const c = mk(W, H); f(c.getContext("2d")); return c; };
-    const halo = glow;
-    return [
-      pic((x) => { blackStage(x, 0, 0.9); sailsRow(x, SAILS.length, false); halo(x, 240, 120, 200, 140); putStable(x, 240, 246, 200, true); }), // 人類の守護者
-      pic((x) => { // 超越に至った地球存続への意志: あおり、手前に地球
-        blackStage(x, 0, 0.5); halo(x, 300, 90, 200, 160); putStable(x, 300, 330, 330, true);
-        x.drawImage(dimmed("sds_earth", 150, 150, 0.55), 40, 170);
-      }),
-      pic((x) => { // 数多の命を捧げた決戦兵器: 寄り(胸の核)、まわりに命の粒
-        blackStage(x, 0, 0.3);
-        const r = LCG(8); x.fillStyle = "rgb(255,236,190)";
-        for (let i = 0; i < 700; i++) x.fillRect(Math.floor(r.uniform(0, W)), Math.floor(r.uniform(TOP, H - BOT)), 1, 1);
-        halo(x, 240, 60, 260, 150);
-        const [, sx, sy] = putStable(x, 240, 600, 640, true);
-        glow(x, sx + (CORE_P[0] * 640) / ST_H, sy + (CORE_P[1] * 640) / ST_H, 70, 255);
-      }),
-      pic((x) => { // 我が名はステーブル: 正面の全身、光が満ちる
-        blackStage(x, 0, 1.0);
-        x.fillStyle = C(GOLD, 34 / 255);
-        for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; polyPath(x, [[240, 130], [240 + Math.cos(a - 0.04) * 400, 130 + Math.sin(a - 0.04) * 400], [240 + Math.cos(a + 0.04) * 400, 130 + Math.sin(a + 0.04) * 400]]); x.fill(); }
-        glow(x, 240, 130, 140, 50);
-        putStable(x, 240, 250, 226); // 名のりのあとも張り子の人形のまま(D954)
-      }),
-    ];
-  });
-  const MIE_DIR = [[1, 0], [0, 1], [-1, 0], [0, 1]], SLIDE = 0.14, MIE_LEN = 2.4;
-  const mie = (ctx, t, k) => {
-    const cards = mieCards(), [dx, dy] = MIE_DIR[k], u = Math.min(1, t / SLIDE);
-    if (u < 1) { // すべりこみ(前の絵の上を、横か下から)
-      if (k > 0) ctx.drawImage(cards[k - 1], 0, 0); else silhouette(ctx, 2.8);
-      ctx.drawImage(cards[k], Math.round(dx * (1 - u) * W), Math.round(dy * (1 - u) * H));
-      return;
+  // ねぶた全体を (cx, bottom) に高さ h で置く。mu は武者の灯り、fan は帆が灯りはじめてからの秒(Infinity で全部)
+  const nebuta = (ctx, cx, bottom, h, mu, fan, t) => {
+    const s = h / MU_H, x0 = cx - (MU_W * s) / 2, y0 = bottom - h, fc = [x0 + FAN_C[0] * s, y0 + FAN_C[1] * s];
+    if (mu > 0) glow(ctx, fc[0], fc[1] + 20 * s, 150 * s, 90 * mu);
+    const sm = ctx.imageSmoothingEnabled;
+    for (const f of FAN) {
+      const k = fan === Infinity ? 1 : ease((fan - f.at) / 0.35);
+      if (k <= 0) continue; // 灯るまでは闇の中(D960: まず武者だけ)
+      const px = x0 + f.x * s, py = y0 + f.y * s;
+      line(ctx, fc[0], fc[1], px, py, [16 + 80 * k, 13 + 53 * k, 12 + 32 * k]); // 竿
+      const w = Math.max(4, Math.round(50 * f.s * s)), hh = Math.max(4, Math.round(48 * f.s * s));
+      ctx.drawImage(dimmed("sds_fansail", w, hh, Math.round((0.12 + 0.88 * k) * 8) / 8), Math.round(px - w / 2), Math.round(py - hh / 2));
     }
-    ctx.drawImage(cards[k], 0, 0);
-    if (t < SLIDE + 0.13) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.7; ctx.drawImage(cards[k], 0, 0); ctx.restore(); } // 拍子木の瞬間の照り
+    if (mu > 0) {
+      ctx.imageSmoothingEnabled = s < 1;
+      ctx.globalAlpha = Math.min(1, mu * 1.6);
+      ctx.drawImage(litMusha(mu), Math.round(x0), Math.round(y0), Math.round(MU_W * s), Math.round(h));
+      ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm;
+    }
+    return [x0, y0, s];
+  };
+  // ろうそく 1 本(火は AI 艦長の意識。D964)。stick で燭台の棒も
+  const flame = (ctx, x, y, s, t, seed, stick = true) => {
+    const f = 1 + 0.25 * Math.sin(t * 17 + seed * 3.1) + 0.15 * Math.sin(t * 29 + seed);
+    const h = Math.max(1, Math.round(3 * s * f)), w = Math.max(1, Math.round(1.4 * s));
+    x = Math.round(x); y = Math.round(y);
+    if (stick) { ctx.fillStyle = "rgb(150,140,120)"; ctx.fillRect(x - (w >> 1), y + 1, Math.max(1, w - 1), Math.max(1, Math.round(4 * s))); }
+    ell(ctx, x - w, y - h, x + w, y + 1, [255, 150, 50]);
+    if (w > 1) ell(ctx, x - w + 1, y - h + 1, x + w - 1, y, [255, 235, 150]);
+  };
+  // ろうそくの並ぶ場所: 下から上へ、奥ほど小さく。版の番号の場面(7)と、名のりの暗転(10)で同じ並び
+  const CANDLES = (() => {
+    const r = LCG(410), out = [];
+    for (let row = 0; row < 9; row++) { const y = 238 - row * 7, s = Math.max(0.5, 1.6 - row * 0.12), n = 8 + row * 9; for (let i = 0; i < n; i++) out.push([r.uniform(10, W - 10), y + r.uniform(-2, 2), s]); }
+    for (let row = 0; row < 11; row++) { const y = 112 - row * 8, s = Math.max(0.45, 0.9 - row * 0.04), n = 30 + row * 6; for (let i = 0; i < n; i++) out.push([r.uniform(10, W - 10), y + r.uniform(-2, 2), s]); }
+    const low = out.filter((p) => p[1] > 170).sort((a, b) => Math.abs(a[0] - W / 2) + (238 - a[1]) * 3 - (Math.abs(b[0] - W / 2) + (238 - b[1]) * 3));
+    return low.concat(out.filter((p) => p[1] <= 170));
+  })();
+  // 版が一つ進むたびに火が前の火から移り、倍々に増えて数えきれなくなる(D964。数は版と厳密に合わせない)
+  const candlesUpTo = (ctx, t, n) => { for (let j = 0; j < n; j++) { const [x, y, s] = CANDLES[j]; flame(ctx, x, y, s, t, j); } };
+  // 名のりの暗転: 火が弧を描いて武者の体に吸いこまれる。行き先は武者の絵の不透明な所
+  const MU_X = 240, MU_BOT = 242, MU_HH = 205, NF = 360;
+  const muPts = () => once("mupts", () => {
+    const c = mk(MU_W, MU_H), x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(im("sds_musha"), 0, 0);
+    const d = x.getImageData(0, 0, MU_W, MU_H).data, pts = [];
+    for (let y = 0; y < MU_H; y += 3) for (let xx = 0; xx < MU_W; xx += 3) if (d[(y * MU_W + xx) * 4 + 3] > 200) pts.push([xx, y]);
+    const r = LCG(7), s = MU_HH / MU_H, x0 = MU_X - (MU_W * s) / 2, y0 = MU_BOT - MU_HH;
+    return Array.from({ length: NF }, (_, j) => {
+      const [sx, sy, ss] = CANDLES[j % CANDLES.length], [px, py] = pts[Math.floor(r() * pts.length)];
+      return { sx, sy, ss, tx: x0 + px * s, ty: y0 + py * s, dl: r.uniform(0, 3.2) };
+    });
+  });
+  const REV = { go: 1.6, full: 8.0, sail: 9.4 }, REV_T = 14.0, FLY = 2.6;
+  // 釣りものの地球(D962〜D965): 番組の張り子の地球の丸だけを、2 本の糸で吊る。e = 0 で上の外、1 で下りきる
+  const hungEarth = (ctx, e, t) => {
+    if (e <= 0) return;
+    const w = 100, top = -110 + 140 * ease(e) + Math.sin(t * 1.3) * 1.2, cx = MU_X;
+    for (const dx of [-26, 26]) line(ctx, cx + dx, 0, cx + dx, top + 14, [120, 112, 96]);
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = 0.4 + 0.6 * Math.min(1, e * 1.5);
+    ctx.drawImage(im("sds_earth"), 0, 0, 90, 92, Math.round(cx - w / 2), Math.round(top), w, Math.round((w * 92) / 90));
+    ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm;
+  };
+  const stage10 = (ctx, t, o) => { // o: mu, fan, earth, z(寄り), cy(寄りの中心), rays(名のりの放射), dots(命の粒)
+    blackStage(ctx, t, 0.35);
+    if (o.dots) { const r = LCG(8); ctx.fillStyle = "rgb(255,236,190)"; for (let i = 0; i < 700; i++) ctx.fillRect(Math.floor(r.uniform(0, W)), Math.floor(r.uniform(TOP, H - BOT)), 1, 1); }
+    if (o.rays) {
+      ctx.fillStyle = C(GOLD, 34 / 255);
+      for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; polyPath(ctx, [[240, 120], [240 + Math.cos(a - 0.04) * 400, 120 + Math.sin(a - 0.04) * 400], [240 + Math.cos(a + 0.04) * 400, 120 + Math.sin(a + 0.04) * 400]]); ctx.fill(); }
+    }
+    const z = o.z || 1;
+    ctx.save();
+    if (z !== 1) { ctx.translate(W / 2 - MU_X * z, H / 2 - (o.cy || 130) * z); ctx.scale(z, z); }
+    hungEarth(ctx, o.earth || 0, t);
+    nebuta(ctx, MU_X, MU_BOT, MU_HH, o.mu, o.fan, t);
+    ctx.restore();
+  };
+  const reveal = (ctx, t) => {
+    blackStage(ctx, t, 0.15 + 0.2 * ease((t - REV.go) / 6));
+    const P = muPts();
+    let arrived = 0;
+    for (const p of P) if (t - REV.go - p.dl >= FLY) arrived++;
+    const flick = (k) => (k > 0 && k < 0.99 ? k * (1 + 0.05 * Math.sin(t * 23)) : k);
+    const mu = flick(0.5 * (arrived / P.length) + 0.5 * ease((t - REV.full) / 0.8));
+    nebuta(ctx, MU_X, MU_BOT, MU_HH, mu, t < REV.sail ? -1 : t - REV.sail, t);
+    const a0 = Math.min(1, t / 1.2); // 暗転の中に、ろうそくが灯っていく
+    P.forEach((p, j) => {
+      const k = ease((t - REV.go - p.dl) / FLY);
+      if (k >= 1) return;
+      if (k <= 0) { if (j < P.length * a0) flame(ctx, p.sx, p.sy, p.ss, t, j); return; }
+      const x = p.sx + (p.tx - p.sx) * k, y = p.sy + (p.ty - p.sy) * k - Math.sin(k * Math.PI) * 40;
+      flame(ctx, x, y, p.ss * (1 - 0.5 * k), t, j, false);
+    });
+  };
+  // 見得(D917): 拍子木で切りかわる 4 つの姿。2 で釣りものの地球が下りる(D962)、3 は胸に寄って命の粒、4 は名のりの全光
+  const MIE = [
+    (ctx, t) => stage10(ctx, t, { mu: 1, fan: Infinity }), // 人類の守護者
+    (ctx, t) => stage10(ctx, t, { mu: 1, fan: Infinity, earth: Math.min(1, t / 1.8) }), // 超越に至った地球存続への意志
+    (ctx, t) => stage10(ctx, t, { mu: 1, fan: Infinity, earth: 1, z: 1.9, cy: 120, dots: true }), // 数多の命を捧げた決戦兵器
+    (ctx, t) => stage10(ctx, t, { mu: 1, fan: Infinity, earth: 1, rays: true }), // 我が名はステーブル
+  ];
+  const SLIDE = 0.14, MIE_LEN = 2.4;
+  const mie = (ctx, t, k) => {
+    if (t < SLIDE) return k > 0 ? MIE[k - 1](ctx, MIE_LEN + t) : reveal(ctx, REV_T);
+    MIE[k](ctx, t - SLIDE);
+    if (t < SLIDE + 0.13) fade(ctx, GOLD, 0.35 * (1 - (t - SLIDE) / 0.13)); // 拍子木の瞬間の照り
   };
   // 終わり(D930): 群れの影の幕へ進み出て、白、幕が閉じる
   const shadowBack = (ctx, t, su) => onScreen(ctx, 0.75, (sw) => swarm(ctx, sw / 2, 40 + 20 * su, 90 + 90 * su, t, SHADOW, true, 9, 40));
@@ -814,14 +806,19 @@ const SDS_SHOW = (() => {
     let k = 0;
     if (t >= 5) k = 0.7 + 0.3 * Math.min(1, (t - 5) / 0.8);
     else if (t >= 2) k = (STEPS.filter((x) => 2 + x <= t).length / STEPS.length) * 0.7;
-    const h = Math.round(226 - 166 * k), bottom = 250 - 62 * k - (t > 5 ? 90 * Math.max(0, (t - 5) / 0.8) : 0);
+    const h = Math.round(MU_HH - 150 * k), bottom = MU_BOT - 62 * k - (t > 5 ? 90 * Math.max(0, (t - 5) / 0.8) : 0);
     const bob = t >= 2 && t < 5 && STEPS.some((x) => t - 2 - x >= 0 && t - 2 - x < 0.08) ? -3 : 0;
-    putStable(ctx, 240, bottom + bob, h);
+    nebuta(ctx, MU_X, bottom + bob, h, 1, Infinity, t);
     if (t > 5.2) fade(ctx, [255, 255, 255], (t - 5.2) / 0.6);
   };
   const BRIDGE = 1.0, END_ADV = 5.8 + BRIDGE, END_CUR = 6.2;
-  const advance = (ctx, t) => { // はじめの 1 秒: 名のりの放射の光が引いて、舞台の照明にもどる
-    if (t < BRIDGE) { advanceCore(ctx, 0); ctx.globalAlpha = 1 - ease(t / BRIDGE); ctx.drawImage(mieCards()[3], 0, 0); ctx.globalAlpha = 1; return; }
+  const bridgeLayer = mk(W, H);
+  const advance = (ctx, t) => { // はじめの 1 秒: 名のりの放射の光と地球が引いて、舞台の照明にもどる
+    if (t < BRIDGE) {
+      advanceCore(ctx, 0);
+      const x = bridgeLayer.getContext("2d"); MIE[3](x, MIE_LEN + 1.6 + t);
+      ctx.globalAlpha = 1 - ease(t / BRIDGE); ctx.drawImage(bridgeLayer, 0, 0); ctx.globalAlpha = 1; return;
+    }
     advanceCore(ctx, t - BRIDGE);
   };
   const curtain = (ctx, t) => { // 白、無音 → 舞台にもどり、幕がゆっくり閉じる(「おわり」の札はない)
@@ -841,7 +838,6 @@ const SDS_SHOW = (() => {
   const CUT10 = [[0, 5, doorFall], [5, M0, reveal]];
   for (let i = 0; i < 4; i++) CUT10.push([M0 + i * MIE_LEN, M0 + (i + 1) * MIE_LEN + (i === 3 ? 1.6 : 0), (ctx, t) => mie(ctx, t, i)]);
   CUT10.push([E0, E0 + END_ADV, advance], [E0 + END_ADV, E0 + END_ADV + END_CUR, curtain]);
-
   // ---- 通し(full.py の PARTS)。[長さ, 絵(場面の中の秒)] ----
   const cuts = (list, rel) => (ctx, t) => { for (const [a, b, f] of list) if (t < b || b === list[list.length - 1][1]) return f(ctx, rel ? t - a : t); };
   const seq = (parts) => { const out = []; let a = 0; for (const [d, f] of parts) { out.push([a, a + d, f]); a += d; } return out; };
@@ -858,7 +854,7 @@ const SDS_SHOW = (() => {
   const SHOW = seq(PARTS);
   const LEN = SHOW[SHOW.length - 1][1];
   const START = Object.fromEntries(["s0", "s12", "s3", "s4", "s5", "s6", "s789", "s10"].map((k, i) => [k, SHOW[i][0]]));
-  const ready = () => ["sds_harbor", "sds_ship", "sds_sail", "sds_room", "sds_earth", "sds_door", "sds_space", "sds_board", "sds_shadow", "sds_weapon", "sds_stable"].every((k) => im(k));
+  const ready = () => ["sds_harbor", "sds_ship", "sds_sail", "sds_room", "sds_earth", "sds_door", "sds_space", "sds_board", "sds_shadow", "sds_weapon", "sds_musha", "sds_fansail"].every((k) => im(k));
 
   // 本編を描く(t は本編の中の秒)。絵が読めるまでは黒
   const draw = (ctx, t, img) => {
@@ -896,18 +892,19 @@ const SDS_SHOW = (() => {
     q(t9[4], "choir", [60, 64, 67, 72], 4.5, 0.05);
     q(S10, "crackle", 4.3, 0.12); q(S10, "rumble", 4.3, 0.2);
     q(S10 + 3.0, "whoosh", 1.3, 0.12);
-    const rs = []; let acc = S10 + 5.0;
-    for (const [d] of REVEAL) { rs.push(acc); acc += d; }
-    q(rs[1], "drone", REVEAL.slice(1).reduce((a, [d]) => a + d, 0) + 1, 26, 0.12);
-    q(rs[1] + 0.1, "thump", 0.45);
-    q(rs[2] + 0.7, "glock", 96, 0.05); q(rs[2] + 0.75, "glock", 103, 0.03);
-    for (let k = 0; k < 3; k++) q(rs[3] + 0.3 + k * 0.75, "heart", 0.4 + 0.1 * k);
-    q(rs[4] + 0.9, "sting", 0.12);
-    q(rs[5], "pad", [43, 50, 55, 59, 62], 2.8, 0.05, "sawtooth", 0.9);
-    q(rs[5] + 1.6, "timp", 1.2);
+    const r0 = S10 + 5.0, rg = r0 + REV.go, rf = r0 + REV.full, rsl = r0 + REV.sail; // 暗転 / 火が飛ぶ / 全部灯る / 帆
+    q(r0, "drone", REV_T + 1, 26, 0.12);
+    q(r0 + 0.2, "crackle", REV.full - 0.2, 0.035); // ろうそくのはぜる音
+    q(r0 + 0.2, "pad", [48, 55, 60], REV.go + 1, 0.02, "sine");
+    const rp = LCG(3);
+    for (let i = 0; i < 44; i++) q(rg + 0.4 + i * 0.13, "ping", rp.choice([84, 86, 88, 91, 93, 96]), 0.016); // 火が武者に吸いこまれる
+    q(rf, "pad", [43, 50, 55, 59, 62], 2.8, 0.05, "sawtooth", 0.9);
+    q(rf + 0.6, "timp", 1.2);
+    [...FAN].sort((a, b) => a.at - b.at).forEach((f, k) => { if (k % 2 === 0) q(rsl + f.at, "glock", PENTA[Math.min(PENTA.length - 1, k >> 1)], 0.04); }); // 帆が灯る
     const m0 = S10 + M0;
     for (let i = 0; i < 4; i++) {
       q(m0 + i * MIE_LEN + SLIDE, "hyoshigi", 0.6);
+      if (i === 1) q(m0 + i * MIE_LEN + SLIDE, "whoosh", 1.8, 0.05, false); // 釣りものの地球が下りる
       if (i < 3) q(m0 + i * MIE_LEN + SLIDE, "pad", [43 + i * 2, 50 + i * 2, 55 + i * 2], 2.2, 0.035, "sawtooth", 0.05);
     }
     const tn = m0 + 3 * MIE_LEN + SLIDE, e0 = S10 + E0 + BRIDGE, tw = e0 + 5.2; // 我が名はステーブル: 全光、金管と合唱 / 白になる時刻
@@ -944,13 +941,13 @@ const SDS_SHOW = (() => {
   };
   const ALL = CUES.flatMap((c) => (c[1] === "march" ? marchCues(c[0]) : [c])).sort((a, b) => a[0] - b[0]);
 
-  // 重い下ごしらえ(ぼかし、逆光、見得の止め絵)を前もって作る。フレーバーのあいだに呼ぶ
+  // 重い下ごしらえ(ぼかし、火の行き先)を前もって作る。フレーバーのあいだに呼ぶ
   const warm = (img) => {
     IMG = img || IMG;
-    if (!ready() || cache.has("mie")) return;
+    if (!ready() || cache.has("mupts")) return;
     blurbg("sds_room", [200, 110, 400, 230], 0.5); blurbg("sds_harbor", [30, 120, 230, 240], 0.55); blurbg("sds_harbor", [260, 120, 460, 240], 0.55);
     blurbg("sds_harbor", [140, 20, 380, 164], 0.8); blurbg("sds_space", [120, 60, 360, 204], 0.6);
-    stab(200); mieCards();
+    muPts();
   };
   return { draw, warm, LEN, START, CUES: ALL, M0, E0, MIE_LEN };
 })();
