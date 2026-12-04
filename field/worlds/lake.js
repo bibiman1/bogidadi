@@ -812,6 +812,7 @@ const TANSU_FOOT = [8.2 * T, 2.9 * T];
 const SHOP = {
   tile: T,
   bg: "#140f12",
+  bgm: "silence", // ほうとう屋の中は無音。出ると、湖のアリアがまた徐々に聞こえてくる(D992)
   map: [
     "XUUUUUUUUUUUUUX",
     "XLLLLLLLLLLLLLX",
