@@ -144,6 +144,7 @@
     // 旋律は右手のいちばん上の音(8va の所は 1 オクターブ上、前打音は省く)、bass は左手の 8 分音符の分散和音(4 小節で 1 回り)。半音はレ(D4)から、拍は 4 分音符 = 1
     // dyn は小節ごとの強さ(楽譜の pp〜f を 0.45〜1 に)、rit は終わりの rit.(この小節から最後へ、だんだん 3/4 の速さへ)。作り方は docs/record/2026-12-04/bgm_canon/canon_data.py
     canon: {
+      chip: true, // ファミコン風の音で鳴らす(chipNode、D994)。dyn と rit は melodyNode のときだけ使う
       beat: 60 / 70,
       gap: 3,
       base: 293.66,
@@ -689,6 +690,99 @@
     };
     return out;
   }
+  // ファミコン風の音(長門のカノン。監督「カノンはファミコンのほうがいいので差し替えて」12-04、D994)。試しは docs/record/2026-12-04/bgm_canon/canon_nagato_trial2_chip.mp3(作りは bgm_air/render_chip.js)
+  // 旋律は四角い波(デューティ 25%)1 本、低音は 4 ビットの階段の三角波(本物と同じく音量は変えない)。こだまなし。
+  // 音量は 1/60 秒ごとに 16 段で変える(なめらかには変わらない)。長い音は少しふくらみ、遅れて浅いビブラート。強弱は 2 小節ごとの山
+  function chipNode(m) {
+    const out = ctx.createGain();
+    out.gain.value = 0.5;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 40;
+    hp.connect(out);
+    const N = 64;
+    const im = new Float32Array(N);
+    for (let k = 1; k < N; k++) im[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * 0.25);
+    const W25 = ctx.createPeriodicWave(new Float32Array(N), im, { disableNormalization: true });
+    const tri = ctx.createBuffer(1, 320, ctx.sampleRate); // 1 周 32 段(1 段 10 標本)を 100 Hz として、速さで音の高さを決める
+    const td = tri.getChannelData(0);
+    for (let i = 0; i < 320; i++) {
+      const j = Math.floor(i / 10);
+      td[i] = (j < 16 ? 15 - j : j - 16) / 7.5 - 1;
+    }
+    const triHz = ctx.sampleRate / 320;
+    const F = 1 / 60;
+    const q4 = (v) => Math.round(Math.max(0, Math.min(15, v * 15))) / 15;
+    const phrase = (b) => 0.4 + 0.6 * Math.sin(Math.PI * Math.min(1, ((b % 8) / 8) * 1.15));
+    const sq = (semi, t0, dur, peak) => {
+      const f = m.base * 2 ** (semi / 12);
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.setPeriodicWave(W25);
+      o.connect(g).connect(hp);
+      for (let t = 0; t < dur + 0.25; t += F) {
+        let v;
+        if (t >= dur) v = peak * 0.5 * Math.max(0, 1 - (t - dur) / 0.2);
+        else if (dur >= 0.9) v = t < 0.05 ? peak * 0.9 : peak * (0.65 + 0.35 * Math.sin(Math.PI * Math.min(1, t / dur)));
+        else v = peak * Math.max(0.55, 1 - t * 1.2);
+        g.gain.setValueAtTime(q4(v) * 0.5, t0 + t);
+        if (dur >= 0.9 && t > 0.35) o.frequency.setValueAtTime(f * (1 + Math.sin(2 * Math.PI * 5.5 * t) * 0.006 * Math.min(1, (t - 0.35) / 0.3)), t0 + t);
+      }
+      o.frequency.setValueAtTime(f, t0);
+      o.start(t0);
+      o.stop(t0 + dur + 0.3);
+    };
+    const tr = (semi, t0, dur) => {
+      const s = ctx.createBufferSource();
+      s.buffer = tri;
+      s.loop = true;
+      s.playbackRate.value = (m.base * 2 ** (semi / 12)) / triHz;
+      const g = ctx.createGain();
+      g.gain.value = 0.17;
+      s.connect(g).connect(hp);
+      s.start(t0);
+      s.stop(t0 + Math.max(F, dur - F));
+    };
+    // 2 秒先までを 0.5 秒ごとに並べる
+    let timer = null;
+    let next = 0;
+    let mi = 0, mt = 0, mp = 0, bi = 0, bt = 0;
+    const round = () => {
+      mi = bi = mp = 0;
+      mt = bt = next;
+    };
+    const queue = () => {
+      const until = ctx.currentTime + 2;
+      for (;;) {
+        while (m.bass && bi < m.bass.length && bt < until) {
+          const [semi, b] = m.bass[bi++];
+          if (semi != null) tr(semi, bt, b * m.beat);
+          bt += b * m.beat;
+        }
+        while (mi < m.notes.length && mt < until) {
+          const [semi, b] = m.notes[mi++];
+          if (semi != null) sq(semi, mt, b * m.beat, phrase(mp) * (0.88 + 0.012 * semi));
+          mt += b * m.beat;
+          mp += b;
+        }
+        if (mi < m.notes.length || (m.bass && bi < m.bass.length)) break;
+        next = Math.max(mt, bt) + m.gap;
+        round();
+        if (next >= until) break;
+      }
+    };
+    out.start = () => {
+      next = ctx.currentTime + 0.6;
+      round();
+      queue();
+      timer = setInterval(queue, 500);
+    };
+    out.stop = () => {
+      clearInterval(timer);
+      out.disconnect();
+    };
+    return out;
+  }
   // 鳴っている BGM に合図を送る(讃美歌の join、cut)。まだ鳴っていなければ何もしない
   function bgmCall(name, ...args) {
     const n = cur && cur.node;
@@ -757,7 +851,7 @@
           };
         start(s);
       });
-    else if (MELODIES[key]) start(melodyNode(MELODIES[key]));
+    else if (MELODIES[key]) start(MELODIES[key].chip ? chipNode(MELODIES[key]) : melodyNode(MELODIES[key]));
     else if (HYMNS[key]) start(hymnNode(HYMNS[key]));
     else if (BANDS[key]) start(bandNode(BANDS[key]));
     else if (PIPES[key]) start(pipeNode(PIPES[key]));
