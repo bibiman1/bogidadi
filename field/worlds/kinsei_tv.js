@@ -57,7 +57,7 @@ function kcVideo() {
   v.preload = "auto";
   v.addEventListener("canplay", () => (kcS.ok = true));
   v.addEventListener("error", () => (kcS.ok = false));
-  v.src = "./assets/worlds/kinsei/cooking.mp4";
+  v.src = "./assets/worlds/kinsei/cooking.mp4?v=706"; // 映像を作り直したら版を上げる(古い映像がキャッシュに残らないように。706 は地獄の絵を地獄草紙の絵柄に、D1042)
   return (kcS.v = v);
 }
 function kcLeave(api) {
