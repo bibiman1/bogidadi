@@ -403,7 +403,7 @@ window.BOGI_WORLDS = {
           ...["aki_houtou", "aki_wang_road", "aki_wang_ice", "aki_pine", "aki_maple", "aki_fire", "aki_imo", "aki_tires", "aki_poster", "aki_v_poster", "aki_fuji", "aki_police", "aki_tansu"].map((k) => [k, `${k}.png`]),
           ...["road_asphalt", "s_sign_r", "s_sign_l", "wang_floor", "k_wall", "k_stove", "k_irori", "k_table", "k_zabuton", "k_zabuton_s", "k_tansu", "k_post", "i_radio", "v_pot", "pi_walk"].map((k) => [k === "pi_walk" ? "pi" : k, `./assets/worlds/lake/${k}.png`]),
           ["fueler", "./assets/worlds/noroi/fueler.png"],
-          ...["ponpon_e", "tori_e", "akabeko_e", "kokeshi_e"].map((k) => [k, `./assets/worlds/noroi/${k}.png`]), // 暴走する野犬の車たち(D677)
+          ...["ponpon_e", "tori_e", "akabeko_e", "akabeko_s", "kokeshi_e"].map((k) => [k, `./assets/worlds/noroi/${k}.png`]), // 暴走する野犬の車たち(D677)
         ])
     ),
     // 水兵帽をかぶっているあいだは、帽子つきの歩きの絵(D571)

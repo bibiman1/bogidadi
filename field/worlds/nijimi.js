@@ -148,4 +148,77 @@
       }
     }
   });
+
+  // ---- 4 呪いの野犬 → 本栖湖の長門: 競争した赤べこが、湖畔の白い商店の駐車場に一台で停まっている ----
+  // 張り子の首は、きーが近づくとゆれる。斉射から帰ってくると、まだ大きくゆれている。旅館で一晩明かすと、朝にはもういない。
+  // 焼けたタイヤの跡だけが、区画から東の道へ続いている(東は秋の道 D677)
+  const BAY = [132, 341]; // 二つめの区画。タイヤの接地
+  const aka = { slept: false, near: false, seen: -9, amp: 0, k0: 0 };
+  {
+    const w = window.BOGI_WORLDS.nagato, e0 = w.onEnterWorld, h = w.maps.hanabi, h0 = h.onEnter;
+    w.onEnterWorld = function (api) {
+      Object.assign(aka, { slept: false, near: false, seen: -9, amp: 0 }); // 入るたびに、その日のはじめから
+      return e0 && e0.call(this, api);
+    };
+    h.onEnter = function (...a) {
+      aka.slept = true;
+      return h0 && h0.apply(this, a);
+    };
+  }
+  const kick = (t, amp) => ((aka.amp = amp), (aka.k0 = t));
+  // タイヤの跡: 左右 2 本。区画からまっすぐ歩道を横切り、車道で東へ曲がって、かすれて消える
+  const MARK = new Map(); // 升 "x,y" → 濃さ
+  const grit = (x, y) => (((x * 73) ^ (y * 151) ^ (x * y * 7)) & 63) / 63; // 決まった散らし(毎こま同じ)
+  for (const off of [-16, 16]) {
+    const R = 72 - off, cx = BAY[0] + 72, cy = 364;
+    const put = (x, y, nx, ny, k) => {
+      for (let w = -4; w < 4; w += 2) {
+        const gx = 2 * Math.round((x + nx * w) / 2), gy = 2 * Math.round((y + ny * w) / 2);
+        if (grit(gx, gy) > k * 1.15) continue; // 地面のでこぼこで、とぎれる
+        MARK.set(gx + "," + gy, (w === -4 || w === 2 ? 0.5 : 0.34) * (0.5 + 0.5 * k)); // 両はしが濃い
+      }
+    };
+    for (let y = BAY[1] - 4; y < cy; y++) put(BAY[0] + off, y, 1, 0, 0.95);
+    for (let a = 0; a < Math.PI / 2; a += 1 / R) put(cx - Math.cos(a) * R, cy + Math.sin(a) * R, Math.cos(a), -Math.sin(a), 0.9 - a * 0.22);
+    for (let x = 0; x < 150; x++) put(cx + x, cy + R + Math.sin(x / 22) * 2, 0, 1, 0.55 * (1 - x / 150));
+  }
+  wrap("nagato", "kohan", (ctx, ox, oy, img, api) => {
+    if (!api.cleared("noroi")) return;
+    if (aka.slept) {
+      if (!aka.mark) { // 一度だけ描いて、貼る
+        const c = Object.assign(document.createElement("canvas"), { width: 280, height: 150 }), g = c.getContext("2d");
+        for (const [xy, k] of MARK) {
+          const [x, y] = xy.split(",").map(Number);
+          g.fillStyle = `rgba(28, 24, 30, ${k})`;
+          g.fillRect(x - 100, y - 330, 2, 2);
+        }
+        aka.mark = c;
+      }
+      ctx.drawImage(aka.mark, 100 + ox, 330 + oy);
+      return;
+    }
+    const im = api.image("akabeko_s");
+    if (!im) return;
+    const [bx, by] = BAY, t = now(), pl = api.player();
+    if (bx + ox > -30 && bx + ox < 510) {
+      if (t - aka.seen > 1.5) kick(t, api.flag("fired") ? 0.42 : 0.05); // 画面に入ったとき
+      aka.seen = t;
+    }
+    const near = Math.abs(pl.x - bx) < 60;
+    if (near && !aka.near) kick(t, api.flag("fired") ? 0.4 : 0.28);
+    aka.near = near;
+    const q = t - aka.k0;
+    const ang = aka.amp * Math.exp(-q * (api.flag("fired") ? 0.16 : 0.7)) * Math.sin(q * Math.PI * 2 * 1.1) + 0.02 * Math.sin(t * 1.3); // ふだんは湖の風で、わずかに
+    const x0 = bx - 22, y0 = by - 41;
+    ctx.fillStyle = "rgba(45, 38, 66, 0.42)"; // 西日の影は東へ(自販機と同じ)
+    for (let r = 0; r < 8; r++) ctx.fillRect(bx - 20 + r + ox, by - 1 - r * 2 + oy, 50 - Math.abs(r - 2) * 2, 2);
+    const parts = nAkaHeadParts(im);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(parts.body, x0 + ox, y0 + oy);
+    ctx.translate(x0 + N_AKA_HEAD.px + ox, y0 + N_AKA_HEAD.py + oy);
+    ctx.rotate(ang);
+    ctx.drawImage(parts.head, -N_AKA_HEAD.px, -N_AKA_HEAD.py);
+    ctx.restore();
+  });
 })();
