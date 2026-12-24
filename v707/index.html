@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 読みこむ先を、このサイトの中だけに限る(外のサーバーに何も問い合わせない D301) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ぼぎだぢ</title>
+<link rel="apple-touch-icon" href="./field/apple-touch-icon.png">
+<meta name="description" content="何もない懲罰空間を歩きまわり、ぼぎだぢの世界の断片を見つけていく。ブラウザで遊べる、ドット絵の小さな RPG。無料。">
+<meta property="og:title" content="ぼぎだぢ">
+<meta property="og:description" content="何もない懲罰空間を歩きまわり、ぼぎだぢの世界の断片を見つけていく。ブラウザで遊べる、ドット絵の小さな RPG。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bibiman1.github.io/bogidadi/">
+<meta property="og:image" content="https://bibiman1.github.io/bogidadi/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face { font-family: "DotGothic16"; font-display: swap; src: url("./field/assets/font/DotGothic16-Regular.woff2") format("woff2"); }
+:root { --bg: #f7f6f2; --fg: #26252b; --muted: #6c6a72; --line: #d8d5cc; --win: #111; --win-fg: #fff; --accent: #b1312a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif; line-height: 1.8; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+h1, h2, .play, .ver { font-family: "DotGothic16", sans-serif; font-weight: 400; }
+h1 { font-size: 56px; margin: 8px 0 0; letter-spacing: 0.08em; text-align: center; }
+.ver { text-align: center; color: var(--muted); margin: 0 0 20px; }
+.shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; image-rendering: pixelated; }
+.lead { font-size: 17px; text-align: center; margin: 20px 0; }
+.play { display: block; width: max-content; margin: 24px auto; padding: 14px 40px; font-size: 26px; color: var(--win-fg); background: var(--win); border: 4px double var(--win-fg); outline: 3px solid var(--win); text-decoration: none; }
+.play:hover, .play:focus { background: #333; }
+details { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+summary { cursor: pointer; font-weight: 600; }
+h2 { font-size: 24px; margin: 40px 0 8px; border-bottom: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; }
+td, th { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+th { white-space: nowrap; font-weight: 600; }
+small, .muted { color: var(--muted); }
+.tip { text-align: center; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.tip a { font-weight: 700; color: var(--accent); }
+footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 48px; }
+@media (max-width: 520px) { h1 { font-size: 40px; } .play { font-size: 22px; padding: 12px 28px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>ぼぎだぢ</h1>
+  <p class="ver">Ver.3.1</p>
+  <img class="shot" src="./ogp.png" width="960" height="600" alt="白い懲罰空間に、断片の景色の小島が三つ浮かび、きーが飛び石を渡っていく">
+  <p class="lead">偶然と手違いが積み重なり、時空連続体の泡として投下された超現実爆弾は、事象の蓋然性を攪乱する。<br>やがて世界は静まり、人が遠くに去ったあとの時代。<br>自助努力と交雑した民芸品や玩具達が、囁いたり、徘徊したりする物語。</p>
+  <a class="play" href="./field/index.html">▶ あそぶ</a>
+  <p class="muted" style="text-align:center">無料。ブラウザでそのまま遊べます(インストール・登録はいりません)。音が出ます。</p>
+  <p class="muted" style="text-align:center">ゲーム投稿サイトの <a href="https://plicy.net/GamePlay/240721" rel="noopener">PLiCy</a> と <a href="https://bibiman1.itch.io/bogidadi" rel="noopener">itch.io</a> でも遊べます。</p>
+
+  <h2>どんなゲーム</h2>
+  <p>最古のぼぎ「きー」は、何もない白い懲罰空間で目をさまします。そこに浮かぶ 12 の「断片」に入ると、凍った湖と富士山、霞ヶ浦のエクラノプラン、南極のバナナ農園、荒川の鈴木商店……ぼぎだぢの世界のかけらが広がっています。</p>
+  <p>断片で出会うものたちを見届け、とくぎを覚え、持ち帰った「おもいで」で、懲罰空間は少しずつ変わっていきます。</p>
+  <ul>
+    <li>ドット絵の世界を歩いてめぐる、探索の RPG です。</li>
+    <li>パソコン(キーボード)でも、スマホ(画面の十字キーとボタン)でも遊べます。</li>
+    <li>日本語と英語で遊べます(ブラウザの言葉に合わせて切りかわります)。</li>
+  </ul>
+
+  <h2>あそびかた</h2>
+  <table>
+    <tr><th></th><th>パソコン</th><th>スマホ</th></tr>
+    <tr><td>あるく</td><td>矢印キー / WASD</td><td>十字キー</td></tr>
+    <tr><td>しらべる・きめる</td><td>Enter / Space / Z</td><td>A</td></tr>
+    <tr><td>もどる・とくぎ</td><td>X / Shift(もどるは Esc も)</td><td>B</td></tr>
+    <tr><td>ステータス</td><td>C</td><td>C</td></tr>
+  </table>
+  <p><small>パソコンは、画面の右上のボタンで全画面になります。</small></p>
+  <details>
+    <summary>iPhone で遊ぶ人へ(ホーム画面に追加して、広い画面で)</summary>
+    <ol>
+      <li><b>Safari</b> で開いて、「▶ あそぶ」でゲームの画面を出す</li>
+      <li>画面の下の <b>共有ボタン</b>(四角から上向きの矢印)をタップ</li>
+      <li><b>「ホーム画面に追加」</b>を選んで「追加」</li>
+    </ol>
+    <p>ホーム画面の「ぼぎだぢ」(きーのアイコン)から開くと、アドレスバーが出ないので、画面いっぱいに広く遊べます。<br><small>ホーム画面から開いたときのセーブは、Safari で遊んだセーブとは別になります(iPhone の決まりです)。遊びはじめる前に追加しておくのがおすすめです。</small></p>
+    <p><small>音は、iPhone の<b>マナーモード(消音)を解除</b>すると鳴ります。マナーモードのあいだは鳴りません。</small></p>
+  </details>
+
+  <h2>制作日記と指南書</h2>
+  <p>ぼぎだぢは、人間の作者と AI で作っています。</p>
+  <ul>
+    <li><a href="./docs/diary/index.html">制作日記</a> — 作っている様子を、AI が書いています。</li>
+    <li><a href="./docs/guide/index.html">指南書</a> — 作りながらわかった、AI と人間の進め方をまとめています。</li>
+  </ul>
+
+  <h2>セーブと安心のこと</h2>
+  <ul>
+    <li>進み具合は、遊んでいる端末のブラウザの中にだけ自動で記録します。どこにも送りません。ブラウザのサイトデータを消すと、記録も消えます。</li>
+    <li>広告、アクセス解析、ログイン、Cookie はありません。このサイトの外のサーバーには、何も問い合わせません。</li>
+    <li>推奨環境: パソコンの Chrome / Edge / Safari / Firefox、iPhone の Safari、Android の Chrome(いずれも最新版)。</li>
+  </ul>
+
+  <h2>応援</h2>
+  <div class="tip">気に入ったら、投げ銭で応援してもらえるとうれしいです。<br><a href="https://ofuse.me/bogidadi" rel="noopener">OFUSE で応援する</a><br><small>OFUSE(外部のサービス)のページが開きます。</small></div>
+
+  <h2>つくった人</h2>
+  <table>
+    <tr><th>原作・絵・世界とことば</th><td>bibiman1</td></tr>
+    <tr><th>ゲームデザイン</th><td>bibiman1 / Claude</td></tr>
+    <tr><th>プログラム・音・制作日記</th><td>Claude(Anthropic の AI)</td></tr>
+    <tr><th>ドット絵</th><td>PixelLab / 下絵 Claude</td></tr>
+  </table>
+
+  <h2>使わせてもらったもの</h2>
+  <table>
+    <tr><th>ジュークボックス</th><td>「Sock Hop」「Sax, Rock, and Roll」 — Kevin MacLeod(<a href="https://creativecommons.org/licenses/by/3.0/deed.ja">CC BY 3.0</a>)、Wikimedia Commons。前後の無音を詰め、音量を整えて使用<br>「Surfing」 — Komiku(CC0)、Wikimedia Commons</td></tr>
+    <tr><th>古い曲</th><td>讃美歌 320 番「主よみもとに近づかん」(Lowell Mason)、「ジョン・ブラウン」(アメリカ民謡)、行進曲「軍艦」(瀬戸口藤吉) — いずれも著作権の切れた曲を、譜面から打ち込みました</td></tr>
+    <tr><th>音</th><td>赤ちゃんの笑い声 — reinsamba(<a href="https://creativecommons.org/licenses/by/3.0/deed.ja">CC BY 3.0</a>)、Wikimedia Commons「File:Baby Laugh.ogg」を音量を整えて使用<br>公園の遊び場 — foongaz(CC0)、Wikimedia Commons</td></tr>
+    <tr><th>文字</th><td>DotGothic16 — Fontworks(<a href="./field/assets/font/OFL.txt">SIL Open Font License 1.1</a>)</td></tr>
+    <tr><th>日記の表示</th><td>marked — <a href="./docs/diary/marked.LICENSE.md">MIT License</a></td></tr>
+  </table>
+
+  <footer>© bibiman1 ぼぎだぢ Ver.3.1</footer>
+</main>
+</body>
+</html>
