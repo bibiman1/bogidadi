@@ -92,4 +92,60 @@
     paint(now());
     ctx.drawImage(out.c, X + ox, Y + oy);
   });
+
+  // ---- 3 南極のバナナ農園 → 宝舟: 浜のキングペンギンが三羽、沖へ出た舟の横を泳いで、少しだけついてくる ----
+  // 甲板の南の海だけ。はねて、もぐって、また出る。ペレットを海へ投げると、もぐったまま、もう出てこない
+  const PEN = [ // 右へ泳ぐ横姿。2 ドットの升。k ふち、D 背、w 腹、g 腹のかげ、O 首のだいだい、Y 胸の黄、b くちばし
+    ".......kkkkkkk..kkk...",
+    "....kkkDDDDDDDkkkkkk..",
+    ".kkkDDDDDDDDDDDkkOkkbb",
+    "kkDDDDDDDDDDDDDDOOkk..",
+    ".kkDDwwDDDkwwwwwYYk...",
+    "..kwwwwwDDDkwwwwYk....",
+    "...kgwwwkDDkwwwwk.....",
+    ".....kkkk.kkkkkk......",
+  ];
+  const COL = { k: "#0a0d1e", D: "#2c3156", w: "#c6d2ea", g: "#8b9cc4", O: "#ee8424", Y: "#f6bf3a", b: "#ee8424" };
+  const PENS = [[0, 300, 0], [-62, 290, 1.15], [-112, 308, 2.0]]; // [列の中の x, 水面の y, 拍のずれ]
+  const CYC = 3.1, AIR = 1.0; // ひとはねの間と、水の上にいる秒
+  let seen = -9, t0 = 0, stop = Infinity;
+  wrap("takarabune", "deck", (ctx, ox, oy, img, api) => {
+    if (!api.cleared("banana")) return;
+    const t = now();
+    if (t - seen > 0.5) (t0 = t), (stop = Infinity); // 甲板に出るたびに最初から
+    seen = t;
+    const e = t - t0;
+    if (stop === Infinity && api.flag("sowing")) stop = e;
+    const px = (x, y, w, h, c) => ((ctx.fillStyle = c), ctx.fillRect(2 * Math.round(x / 2) + ox, 2 * Math.round(y / 2) + oy, w, h));
+    const lead = 150 + Math.min(330, e * 34); // 舟より少し速く追いつき、舳先の手前で並ぶ
+    for (const [dx, wy, ph] of PENS) {
+      const u = e - 0.5 - ph;
+      if (u < 0) continue;
+      const n = Math.floor(u / CYC), v = u - n * CYC, up = n * CYC + 0.5 + ph; // up: このはねの始まり
+      if (up > stop) continue;
+      const x = lead + dx + Math.sin(e * 0.5 + ph) * 6;
+      if (v < AIR) {
+        const a = v / AIR, z = Math.sin(a * Math.PI) * 20 - 9; // 水面からの高さ
+        const tilt = Math.cos(a * Math.PI) * 0.3; // 出るときは頭が上、入るときは頭が下
+        PEN.forEach((row, r) => {
+          for (let c = 0; c < row.length; c++) {
+            if (row[c] === ".") continue;
+            const y = 2 * Math.round((wy - z + (r - 7) * 2 - (c - 11) * 2 * tilt) / 2);
+            if (y < wy) px(x + (c - 11) * 2, y, 2, 2, COL[row[c]]); // 水面より下は見えない
+          }
+        });
+      }
+      // 水しぶき: 出た所と入った所。海といっしょに西へ流れる
+      for (const [s0, sx] of [[0, 14], [AIR - 0.12, 16]]) {
+        const q = v - s0;
+        if (q < 0 || q > 0.7) continue;
+        const fx = x + sx - q * 36, wide = 10 + 2 * Math.round(q * 14);
+        px(fx - wide, wy, wide * 2, 2, q < 0.4 ? "#a9cbe6" : "#4f7196"); // 水面の泡
+        if (q < 0.45) {
+          px(fx - wide / 2, wy - 2, wide, 2, "#e4f3ff");
+          for (const [d, h] of [[-8, 8], [0, 12], [7, 7]]) px(fx + d * (1 + q), wy - 2 - Math.sin((q / 0.45) * Math.PI) * h, 2, 2, "#d8ecff"); // はねた粒
+        }
+      }
+    }
+  });
 })();
