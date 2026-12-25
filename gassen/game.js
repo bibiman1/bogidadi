@@ -17,23 +17,23 @@ const HUE=['#ffe08a','#ffa8c4'],TINT=['#e8b830','#ee6c94'];
 /* ---------- 軍勢 ---------- */
 const ARMY=[
 {name:'きーの一行',short:'きー',u:[
- {name:'地上ぼぎクルー',sp:'crew',v:['crew','crew2','crew3'],n:5,M:6,T:4,Sv:3,W:2,Ld:6,OC:2,g:{name:'ナット投げ',R:18,A:2,H:3,S:4,AP:0,D:1},m:{name:'スパナ',A:2,H:3,S:4,AP:0,D:1}},
- {name:'鉄瓶',sp:'tetsubin',n:3,M:6,T:5,Sv:2,inv:5,W:3,Ld:6,OC:1,mel:1,g:{name:'湯気',R:12,A:2,H:3,S:4,AP:0,D:1},m:{name:'鉄の体',A:3,H:3,S:8,AP:2,D:2}},
+ {name:'地上ぼぎクルー',sp:'crew',v:['crew','crew2','crew3'],n:5,M:6,T:4,Sv:3,W:2,Ld:6,OC:2,g:{name:'ナット投げ',R:18,A:2,H:3,S:4,AP:1,D:1},m:{name:'スパナ',A:2,H:3,S:4,AP:0,D:1}},
+ {name:'鉄瓶',sp:'tetsubin',n:3,M:6,T:5,Sv:2,inv:5,W:3,Ld:6,OC:1,mel:1,g:{name:'湯気',R:12,A:2,H:3,S:4,AP:0,D:1},m:{name:'鉄の体',A:3,H:3,S:7,AP:1,D:2}},
  {name:'とりぼぎかー',sp:'tori',n:1,M:6,T:9,Sv:3,W:10,Ld:7,OC:3,veh:1,g:{name:'子鴨のジェット',R:24,A:4,H:3,S:9,AP:3,D:3,heavy:1},m:{name:'桶ぶつけ',A:3,H:4,S:7,AP:1,D:2}},
  {name:'きー',sp:'ki',n:1,M:6,T:5,Sv:2,inv:4,W:5,Ld:5,OC:1,hero:1,mel:1,g:{name:'てらす',R:12,A:2,H:2,S:5,AP:1,D:2},m:{name:'おす',A:6,H:2,S:6,AP:2,D:2}},
- {name:'きこり',sp:'kikori',n:1,M:10,T:4,Sv:4,W:6,Ld:6,OC:3,g:{name:'マンゴーの種',R:12,A:9,H:3,S:4,AP:0,D:1},m:{name:'とびつき',A:6,H:4,S:5,AP:0,D:1}},
- {name:'ききこり',sp:'kikikori',n:1,M:6,T:4,Sv:4,W:6,Ld:6,OC:3,back:1,g:{name:'望遠レンズ',R:24,A:3,H:3,S:7,AP:2,D:3,heavy:1},m:{name:'三脚',A:3,H:3,S:4,AP:0,D:1}},
- {name:'ちりん',sp:'chirin',n:1,M:6,T:4,Sv:3,inv:5,W:4,Ld:5,OC:1,hero:1,bell:1,g:{name:'ちりん',R:12,A:3,H:3,S:4,AP:0,D:1},m:{name:'短冊',A:4,H:3,S:6,AP:1,D:1}}]},
+ {name:'きこり',sp:'kikori',n:1,M:10,T:5,Sv:4,W:8,Ld:6,OC:3,g:{name:'マンゴーの種',R:12,A:9,H:3,S:4,AP:1,D:1},m:{name:'とびつき',A:6,H:3,S:5,AP:0,D:1}},
+ {name:'ききこり',sp:'kikikori',n:1,M:6,T:4,Sv:4,W:8,Ld:6,OC:3,back:1,g:{name:'望遠レンズ',R:24,A:3,H:2,S:7,AP:2,D:3,heavy:1},m:{name:'三脚',A:3,H:3,S:4,AP:0,D:1}},
+ {name:'ちりん',sp:'chirin',n:1,M:6,T:4,Sv:3,inv:5,W:6,Ld:5,OC:1,hero:1,bell:1,g:{name:'ちりん',R:12,A:5,H:3,S:4,AP:1,D:1},m:{name:'短冊',A:5,H:3,S:6,AP:1,D:1}}]},
 {name:'ぴーと呪いの野犬',short:'ぴー',u:[
- {name:'民芸品たち',sp:'daruma',v:['daruma','denden','inu','hato','tora','kobosi'],n:10,M:6,T:3,Sv:5,W:1,Ld:7,OC:2,g:{name:'豆でっぽう',R:18,A:2,H:4,S:4,AP:0,D:1,sus:1},m:{name:'ころがる',A:1,H:4,S:3,AP:0,D:1}},
+ {name:'民芸品たち',sp:'daruma',v:['daruma','denden','inu','hato','tora','kobosi'],n:10,M:6,T:3,Sv:5,W:1,Ld:7,OC:2,g:{name:'豆でっぽう',R:18,A:2,H:4,S:4,AP:0,D:1,sus:1},m:{name:'ころがる',A:2,H:4,S:3,AP:0,D:1}},
  {name:'マトリョーシカ',sp:'matryo',v:['matryo','mat2','mat3','mat4','mat2'],n:5,M:9,T:4,Sv:4,inv:5,W:2,Ld:6,OC:1,mel:1,g:{name:'ふた投げ',R:12,A:1,H:3,S:4,AP:0,D:1},m:{name:'中から出る',A:4,H:3,S:5,AP:2,D:1,sus:1}},
- {name:'ぽんぽんカー',sp:'ponpon',n:1,M:8,T:9,Sv:3,W:11,Ld:7,OC:3,veh:1,mel:1,g:{name:'排気管の火',R:18,A:3,H:4,S:8,AP:2,D:3,blast:1},m:{name:'ふみつぶし',A:5,H:3,S:10,AP:2,D:3}},
- {name:'ぴー',sp:'pi',n:1,M:7,T:4,Sv:4,inv:4,W:5,Ld:5,OC:1,hero:1,mel:1,g:{name:'いじわる',R:12,A:4,H:3,S:5,AP:1,D:1},m:{name:'じゃま',A:6,H:2,S:5,AP:2,D:2}},
- {name:'燃料はこび',sp:'fueler',n:6,M:10,T:2,Sv:6,W:1,Ld:8,OC:1,fly:1,g:{name:'木の葉',R:12,A:1,H:4,S:3,AP:0,D:1},m:{name:'かごぶつけ',A:2,H:4,S:3,AP:0,D:1}},
+ {name:'ぽんぽんカー',sp:'ponpon',n:1,M:8,T:8,Sv:3,W:10,Ld:7,OC:3,veh:1,mel:1,g:{name:'排気管の火',R:18,A:3,H:4,S:8,AP:2,D:3,blast:1},m:{name:'ふみつぶし',A:4,H:3,S:10,AP:2,D:3}},
+ {name:'ぴー',sp:'pi',n:1,M:8,T:5,Sv:4,inv:4,W:6,Ld:5,OC:1,hero:1,mel:1,g:{name:'いじわる',R:12,A:4,H:2,S:5,AP:1,D:1},m:{name:'じゃま',A:6,H:2,S:6,AP:2,D:2}},
+ {name:'燃料はこび',sp:'fueler',n:8,M:10,T:3,Sv:6,W:1,Ld:8,OC:1,fly:1,g:{name:'木の葉',R:12,A:1,H:4,S:3,AP:0,D:1},m:{name:'かごぶつけ',A:2,H:4,S:3,AP:0,D:1}},
  {name:'赤べこ',sp:'akabeko',n:1,M:8,T:7,Sv:4,W:7,Ld:7,OC:1,veh:1,back:1,g:{name:'ブロワー',R:18,A:6,H:4,S:6,AP:2,D:2,blast:1},m:{name:'首ふり',A:2,H:4,S:5,AP:0,D:1}},
- {name:'こけしレーサー',sp:'kokeshi',n:3,M:9,T:5,Sv:3,W:3,Ld:7,OC:1,mel:1,g:{name:'はね石',R:12,A:1,H:4,S:4,AP:0,D:1},m:{name:'全開',A:3,H:3,S:6,AP:2,D:2,lance:1}}]}];
+ {name:'こけしレーサー',sp:'kokeshi',n:3,M:9,T:5,Sv:3,W:3,Ld:7,OC:1,mel:1,g:{name:'はね石',R:12,A:1,H:4,S:4,AP:0,D:1},m:{name:'全開',A:3,H:3,S:6,AP:1,D:2,lance:1}}]}];
 /* 点数 / 紹介文 */
-const COST=[[80,110,140,90,70,85,60],[75,110,150,90,50,90,95]];
+const COST=[[80,115,145,90,65,75,45],[70,115,170,75,45,90,95]];
 const LORE=[[
  ['主力兵','古い命令に従い、今も機体を整備している笹野一刀彫。火の番に向く。'],
  ['突撃兵','怒れる南部鉄器。とても硬く、ぶつかると重い。大物の相手もできる。'],
@@ -49,7 +49,7 @@ const LORE=[[
  ['遊撃','ぽんぽんカーに燃料を運ぶぼぎ。壁をこえて動ける。とても弱いので、火の番や任務カードに回すとよい。'],
  ['大型','エンジンを積んだ赤べこ。広くまとめてねらう。数の多い相手には攻撃が増える。'],
  ['突撃兵','単車にまたがるこけし。突撃したターンの「全開」は、ウーンズが1よくなる。']]];
-const PRE=[[['きーのさんぽ',[0,0,1,2,3]],['南極の撮影',[0,0,1,5,6,4]],['追いかけっこ',[0,0,1,4,3,6]]],[['呪いの野犬',[0,0,1,2,3]],['旧国道',[0,0,6,6,4,3]],['燃料もってきた',[0,0,1,5,4,3]]]];
+const PRE=[[['きーのさんぽ',[0,1,2,3,6]],['南極の撮影',[0,1,1,5,6,4]],['追いかけっこ',[0,0,2,4,5,6]]],[['呪いの野犬',[0,0,1,2,3]],['旧国道',[0,1,6,6,4,3]],['燃料もってきた',[0,0,4,4,2,3]]]];
 const LIM=500,MAXU=7,pts=(a,L)=>L.reduce((t,k)=>t+COST[a][k],0),capOf=(a,k)=>{const t=ARMY[a].u[k];return t.n===1?1:k===0?3:2};
 const order=(a,L)=>{const f=k=>{const t=ARMY[a].u[k];return t.hero?2:t.veh||t.back?1:0};return [...L].sort((x,y)=>f(x)-f(y)||x-y)};
 function legal(a,L){if(pts(a,L)>LIM)return '500点を超えている';if(L.length>MAXU)return '7部隊まで';if(!L.includes(0))return ARMY[a].u[0].name+'が1部隊以上いる';if(!L.some(k=>ARMY[a].u[k].hero))return '指揮官が1人以上いる';return ''}
@@ -460,7 +460,7 @@ const ACTS=[
   SC('title','きこりが、走ってきた。理由は、ない。',[['ki',150,288],['kikori',420,300,0,-80]])],join:[0,4]}},
  win:[SC('title','ぴーたちは、ころんで、起きて、行ってしまった。',[['ki',150,288],['pi',700,290,0,330],['daruma',740,306,0,380],['fueler',760,300,0,430]])],
  lose:[SC('title','きーは、ころんだ。それから、起きた。ぴーたちは、もう、いない。',[['ki',170,288],['tetsubin',90,302]])]},
-{t:'第二幕',n:'旧国道',g:3,mis:0,tw:0,st:[0,2],dep:0,R:4,P:[0,0,1,3,4],E:[0,4,6,2],pre:[
+{t:'第二幕',n:'旧国道',g:3,mis:0,tw:0,st:[0,2],dep:0,R:4,P:[0,0,1,3,4],E:[0,4,2],pre:[
   SC('title','火の粉が、ひとつだけ残っていた。鉄瓶をのせるには、小さい。',[['tetsubin',300,290,1],['ki',190,288]]),
   SC('b0','道が、続いている。だれも、通らない。',[['ki',250,270,0,-60],['tetsubin',150,284,0,-160]]),
   SC('b0','きこりは、先に行ってしまった。',[['kikori',680,262,0,-60],['ki',210,284]]),
@@ -469,7 +469,7 @@ const ACTS=[
   3:{v:[SC('b0','ゴールの方から、歓声が聞こえた気がした。',[['kokeshi',250,258,1,700]]),SC('b0','こけしは、もっと走りたくなった。',[['kokeshi',250,258,1]])],join:[1,6]}},
  win:[SC('b0','ゴールの線を、きーがこえた。だれも、見ていなかった。',[['ki',420,284,0,60]])],
  lose:[SC('b0','ぽんぽんカーは、速かった。きーは、道のはしで見ていた。',[['ki',110,290],['ponpon',900,250,0,-120]])]},
-{t:'第三幕',n:'朝の飛行場',g:0,mis:1,tw:0,st:[0,2],dep:0,R:4,P:[0,0,2,3,6],E:[0,0,4,2,5],pre:[
+{t:'第三幕',n:'朝の飛行場',g:0,mis:1,tw:0,st:[0,2],dep:0,R:4,P:[0,0,2,3,6],E:[0,0,4,2,6],pre:[
   SC('b0','夜。ぽんぽんカーの火が、小さくなる。',[['ponpon',330,246,1],['kokeshi',140,264]],{night:1}),
   SC('b0','ぴーが、木の葉をくべている。じょうずではない。',[['ponpon',330,246,1],['pi',210,276]],{night:1}),
   SC('b0','遠くで、カン、カン、と音がする。',[['ki',180,284]],{night:1}),
@@ -489,7 +489,7 @@ const ACTS=[
   4:{v:[SC('b2','マトリョーシカの中から、また出てきた。',[['matryo',300,270,1],['mat4',250,292,1,300],['mat2',390,282,1,300]])],join:[1,1]}},
  win:[SC('b2','だるまは、ころんでも起きる。虎も、起きた。みんな、起きた。',[['daruma',180,270],['tora',250,284],['kobosi',320,272,1],['matryo',390,284,1]])],
  lose:[SC('b2','きーたちは、ころんでいた。空が、暗くなった。起きた。',[['ki',170,284],['crew',90,290],['chirin',240,270]],{night:1})]},
-{t:'終幕',n:'はじめの火',g:2,mis:2,tw:0,st:[0,0],dep:0,R:5,P:[0,0,1,2,3,4,6],E:[0,0,1,2,3,4],pre:[
+{t:'終幕',n:'はじめの火',g:2,mis:2,tw:0,st:[0,0],dep:0,R:5,P:[0,0,1,2,3,4,6],E:[0,0,1,2,3,5,4],pre:[
   SC('b2','木の葉は、あと、ひとかご。',[['fueler',256,280,1]],{night:1}),
   SC('b2','「もってきた……」',[['fueler',256,280,1]],{night:1,w:'燃料はこび'}),
   SC('b1','ぴーは、帰っていった。',[['pi',700,262,0,60]],{night:1}),
@@ -547,7 +547,7 @@ const save=()=>store(JSON.stringify(G));
 function setup(army,cpu,mis,twist,st=[0,0],dep=0,ros=[PRE[army[0]][0][1],PRE[army[1]][0][1]]){const m=MAPS[rnd(3)],full=[...m,...m.slice().reverse().map(r=>[...r].reverse().join(''))].map(r=>[...r]);
  G={army,cpu,mis,twist,g:rnd(4),obj:MIS[mis].o,map:full,round:1,ti:0,turn:0,ph:0,first:rnd(2),cp:[0,0],vp:[0,0],units:[],st,dep,hand:[[],[]],deck:[shuffle(),shuffle()],kt:[],own:[]};
  for(const o of G.obj)for(let i=0;i<4;i++)full[o[1]+(i>>1)][o[0]+i%2]='o';
- for(const s of [0,1])order(army[s],ros[s]).map((k,i)=>[k,...DEP[dep].p[i]]).forEach(([k,x,y],i)=>{const t=ARMY[army[s]].u[k];G.units.push({id:s*9+i,s,k,n:t.n,hp:t.W,x:s?15-x:x,y:s?9-y:y,shock:0})});
+ G.cp[1-G.first]=1;for(const s of [0,1])order(army[s],ros[s]).map((k,i)=>[k,...DEP[dep].p[i]]).forEach(([k,x,y],i)=>{const t=ARMY[army[s]].u[k];G.units.push({id:s*9+i,s,k,n:t.n,hp:t.W,x:s?15-x:x,y:s?9-y:y,shock:0})});
  for(const u of G.units)full[u.y][u.x]==='#'&&(full[u.y][u.x]='.')}
 async function main(){try{saved=saved||localStorage.getItem(KEY)}catch(e){}
  for(;;){title=true;scene=hl=glow=cur=null;tune=0;$('logo').hidden=false;$('t0').textContent='';$('t1').textContent='';$('tm').textContent='';
