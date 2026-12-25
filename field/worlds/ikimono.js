@@ -95,35 +95,98 @@
   }
 
   // 2 長門の秋の峠道: 赤とんぼ 3 匹。止まっては飛び、ときどき標識の先にとまる
+  // きーがじっとしていると(D1070)、一匹ずつ寄ってきて、背中にとまる(とまるのは二匹。一匹は顔の前まで来て、帰る)。はねを二度に分けて前へ下ろし、ときどき飛び立っては同じ所へ戻る(本物のとんぼのくせ)。
+  // 動くと、ぱっと立って、少しのあいだついてくる。また止まれば、はじめより早く戻ってくる
   function akiRoad() {
     const SIGN = { x: 397, y: 377 };
-    const fs = [0, 1, 2].map((i) => ({ x: 200 + i * 80, y: 350 + i * 25, tx: 0, ty: 0, until: 0, perch: false, h: 1 }));
-    return (ctx, ox, oy) => {
-      const t = now();
+    const fs = [0, 1, 2].map((i) => ({ x: 200 + i * 80, y: 350 + i * 25, tx: 0, ty: 0, until: 0, perch: false, h: 1, g: null }));
+    const SEAT = [[-6, -23], [12, -20]]; // 三匹めは、顔の前まで来て、とまらない // きーの足もとから。体の上のふちに合わせてある
+    const WAIT = [3, 9, 16], WAIT2 = [1.4, 3.6, 7]; // 寄ってくるまでの秒(2 は、一度とまったあと)
+    // とまった姿 3 つ(右向き。5 段目が胴)。W 向こうのはね、w 手前のはね、t 縁紋、R 胴、d 尾の先、D 胸、H 頭
+    const INK = { W: "#eef3fa", w: "#c3cde0", t: "#5a3c36", R: "#e2432b", d: "#8a1a10", D: "#a82c1c", H: "#5c1810" };
+    const SIT = [
+      [".....tt.tt...", ".....WW.WW...", "......WW.WW..", ".......DDDHH.", "dRRRRRRDDDHH.", "......ww.ww..", ".....ww.ww...", ".....tt.tt..."],
+      [".............", "........tt.tt", ".......WW.WW.", ".......DDDHH.", "dRRRRRRDDDHH.", "......ww.ww..", ".......ww.ww.", "........tt.tt"],
+      [".............", ".............", ".........WWWt", ".......DDDHH.", "dRRRRRRDDDHH.", ".......wwww..", "........wwwww", "..........wwt"],
+    ].map((rows) => rows.flatMap((r, y) => [...r].map((c, x) => [x - 6, y - 4, INK[c]]).filter((q) => q[2])));
+    let still = 0, lastT = now(), last = null, known = 0;
+    const visit = (f, i, t, dt, p) => {
+      const g = f.g, side = i === 1 ? -1 : 1, at = SEAT[i] || [0, -30];
+      const seat = [p.x + at[0], p.y + at[1] + (p.facing === "east" || p.facing === "west" ? 1 : 0)];
+      // way: きーから見た通り道。[dx, dy, そこで宙に止まる秒]
+      if (g.mode === "sit") {
+        f.x = seat[0];
+        f.y = seat[1];
+        if (g.face !== p.facing) (g.face = p.facing), (g.t0 = t); // きーが向きを変えると、はねを上げなおす
+        if (t > g.leave) Object.assign(g, { mode: "way", k: 0, hold: 0, way: [[side * 16, -40, 0.35], [side * 30, -34, 0.5], [side * 9, -31, 0.25], null] });
+        return;
+      }
+      const w = g.way[g.k];
+      const [x, y] = w ? [p.x + w[0], p.y + w[1]] : seat;
+      const ddx = x - f.x, ddy = y - f.y, dd = Math.hypot(ddx, ddy);
+      const v = Math.min(dd, dt * (w ? Math.max(40, Math.min(170, dd * 7)) : 46)); // すいっと進んで、手前でゆるむ。とまるときはそっと
+      if (dd > 0.01) (f.x += (ddx / dd) * v), (f.y += (ddy / dd) * v);
+      if (Math.abs(ddx) > 3) f.h = ddx < 0 ? -1 : 1;
+      if (dd > 1.5) return;
+      g.hold += dt;
+      if (w && g.hold < w[2]) return;
+      g.hold = 0;
+      if (w) g.k++;
+      if (g.k < g.way.length && g.way[g.k] === null && !w) {
+        known = 1;
+        Object.assign(g, { mode: "sit", t0: t, leave: t + rnd(6, 11), face: p.facing });
+      } else if (g.k >= g.way.length) (f.g = null), (f.until = 0), (f.rest = t + 8); // 見送りおわり。もとの暮らしへ
+    };
+    return (ctx, ox, oy, api) => {
+      const t = now(), dt = Math.min(0.1, t - lastT), p = api.player();
+      if (t - lastT > 1) (known = 0), fs.forEach((f) => (f.g = null)); // よその画面へ行っていた
+      lastT = t;
+      const moved = !last || Math.hypot(p.x - last.x, p.y - last.y) > 0.3 || p.z > 0;
+      last = { x: p.x, y: p.y };
+      still = moved ? 0 : still + dt;
+      const here = p.y < 17 * 32; // 上の待避所と、そのすぐ下だけ
       fs.forEach((f, i) => {
-        if (t > f.until) {
-          f.perch = i === 0 && !f.perch && Math.random() < 0.6;
-          if (f.perch) (f.tx = SIGN.x), (f.ty = SIGN.y), (f.until = t + rnd(2.5, 4));
-          else (f.tx = rnd(160, 450)), (f.ty = rnd(330, 440)), (f.until = t + rnd(0.8, 2.2));
+        const side = i === 1 ? -1 : 1;
+        if (f.g && moved && f.g.kind === "come") {
+          // 動いた: ぱっと立って、二、三度ついてきて、帰る
+          f.g = { kind: "go", mode: "way", k: 0, hold: 0, way: [[side * (20 + i * 5), -44 - i * 6, 0.3], [-side * 14, -40 - i * 5, 0.7], [side * 24, -48, 0.8]] };
+        } else if (here && still > (known ? WAIT2 : WAIT)[i] && (!f.g || f.g.kind === "go") && !(i === 2 && t < (f.rest || 0))) {
+          f.g = { kind: "come", mode: "way", k: 0, hold: 0, way: SEAT[i] ? [[side * 34, -46, 0.5], [-side * 12, -38, 0.4], [side * 8, -30, 0.35], null] : [[-44, -30, 0.6], [-34, -12, 1.4], [0, -46, 0.4], [36, -14, 1.6], [46, -40, 0.5]] };
         }
-        const ddx = f.tx - f.x, ddy = f.ty - f.y, dd = Math.hypot(ddx, ddy);
-        if (dd > 1) {
-          const v = Math.min(dd, 4.5);
-          f.x += (ddx / dd) * v;
-          f.y += (ddy / dd) * v;
-          f.h = ddx < 0 ? -1 : 1;
+        if (f.g) (f.perch = false), visit(f, i, t, dt, p);
+        else {
+          if (t > f.until) {
+            f.perch = i === 0 && !f.perch && Math.random() < 0.6;
+            if (f.perch) (f.tx = SIGN.x), (f.ty = SIGN.y), (f.until = t + rnd(2.5, 4));
+            else (f.tx = rnd(160, 450)), (f.ty = rnd(330, 440)), (f.until = t + rnd(0.8, 2.2));
+          }
+          const ddx = f.tx - f.x, ddy = f.ty - f.y, dd = Math.hypot(ddx, ddy);
+          if (dd > 1) {
+            const v = Math.min(dd, 4.5);
+            f.x += (ddx / dd) * v;
+            f.y += (ddy / dd) * v;
+            f.h = ddx < 0 ? -1 : 1;
+          }
+          f.stop = dd <= 1;
         }
-        const hover = dd <= 1 && !f.perch ? Math.sin(t * 9 + i) * 0.6 : 0;
+        const sit = f.g && f.g.mode === "sit";
+        const hover = !sit && !f.perch && (f.g ? f.g.hold > 0 : f.stop) ? Math.sin(t * 9 + i) * 0.6 : 0;
         const X = Math.round(f.x + ox), Y = Math.round(f.y + oy + hover);
         // 絵は実物より大きめ(画面で読めるように)。胴 7 ドット、はね 4 枚
-        px(ctx, X - 3, Y + 10, 7, 1, "rgba(30, 20, 10, 0.22)"); // 影
+        if (!sit) px(ctx, X - 3, f.g ? Math.round(p.y + oy + 2 + (SEAT[i] || [0])[0] * 0.2) : Y + 10, 7, 1, "rgba(30, 20, 10, 0.22)"); // 影
         const hd = f.h > 0 ? X + 3 : X - 4;
         px(ctx, f.h > 0 ? X - 4 : X - 2, Y, 7, 1, "#d8402a"); // 胴
         px(ctx, f.h > 0 ? X - 4 : X + 4, Y, 1, 1, "#8a1a10"); // 尾の先
         px(ctx, hd, Y - 1, 2, 2, "#7a2014"); // 頭
+        const wx = f.h > 0 ? X : X - 1;
+        if (sit) {
+          // とまった姿: はねは、まっすぐ → 少し前へ → 前へ深く下ろす
+          const e = t - f.g.t0;
+          SIT[e < 0.9 ? 0 : e < 2.1 ? 1 : 2].forEach(([dx, dy, c]) => px(ctx, X + (f.h > 0 ? dx : -dx), Y + dy, 1, 1, c));
+          return;
+        }
         const flick = f.perch ? 0 : Math.floor(t * 30 + i) % 2;
         ctx.fillStyle = f.perch ? "rgba(240, 244, 250, 0.75)" : flick ? "rgba(240, 244, 250, 0.9)" : "rgba(240, 244, 250, 0.4)";
-        const wx = f.h > 0 ? X : X - 1;
         if (f.perch || flick) ctx.fillRect(wx - 3, Y - 2, 3, 1), ctx.fillRect(wx + 1, Y - 2, 3, 1), ctx.fillRect(wx - 3, Y + 1, 3, 1), ctx.fillRect(wx + 1, Y + 1, 3, 1);
         else ctx.fillRect(wx - 1, Y - 3, 1, 2), ctx.fillRect(wx + 1, Y - 3, 1, 2);
       });
