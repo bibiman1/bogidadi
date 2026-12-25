@@ -1,10 +1,10 @@
 "use strict";
 const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d');c.imageSmoothingEnabled=false;
 let FAST=false;
-const rnd=n=>Math.floor(Math.random()*n),d6=()=>1+rnd(6);
+const rnd=n=>Math.floor(Math.random()*n),d6=()=>rig.length?rig.shift():1+rnd(6);
 
 /* ---------- 絵 (立体から焼き込んだドット絵シート) ---------- */
-const COLS=['crew','tetsubin','tori','ki','kikori','kikikori','chirin','daruma','matryo','ponpon','pi','fueler','akabeko','kokeshi','crew2','crew3','denden','hato','inu','kobosi','tora','mat2','mat3','mat4'];
+const COLS=['crew','tetsubin','tori','ki','kikori','kikikori','chirin','daruma','matryo','ponpon','pi','fueler','akabeko','kokeshi','crew2','crew3','denden','hato','inu','kobosi','tora','mat2','mat3','mat4','goron'];
 const IMG={},FILES=['spin','battle','map','title','b0','b1','b2','g0','g1','g2','g3','b3','bomber','terrain'];
 const loadArt=()=>Promise.all(FILES.map(f=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=f+'.png';IMG[f]=i})));
 /* 戦闘絵 200x160px / 盤面絵 48px。x,yは足もとの中心 */
@@ -23,17 +23,18 @@ const ARMY=[
  {name:'きー',sp:'ki',n:1,M:6,T:5,Sv:2,inv:4,W:5,Ld:5,OC:1,hero:1,mel:1,g:{name:'てらす',R:12,A:2,H:2,S:5,AP:1,D:2},m:{name:'おす',A:6,H:2,S:6,AP:2,D:2}},
  {name:'きこり',sp:'kikori',n:1,M:10,T:5,Sv:4,W:8,Ld:6,OC:3,g:{name:'マンゴーの種',R:12,A:9,H:3,S:4,AP:1,D:1},m:{name:'とびつき',A:6,H:3,S:5,AP:0,D:1}},
  {name:'ききこり',sp:'kikikori',n:1,M:6,T:4,Sv:4,W:8,Ld:6,OC:3,back:1,g:{name:'望遠レンズ',R:24,A:3,H:2,S:7,AP:2,D:3,heavy:1},m:{name:'三脚',A:3,H:3,S:4,AP:0,D:1}},
- {name:'ちりん',sp:'chirin',n:1,M:6,T:4,Sv:3,inv:5,W:6,Ld:5,OC:1,hero:1,bell:1,g:{name:'ちりん',R:12,A:5,H:3,S:4,AP:1,D:1},m:{name:'短冊',A:5,H:3,S:6,AP:1,D:1}}]},
+ {name:'ちりん',sp:'chirin',n:1,M:6,T:4,Sv:3,inv:5,W:6,Ld:5,OC:1,hero:1,bell:1,g:{name:'ちりん',R:12,A:5,H:3,S:4,AP:1,D:1},m:{name:'短冊',A:5,H:3,S:6,AP:1,D:1}},
+ {name:'ごろん',sp:'goron',n:1,M:6,T:5,Sv:3,W:7,Ld:6,OC:2,g:{name:'小銭',R:18,A:4,H:3,S:5,AP:2,D:2,anti:1},m:{name:'車ばらし',A:4,H:3,S:6,AP:2,D:2,anti:1}}]},
 {name:'ぴーと呪いの野犬',short:'ぴー',u:[
  {name:'民芸品たち',sp:'daruma',v:['daruma','denden','inu','hato','tora','kobosi'],n:10,M:6,T:3,Sv:5,W:1,Ld:7,OC:2,g:{name:'豆でっぽう',R:18,A:2,H:4,S:4,AP:0,D:1,sus:1},m:{name:'ころがる',A:2,H:4,S:3,AP:0,D:1}},
- {name:'マトリョーシカ',sp:'matryo',v:['matryo','mat2','mat3','mat4','mat2'],n:5,M:9,T:4,Sv:4,inv:5,W:2,Ld:6,OC:1,mel:1,g:{name:'ふた投げ',R:12,A:1,H:3,S:4,AP:0,D:1},m:{name:'中から出る',A:4,H:3,S:5,AP:2,D:1,sus:1}},
- {name:'ぽんぽんカー',sp:'ponpon',n:1,M:8,T:8,Sv:3,W:10,Ld:7,OC:3,veh:1,mel:1,g:{name:'排気管の火',R:18,A:3,H:4,S:8,AP:2,D:3,blast:1},m:{name:'ふみつぶし',A:4,H:3,S:10,AP:2,D:3}},
+ {name:'マトリョーシカ',sp:'matryo',v:['matryo','mat2','mat3','mat4','mat2'],n:5,M:7,T:4,Sv:4,inv:5,W:2,Ld:6,OC:1,mel:1,g:{name:'ふた投げ',R:12,A:1,H:3,S:4,AP:0,D:1},m:{name:'中から出る',A:4,H:3,S:5,AP:2,D:1,sus:1}},
+ {name:'ぽんぽんカー',sp:'ponpon',n:1,M:6,T:8,Sv:3,W:10,Ld:7,OC:3,veh:1,mel:1,g:{name:'排気管の火',R:18,A:3,H:4,S:8,AP:2,D:3,blast:1},m:{name:'ふみつぶし',A:4,H:3,S:10,AP:2,D:3}},
  {name:'ぴー',sp:'pi',n:1,M:8,T:5,Sv:4,inv:4,W:6,Ld:5,OC:1,hero:1,mel:1,g:{name:'いじわる',R:12,A:4,H:2,S:5,AP:1,D:1},m:{name:'じゃま',A:6,H:2,S:6,AP:2,D:2}},
  {name:'燃料はこび',sp:'fueler',n:8,M:10,T:3,Sv:6,W:1,Ld:8,OC:1,fly:1,g:{name:'木の葉',R:12,A:1,H:4,S:3,AP:0,D:1},m:{name:'かごぶつけ',A:2,H:4,S:3,AP:0,D:1}},
  {name:'赤べこ',sp:'akabeko',n:1,M:8,T:7,Sv:4,W:7,Ld:7,OC:1,veh:1,back:1,g:{name:'ブロワー',R:18,A:6,H:4,S:6,AP:2,D:2,blast:1},m:{name:'首ふり',A:2,H:4,S:5,AP:0,D:1}},
- {name:'こけしレーサー',sp:'kokeshi',n:3,M:9,T:5,Sv:3,W:3,Ld:7,OC:1,mel:1,g:{name:'はね石',R:12,A:1,H:4,S:4,AP:0,D:1},m:{name:'全開',A:3,H:3,S:6,AP:1,D:2,lance:1}}]}];
+ {name:'こけしレーサー',sp:'kokeshi',n:3,M:8,T:5,Sv:3,W:3,Ld:7,OC:1,mel:1,g:{name:'はね石',R:12,A:1,H:4,S:4,AP:0,D:1},m:{name:'全開',A:3,H:3,S:6,AP:1,D:2,lance:1}}]}];
 /* 点数 / 紹介文 */
-const COST=[[80,115,145,90,65,75,45],[70,115,170,75,45,90,95]];
+const COST=[[80,115,145,90,65,75,45,75],[70,115,170,75,45,90,95]];
 const LORE=[[
  ['主力兵','古い命令に従い、今も機体を整備している笹野一刀彫。火の番に向く。'],
  ['突撃兵','怒れる南部鉄器。とても硬く、ぶつかると重い。大物の相手もできる。'],
@@ -41,7 +42,8 @@ const LORE=[[
  ['指揮官','最古のぼぎ。ひとつだけ記憶している言葉を探して、徘徊している。12インチより遠くからはねらわれない。'],
  ['遊撃','最古のぼぎ。リモコンの豚。動きが素早く、気まぐれ。空いた火へ走りこむ。'],
  ['狙撃兵','最古のぼぎ。電動の豚。遠くから大物をねらう。止まってねらうとよく当たる。'],
- ['指揮官','最古のぼぎ。割れた所を漆で金継ぎされた風鈴。6インチ以内の味方は、びっくりテストに+1。']],[
+ ['指揮官','最古のぼぎ。割れた所を漆で金継ぎされた風鈴。6インチ以内の味方は、びっくりテストに+1。'],
+ ['車に特効','最古のぼぎ。ピギーバンク。撮影隊のディレクター。車には、ウーンズが2+になり、ダメージが1ふえる。']],[
  ['主力兵','だるま、でんでん太鼓、犬、鳩、虎、起き上がり小法師。1体ずつは弱いが数が多い。6の目は2発になる。'],
  ['突撃兵','交戦的なぼぎだぢ。速くて手数が多い。やわらかい相手に強い。'],
  ['大型','呪いの野犬の頭。もやした火から管で熱をもらって走る。数の多い相手には攻撃が増える。'],
@@ -49,7 +51,7 @@ const LORE=[[
  ['遊撃','ぽんぽんカーに燃料を運ぶぼぎ。壁をこえて動ける。とても弱いので、火の番や任務カードに回すとよい。'],
  ['大型','エンジンを積んだ赤べこ。広くまとめてねらう。数の多い相手には攻撃が増える。'],
  ['突撃兵','単車にまたがるこけし。突撃したターンの「全開」は、ウーンズが1よくなる。']]];
-const PRE=[[['きーのさんぽ',[0,1,2,3,6]],['南極の撮影',[0,1,1,5,6,4]],['追いかけっこ',[0,0,2,4,5,6]]],[['呪いの野犬',[0,0,1,2,3]],['旧国道',[0,1,6,6,4,3]],['燃料もってきた',[0,0,4,4,2,3]]]];
+const PRE=[[['きーのさんぽ',[0,1,2,3,6]],['南極の撮影',[0,0,1,5,7,6]],['追いかけっこ',[0,0,2,4,5,6]]],[['呪いの野犬',[0,0,1,2,3]],['旧国道',[0,0,1,6,4,3]],['燃料もってきた',[0,0,4,4,2,3]]]];
 const LIM=500,MAXU=7,pts=(a,L)=>L.reduce((t,k)=>t+COST[a][k],0),capOf=(a,k)=>{const t=ARMY[a].u[k];return t.n===1?1:k===0?3:2};
 const order=(a,L)=>{const f=k=>{const t=ARMY[a].u[k];return t.hero?2:t.veh||t.back?1:0};return [...L].sort((x,y)=>f(x)-f(y)||x-y)};
 function legal(a,L){if(pts(a,L)>LIM)return '500点を超えている';if(L.length>MAXU)return '7部隊まで';if(!L.includes(0))return ARMY[a].u[0].name+'が1部隊以上いる';if(!L.some(k=>ARMY[a].u[k].hero))return '指揮官が1人以上いる';return ''}
@@ -59,7 +61,7 @@ const MAPS=[['................','.....r....##....','.....r..........','...#.....
 const MIS=[{name:'三つの火',o:[[7,0,5],[7,4,5],[7,8,5]]},{name:'四つの火',o:[[4,1,5],[10,7,5],[10,1,5],[4,7,5]]},{name:'まんなかの火',o:[[7,4,10],[3,7,5],[11,1,5]]},
  {name:'一本道の火',o:[[2,4,5],[7,4,5],[12,4,5]]},{name:'十字の火',o:[[7,1,5],[3,4,5],[11,4,5],[7,7,5]]},{name:'五つの火',o:[[7,4,5],[3,0,5],[11,8,5],[11,0,5],[3,8,5]]}];
 const ST=[{name:'火の番',t:'火の点数どおり'},{name:'ころばし',t:'火は6割、ころばすと5点'},{name:'遠あるき',t:'相手側の火ほど高得点'}];
-const DEP=[{name:'横列',p:[[2,2],[2,7],[2,5],[1,8],[1,4],[0,1],[0,6]]},{name:'斜陣',p:[[4,1],[1,6],[3,3],[1,1],[1,3],[0,5],[2,0]]},{name:'先鋒',p:[[4,2],[4,7],[3,5],[1,7],[2,4],[0,3],[0,5]]}];
+const DEP=[{name:'横列',p:[[2,2],[2,7],[2,5],[1,8],[1,4],[0,1],[0,6]]},{name:'斜陣',p:[[4,1],[1,6],[3,3],[1,1],[1,3],[0,5],[2,0]]},{name:'先鋒',p:[[3,2],[3,7],[3,5],[1,7],[2,4],[0,3],[0,5]]}];
 /* 任務カード: ok(p)=自分のターン終了時の条件 */
 const quarter=u=>(u.x>7?1:0)+(u.y>4?2:0),home=(p,o)=>p===0?o[0]<7:o[0]>7,mid=q=>q.x>5&&q.x<10&&q.y>2&&q.y<7,deep=(p,q)=>p===0?q.x>11:q.x<4;
 const CARD=[
@@ -75,7 +77,7 @@ const CARD=[
  {name:'いっせい',v:3,t:'このターンに3部隊が射撃',ok:p=>alive(p).filter(u=>u.shot).length>2}];
 const shuffle=()=>CARD.map((_,i)=>i).sort(()=>Math.random()-.5);
 const objV=(p,o)=>{const s=G.st[p];return s===1?Math.round(o[2]*.6):s===2?(o[0]===7?6:home(p,o)?2:8):o[2]};
-const TW=[{name:'のどか',t:'特別な効果なし'},{name:'砂ぼこり',t:'射程は最大12インチ'},{name:'よくはねる日',t:'突撃の距離+1'},{name:'遠い爆発',t:'びっくりテスト-1'},{name:'朝霧',t:'歩兵は射撃に対し常に遮蔽'},{name:'宝舟がきた',t:'自分の指揮フェイズにさらに+1CP'},{name:'追い風',t:'全力移動の距離+2'},{name:'輪のある月',t:'白兵のヒット+1'}];
+const TW=[{name:'のどか',t:'特別な効果なし'},{name:'砂ぼこり',t:'射程は最大12インチ'},{name:'よくはねる日',t:'突撃の距離+1'},{name:'遠い爆発',t:'びっくりテスト-1'},{name:'朝霧',t:'[車]のほかは、どこにいても物かげ'},{name:'宝舟がきた',t:'自分の指揮フェイズにさらに+1CP'},{name:'追い風',t:'全力移動の距離+2'},{name:'輪のある月',t:'白兵のヒット+1'}];
 const PHT=['','部隊を動かし、火のそばへ','射程と射線の通る敵を撃つ','2D6で敵に飛び込む','隣り合う敵と斬り結ぶ'],PH=['指揮','移動','射撃','突撃','白兵'];
 
 /* ---------- 盤とルール ---------- */
@@ -102,10 +104,10 @@ function reach(u,bud,charge){const D=new Map([[K(u.x,u.y),0]]),P=new Map(),q=[[0
 const wneed=(S,t)=>S>=2*t?2:S>t?3:S===t?4:S*2<=t?6:5;
 function calc(a,d,w,mel,o={}){const A=T(a),B=T(d);let h=w.H;
  if(!mel){if(covered(d)||o.duck)h++;if(w.heavy&&a.still)h--;if(engaged(a))h++}else if(G.twist===7)h--;
- h=Math.max(2,Math.min(6,h));const wn=Math.max(2,wneed(w.S,B.T)-(mel&&w.lance&&a.chg?1:0)),sv=Math.max(2,Math.min(B.Sv+w.AP,B.inv||9));
- return{h,wn,sv,at:a.n*w.A+(w.blast?Math.floor(d.n/5)*w.A:0),B}}
+ h=Math.max(2,Math.min(6,h));const av=!!(w.anti&&B.veh),wn=av?2:Math.max(2,wneed(w.S,B.T)-(mel&&w.lance&&a.chg?1:0)),sv=Math.max(2,Math.min(B.Sv+w.AP,B.inv||9));
+ return{h,wn,sv,av,D:w.D+(av?1:0),at:a.n*w.A+(w.blast?Math.floor(d.n/5)*w.A:0),B}}
 function exp(a,d,w,mel,o){const q=calc(a,d,w,mel,o),p=(7-q.h)/6+(w.sus?1/6:0),s=q.sv>6?1:(q.sv-1)/6;
- return Math.min(hpAll(d),q.at*p*(7-q.wn)/6*s*Math.min(w.D,q.B.W))}
+ return Math.min(hpAll(d),q.at*p*(7-q.wn)/6*s*Math.min(q.D,q.B.W))}
 const rng=w=>G.twist===1?Math.min(12,w.R):w.R;
 function canHit(a,d){const w=T(a).g,r=dist(a,d);if(r>rng(w)||(T(d).hero&&r>12))return false;
  if(engaged(a)&&!T(a).veh)return false;if(engaged(d)&&!adj(a,d))return false;return los(a,d)}
@@ -121,10 +123,15 @@ function makeBg(){bg=document.createElement('canvas');bg.width=512;bg.height=320
  const g=x.createRadialGradient(256,150,150,256,160,330);g.addColorStop(0,'rgba(18,6,34,0)');g.addColorStop(1,'rgba(18,6,34,.22)');x.fillStyle=g;x.fillRect(0,0,512,320)}
 function light(x,y,r,col,a=1){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=a;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.restore()}
 function ash(n,v){for(let i=0;i<n;i++){const s=1+i%3,x=(i*97+fr*v*(.4+s*.3))%530-9,y=(i*53+fr*.35*s+Math.sin(fr*.03+i)*7)%324;px(c,i%2?'rgba(255,255,255,.75)':'rgba(250,236,210,.6)',x|0,y|0,s>2?2:1,s>2?2:1)}}
+function shield(x,y,k=1){c.save();c.translate(Math.round(x),Math.round(y));for(const [q,f] of [[1.5,'#0c1c18'],[0,'#8cf0c0']]){c.fillStyle=f;c.beginPath();c.moveTo(-5*k-q,-6*k-q);c.lineTo(5*k+q,-6*k-q);c.lineTo(5*k+q,1*k);c.lineTo(0,7*k+q*1.3);c.lineTo(-5*k-q,1*k);c.fill()}c.fillStyle='#1c6c54';c.fillRect(-1,-4*k,2,8*k);c.restore()}
+/* 物かげのマス: 廃タイヤなどと、火のまわり4マス */
+const coverCells=()=>G.map.flatMap((r,y)=>r.flatMap((t,x)=>t==='r'||t==='o'?[[x,y]]:[]));
+function drawCover(strong){c.save();c.setLineDash([4,3]);c.lineDashOffset=strong?-(fr>>2):0;for(const [x,y] of coverCells()){const X=x*32,Y=y*32;if(strong){c.fillStyle='rgba(30,170,120,.3)';c.fillRect(X+1,Y+1,30,30)}c.strokeStyle='rgba(8,40,32,.7)';c.lineWidth=4;c.strokeRect(X+3,Y+3,26,26);c.strokeStyle='#7cecb8';c.lineWidth=2;c.strokeRect(X+3,Y+3,26,26)}c.restore()}
 function unitDraw(u,m){const sel=glow&&glow.has(K(u.x,u.y)),done=glow&&!sel&&u.s===G.turn&&!hl,X=m.x*32+16,Y=m.y*32+27,a=G.army[u.s];
  c.fillStyle='rgba(16,6,28,.5)';c.beginPath();c.ellipse(X,Y,14,6,0,0,7);c.fill();c.strokeStyle=TINT[a];c.lineWidth=2;c.globalAlpha=done?.35:1;c.stroke();c.globalAlpha=1;
  const f=m!==u?(fr>>2)&1:(fr+u.id*7>>4)&1;small((T(u).v||[T(u).sp])[u.id%(T(u).v||[1]).length],done?2:f,X,Y-(m!==u&&f?3:0),u.s===1);
  const v=T(u).n>1?u.n:u.hp,w=String(v).length*8+2;px(c,'#140a20',X+15-w,Y-7,w+2,14);px(c,T(u).n>1?'#40305c':'#6c3020',X+16-w,Y-6,w,12);num(c,v,X+17-w,Y-5,T(u).n>1?'#fff':'#ffd070');
+ if(m===u&&covered(u))shield(X+11,Y-27);
  if(u.shock&&fr%30<21){px(c,'#140a20',X-16,Y-34,10,16);px(c,'#e83030',X-15,Y-33,8,14);px(c,'#fff',X-12,Y-31,2,6);px(c,'#fff',X-12,Y-23,2,2)}
  if(sel){const b=Math.abs((fr>>1)%8-4);c.fillStyle='#140a20';c.beginPath();c.moveTo(X-7,Y-47-b);c.lineTo(X+7,Y-47-b);c.lineTo(X,Y-37-b);c.fill();c.fillStyle='#ffd070';c.beginPath();c.moveTo(X-5,Y-46-b);c.lineTo(X+5,Y-46-b);c.lineTo(X,Y-39-b);c.fill()}}
 function die(v,X,Y,z,ok,mv){c.fillStyle='#140a20';c.beginPath();c.roundRect(X,Y,z,z,z*.22);c.fill();const g=c.createLinearGradient(X,Y,X+z*.6,Y+z);g.addColorStop(0,ok?'#fffdf0':'#6c6480');g.addColorStop(1,ok?'#c8b8a8':'#3c3450');c.fillStyle=g;c.beginPath();c.roundRect(X+1,Y+1,z-2,z-2,z*.2);c.fill();
@@ -154,7 +161,7 @@ const back=n=>{const m=IMG[n];if(m.height>300)c.drawImage(m,0,0);else{c.drawImag
 function drawGal(){const t=ARMY[gal.a].u[gal.k],D=gal.demo,q=gal.t=(gal.t||0)+1,L=D?ez((q-82)/22):1,x=256-152*L;back(gal.a?'b2':'b1');const g=c.createLinearGradient(150,0,300,0);g.addColorStop(0,`rgba(18,8,34,${.12+.3*(1-L)})`);g.addColorStop(1,`rgba(18,8,34,${.5+.4*L})`);c.fillStyle=g;c.fillRect(0,0,512,320);
  light(x,190,150,gal.a?'#a04060':'#907020',.45);c.fillStyle='rgba(12,4,24,.6)';c.beginPath();c.ellipse(x,292,84,14,0,0,7);c.fill();c.strokeStyle=TINT[gal.a];c.lineWidth=2;c.stroke();
  const Z=t.veh||t.sp==='kokeshi'?1:2,cy=(q-(D?104:20))%150,at=cy>0&&cy<24&&(!D||L>=1),spin=D?q<82:cy>78&&cy<=138;
- if(spin){const f=D?(q/3.4|0)%12:((cy-78)/5|0)%12,y=D?292-(1-ez(q/14))*320:292;c.drawImage(IMG.spin,f*200,COLS.indexOf(t.sp)*160,200,160,Math.round(x-100*Z),Math.round(y-148*Z),200*Z,160*Z)}
+ if(spin){const f=D?(q/3.4|0)%12:((cy-78)/5|0)%12,y=D?292-(1-ez(q/14))*320:292;c.drawImage(IMG.spin,f*200,(t.sp==='goron'?14:COLS.indexOf(t.sp))*160,200,160,Math.round(x-100*Z),Math.round(y-148*Z),200*Z,160*Z)}
  else{const p=cy/24,k=at?Math.sin(p*Math.PI):0;big(t.sp,at?2:(fr>>4)&1,x+(t.mel?k*26:-k*8),292,false,Z);
   if(at)if(t.mel){const X=x+74,Y=228;c.strokeStyle='#fff';c.lineWidth=11*(1-p)+1;c.beginPath();c.arc(X-40,Y,66,-1.3+p*.7,-1.3+p*2.7);c.stroke();light(X,Y,80,TINT[gal.a],1-p)}else{const X=x+(t.veh?112:86),Y=t.veh?232:Z>1?226:240;if(p<.4){light(X,Y,90,'#ffd890',1-p);px(c,'#fff',X-7,Y-7,14,14)}const B=X+p*330;light(B,Y,34,gal.a?'#ff5a78':'#ffd860',1);px(c,'#fff',B,Y-3,46,6)}}
  ash(16,.6);if(D){if(L<1){const e=ez((q-14)/14);c.globalAlpha=1-L;txt(LORE[gal.a][gal.k][0],256+(1-e)*400,36,20,HUE[gal.a]);txt(t.name,256-(1-e)*500,76,t.name.length>7?38:44,gold(76,44));c.globalAlpha=1}
@@ -162,7 +169,7 @@ function drawGal(){const t=ARMY[gal.a].u[gal.k],D=gal.demo,q=gal.t=(gal.t||0)+1,
 function drawPar(){const {a,L,plain}=par;back(par.bg||(a?'b2':'b1'));px(c,'rgba(18,8,34,.35)',0,0,512,320);order(a,L).forEach((k,i)=>{const t=ARMY[a].u[k],r=i>3,X=72+(i%4)*122+(r?62:0),Y=r?306:204;
   c.fillStyle='rgba(12,4,24,.4)';c.beginPath();c.ellipse(X,Y,46,8,0,0,7);c.fill();const n=Math.min(3,t.n);for(let j=n-1;j>=0;j--)big(t.v?t.v[j]:t.sp,(fr+j*7+i*3>>4)&1,X+(n>1?[14,-24,-4][j]:0),Y-(n>1?[0,3,10][j]:0),false)});
  if(plain)return;px(c,'#140a20',14,12,484,18);px(c,'#e8b050',15,13,482,16);px(c,'#241638',17,15,478,12);const w=pts(a,L)/LIM*478;const g=c.createLinearGradient(0,15,0,27);g.addColorStop(0,'#fff');g.addColorStop(.35,w>478?'#ff4040':TINT[a]);g.addColorStop(1,'#401838');c.fillStyle=g;c.fillRect(17,15,Math.min(478,w),12)}
-function drawPage(){const P=page;if(P.card){px(c,'#000',0,0,512,320);const q=Math.min(1,++P.p/16);c.globalAlpha=q;big('ki',(fr>>4)&1,256,250,false);txt(P.card[0],256,104,28,'#ffe08a');txt(P.card[1],256,158,44,'#fff');c.globalAlpha=1;return}
+function drawPage(){const P=page;if(P.view!=null)return drawCardView();if(P.card){px(c,'#000',0,0,512,320);const q=Math.min(1,++P.p/16);c.globalAlpha=q;big('ki',(fr>>4)&1,256,250,false);txt(P.card[0],256,104,28,'#ffe08a');txt(P.card[1],256,158,44,'#fff');c.globalAlpha=1;return}
  const t=++P.p||(P.p=1),U=P.story?P.u:P.u||[];back(P.b||P.bg);const fire=(x,y,k)=>{light(x+36,y-14,70*k,'#ff7828',.55*k);c.save();c.translate(x,y-78);c.drawImage(IMG.terrain,(fr>>3)%3*72,240,72,84,0,0,72,84);c.restore()};
  if(P.flash&&t>26&&t<60){c.fillStyle=`rgba(255,244,214,${(60-t)/40})`;c.fillRect(0,0,512,320)}
  if(P.night){c.fillStyle='rgba(14,16,58,.6)';c.fillRect(0,0,512,320)}
@@ -181,9 +188,10 @@ function draw(){fr++;c.imageSmoothingEnabled=false;if(gal)return drawGal();if(pa
  for(const o of G.obj){const h=holder(o),X=o[0]*32,Y=o[1]*32;c.drawImage(IMG.terrain,(fr>>3)%3*72,240,72,84,X-4,Y-34,72,84);light(X+32,Y+14,40,'#ff8030',.35+.1*Math.sin(fr*.2));
   c.strokeStyle='#140a20';c.lineWidth=4;c.strokeRect(X+2,Y+2,60,60);c.strokeStyle=h<0?'#c8b8c8':TINT[G.army[h]];c.lineWidth=2;c.strokeRect(X+2,Y+2,60,60)}
  if(hl)for(const k of hl.set){const X=(k%16)*32,Y=(k>>4)*32;c.fillStyle=hl.col;c.globalAlpha=.3+.1*Math.sin(fr*.15);c.fillRect(X+1,Y+1,30,30);c.globalAlpha=.85;c.strokeStyle=hl.col;c.lineWidth=1;c.strokeRect(X+1.5,Y+1.5,29,29);c.globalAlpha=1}
+ drawCover(!!(hl&&hl.cov));if(hl&&hl.cov)for(const [x,y] of coverCells())shield(x*32+8,y*32+10);
  alive().map(u=>[u,anim&&anim.u===u?anim:u]).sort((a,b)=>a[1].y-b[1].y).forEach(a=>unitDraw(...a));
  if(G.twist===4){c.fillStyle='rgba(205,205,225,.2)';c.fillRect(0,0,512,320)}if(G.twist===7){c.fillStyle='rgba(190,10,40,.13)';c.fillRect(0,0,512,320)}ash(G.twist===1?110:34,G.twist===1?4:.7);
- if(cur){const X=cur.x*32,Y=cur.y*32,o=fr%20<10?0:2;for(const [col,w] of [['#140a20',5],['#fff2b8',3]]){c.strokeStyle=col;c.lineWidth=w;for(const [a,b,e,f] of [[0,0,1,1],[32,0,-1,1],[0,32,1,-1],[32,32,-1,-1]]){const A=X+a-o*e,B=Y+b-o*f;c.beginPath();c.moveTo(A+10*e,B);c.lineTo(A,B);c.lineTo(A,B+10*f);c.stroke()}}}if(fx)drawFx()}
+ if(cur){const X=cur.x*32,Y=cur.y*32,o=fr%20<10?0:2;for(const [col,w] of [['#140a20',5],['#fff2b8',3]]){c.strokeStyle=col;c.lineWidth=w;for(const [a,b,e,f] of [[0,0,1,1],[32,0,-1,1],[0,32,1,-1],[32,32,-1,-1]]){const A=X+a-o*e,B=Y+b-o*f;c.beginPath();c.moveTo(A+10*e,B);c.lineTo(A,B);c.lineTo(A,B+10*f);c.stroke()}}}if(hl&&hl.sh)for(const u of alive(1-hl.sh.s)){if(!hl.set.has(K(u.x,u.y)))continue;const q=calc(hl.sh,u,T(hl.sh).g,false),X=u.x*32+16,Y=u.y*32-(u.y?12:-34),cv=covered(u);px(c,'#0c0818',X-23,Y-11,46,22);px(c,cv?'#8cf0c0':'#ffe08a',X-22,Y-10,44,20);px(c,'#0c0818',X-20,Y-8,40,16);c.font='16px DotGothic16,monospace';c.textAlign='center';c.fillStyle=cv?'#8cf0c0':'#ffe08a';c.fillText(q.h+'+',X+(cv?7:0),Y+6);if(cv)shield(X-11,Y,.8)}if(fx)drawFx()}
 /* ---------- 演出 (カード・見出し・割り込み) ---------- */
 let fx=null;
 const MIN="{}px DotGothic16,'MS Gothic',monospace",ez=t=>1-(1-Math.min(1,Math.max(0,t)))**3;
@@ -264,16 +272,16 @@ function pick(valid,start,info,free){cur={...start};const upd=()=>say(info(cur))
   cv.onclick=e=>{press('');const r=cv.getBoundingClientRect(),x=Math.min(15,(e.clientX-r.left)/r.width*16|0),y=Math.min(9,(e.clientY-r.top)/r.height*10|0);cur={x,y};if(valid.has(K(x,y)))go();else{sfx.mv();upd()}}})}
 const col=s=>HUE[G.army[s]];
 const nm=u=>`<span style="color:${col(u.s)}">${T(u).name}</span>`;
-const wpn=(w,mel)=>`${w.name} ${mel?'':rng(w)+'" '}攻${w.A} ${w.H}+ S${w.S} AP-${w.AP} D${w.D}${w.sus?' 連撃':''}${w.heavy?' 重火器':''}${w.blast?' 爆発':''}${w.lance?' 突進':''}`;
-function info(u){const t=T(u);return `<p>${nm(u)} ${t.n>1?u.n+'/'+t.n+'体':'傷 '+u.hp+'/'+t.W}${u.shock?' <em>びっくり中</em>':''}</p><small>M${t.M}" T${t.T} Sv${t.Sv}+${t.inv?'/特'+t.inv+'+':''} W${t.W} Ld${t.Ld}+ OC${u.shock?0:t.OC}<br>射 ${wpn(t.g)}<br>白 ${wpn(t.m,1)}</small>`}
+const wpn=(w,mel)=>`${w.name} ${mel?'':rng(w)+'" '}攻${w.A} ${w.H}+ S${w.S} AP-${w.AP} D${w.D}${w.sus?' 連撃':''}${w.heavy?' 重火器':''}${w.blast?' 爆発':''}${w.lance?' 突進':''}${w.anti?' 車特効':''}`;
+function info(u){const t=T(u);return `<p>${nm(u)} ${t.n>1?u.n+'/'+t.n+'体':'傷 '+u.hp+'/'+t.W}${T(u).veh?' [車]':''}${u.shock?' <em>びっくり中</em>':''}${covered(u)?' <span style="color:#8cf0c0">物かげ</span>':''}</p><small>M${t.M}" T${t.T} Sv${t.Sv}+${t.inv?'/特'+t.inv+'+':''} W${t.W} Ld${t.Ld}+ OC${u.shock?0:t.OC}<br>射 ${wpn(t.g)}<br>白 ${wpn(t.m,1)}</small>`}
 function here(p){const u=at(p.x,p.y);if(u)return info(u);const o=G.obj.find(o=>inObj(o,p)),t=cell(p.x,p.y);
- if(o){const h=holder(o);return `<p>ドラム缶の火(${o[2]}点) ${h<0?'支配なし':'支配: '+ARMY[G.army[h]].name}</p><small>歩兵に遮蔽</small>`}
- return `<p>${t==='#'?'通れない所':t==='r'?'物かげ':'地面'}</p><small>${t==='#'?'通れない。射線も止める':t==='r'?'歩兵に遮蔽':'遮るものがない'}</small>`}
+ if(o){const h=holder(o);return `<p>ドラム缶の火(${o[2]}点) ${h<0?'支配なし':'支配: '+ARMY[G.army[h]].name}</p><small>火のまわり4マスは物かげ。射撃で、相手のヒットが1悪くなる(車は除く)</small>`}
+ return `<p>${t==='#'?'通れない所':t==='r'?'物かげ':'地面'}</p><small>${t==='#'?'通れない。射線も止める':t==='r'?'ここの1マスだけが物かげ。射撃で、相手のヒットが1悪くなる(車は除く)':'遮るものがない'}</small>`}
 function hud(ph){if(ph!=null)G.ph=ph;$('t0').textContent=`${ARMY[G.army[0]].short} ${G.vp[0]}点 CP${G.cp[0]}`;$('t1').textContent=`${ARMY[G.army[1]].short} ${G.vp[1]}点 CP${G.cp[1]}`;$('tm').textContent=`R${G.round} ${PH[G.ph]||''}`;$('tm').style.color='#ffe08a';$('phs').style.visibility='visible';[...$('phs').querySelectorAll('span')].forEach((e,i)=>e.className=i===G.ph?'on':i<G.ph?'past':'');$('t0').style.color=col(0);$('t1').style.color=col(1)}
 
 /* ---------- 戦闘 ---------- */
 async function attack(a,d,w,mel,o={}){const q=calc(a,d,w,mel,o),n0=d.n,S=scene={a,d,mel,dn:d.n,rows:[],fx:0,hit:0};
- const head=`<p>${nm(a)}の<em>${w.name}</em></p>`;say(head+(o.duck?'<small>相手はつぶれてふんばっている</small>':''));if(mel)sfx.step();else sfx.shot();S.fx=20;await wait(650);
+ const head=`<p>${nm(a)}の<em>${w.name}</em></p>`;say(head+(q.av?'<p><em>車に特効!</em></p>':'')+(o.duck?'<small>相手はつぶれてふんばっている</small>':''));if(mel)sfx.step();else sfx.shot();S.fx=20;await wait(650);
  const roll=async(n,need,label)=>{const v=Array.from({length:n},d6);S.rows.push({v,need,roll:FAST?0:12});sfx.dice();say(head+label);await wait(520);return v};
  const f=(l,t,n,k)=>`<p>${l} ${n}+ : ${t}個 → <em>${k}</em></p>`;let log='';
  let h=await roll(q.at,q.h,'<p>ヒットロール…</p>');
@@ -282,7 +290,7 @@ async function attack(a,d,w,mel,o={}){const q=calc(a,d,w,mel,o),n0=d.n,S=scene={
  let dead=0,dm=0;
  if(hits){const wv=await roll(hits,q.wn,log+'<p>ウーンズロール…</p>'),wo=wv.filter(v=>v>=q.wn).length;log+=f('ウーンズ',hits,q.wn,wo+'貫通');say(head+log);await wait(450);
   if(wo){const sv=await roll(wo,q.sv,log+'<p>セーブロール…</p>'),fail=sv.filter(v=>v<q.sv).length;log+=q.sv>6?'<p>セーブ不可</p>':f('セーブ',wo,q.sv,fail+'失敗');
-   for(let i=0;i<fail&&d.n>0;i++){dm+=Math.min(w.D,d.hp);dead+=hurt(d,w.D)}
+   for(let i=0;i<fail&&d.n>0;i++){dm+=Math.min(q.D,d.hp);dead+=hurt(d,q.D)}
    if(fail){sfx.hit();S.hit=14;S.dmg=dm}}}
  S.dn=d.n;const wiped=d.n<1;const kp=G.st[a.s]===1?5:2;if(wiped){G.vp[a.s]+=kp;note(a.s,`${T(d).name}をころばせた +${kp}点`);if(a.s===G.turn)G.kt.push(!!(T(d).veh||T(d).hero))}
  say(head+log+`<p>${dm?`${dm}ダメージ${dead&&T(d).n>1?`、${dead}体ころんだ`:''}`:'ダメージなし'}${wiped?` <em>${T(d).name}はみんなころんだ! +${kp}点</em>`:''}</p>`);$('msg').scrollTop=999;
@@ -291,7 +299,7 @@ const strat=(u,ph)=>G.cp[u.s]>0&&!u.shock&&u.st!==G.round+'-'+G.turn+'-'+ph;
 const spend=async(u,ph,k)=>{G.cp[u.s]--;u.st=G.round+'-'+G.turn+'-'+ph;hud();cur=null;note(u.s,`${T(u).name}が「${STRN[k]}」`);if(!FAST){sfx.ok();sfx.shot()}await show({k:'cut',a:G.army[u.s],n:T(u).sp,h:STRN[k]},`<p>${nm(u)}に作戦 <em>${STRN[k]}</em></p>`,1300)};
 async function engage(a,d,mel){/* 攻撃前の作戦確認 */const w=mel?T(a).m:T(a).g,ph=G.ph,o={};
  if(!G.cpu[a.s]){const q=calc(a,d,w,mel),it=['攻撃する','やめる'];if(strat(a,ph))it.push('よく見る(1CP)');
-  cur={x:d.x,y:d.y};const r=await menu(`<p>${nm(a)} → ${nm(d)}</p><small>${w.name}: ${q.at}回 ヒット${q.h}+ ウーンズ${q.wn}+ 敵セーブ${q.sv>6?'なし':q.sv+'+'}${!mel&&covered(d)?'(遮蔽)':''}<br>予想ダメージ 約${exp(a,d,w,mel).toFixed(1)} / 残り${hpAll(d)}</small>`,it);cur=null;
+  cur={x:d.x,y:d.y};const r=await menu(`<p>${nm(a)} → ${nm(d)}</p><small>${w.name}: ${q.at}回 ヒット${q.h}+ ウーンズ${q.wn}+ 敵セーブ${q.sv>6?'なし':q.sv+'+'}${!mel&&covered(d)?'<br><span style="color:#8cf0c0">物かげ: 相手のヒットが1悪い</span>':''}${q.av?'<br><em>車に特効!</em>':''}<br>予想ダメージ 約${exp(a,d,w,mel).toFixed(1)} / 残り${hpAll(d)}</small>`,it);cur=null;
   if(r===1||r<0)return false;if(r===2){await spend(a,ph,0);o.rr=1}}
  else{cur={x:d.x,y:d.y};await tell(`<p>${nm(a)}が${nm(d)}をねらう!</p>`,800);cur=null;if(strat(a,ph)&&exp(a,d,w,mel)>=2.5&&Math.random()<.6){await spend(a,ph,0);o.rr=1}}
  if(!mel&&strat(d,ph)&&!covered(d)&&!T(d).veh){const e=exp(a,d,w,mel);
@@ -318,10 +326,10 @@ async function hMove(p){const done=new Set();for(;;){const u=await pickUnit(aliv
   if(en&&r===0||r===2){u.still=1;done.add(u.id);continue}
   let b=t.M,lock=false;if(!en&&r===1){const d=d6()+(G.twist===6?2:0);b+=d;lock=true;sfx.dice();await tell(`<p>全力移動! ${t.M}" + ${d} = <em>${b}"</em></p><small>このターンは射撃も突撃もできない</small>`,1200)}
   const R=reach(u,b),S=new Set(R.D.keys());if(en)S.delete(K(u.x,u.y));if(!S.size){await tell('<p>逃げ道がない!</p>');u.still=1;done.add(u.id);continue}
-  hl={set:S,col:'#3cbcfc'};let q;do{q=await pick(S,u,p=>here(p)+'<p><em>行き先を選ぶ</em></p>')}while(lock&&(!q||q==='S'));hl=null;
+  hl={set:S,col:'#3cbcfc',cov:!T(u).veh};let q;do{q=await pick(S,u,p=>here(p)+'<p><em>行き先を選ぶ</em></p>'+(T(u).veh?'<small>車は物かげの得なし</small>':'<small>盾のマス=物かげ。撃たれにくい</small>'))}while(lock&&(!q||q==='S'));hl=null;
   if(!q||q==='S')continue;if(lock)u.adv=1;if(en)u.fb=1;await walk(u,K(q.x,q.y),R.P);u.still=0;done.add(u.id);if(en)await retreatRisk(u)}}
-async function hTarget(L,hint){hl={set:new Set(L.map(u=>K(u.x,u.y))),col:'#ff4020'};const q=await pick(hl.set,L[0],p=>here(p)+`<p><em>${hint}</em></p>`);hl=null;return q&&q!=='S'?at(q.x,q.y):null}
-async function hShoot(p){for(;;){const u=await pickUnit(alive(p).filter(u=>targets(u).length),'撃つ部隊を選ぶ');if(!u)return;const t=await hTarget(targets(u),'標的を選ぶ');if(t&&await engage(u,t,false)){u.shot=1;if(over())return}}}
+async function hTarget(L,hint,sh){hl={set:new Set(L.map(u=>K(u.x,u.y))),col:'#ff4020',sh};const q=await pick(hl.set,L[0],p=>here(p)+`<p><em>${hint}</em></p>`);hl=null;return q&&q!=='S'?at(q.x,q.y):null}
+async function hShoot(p){for(;;){const u=await pickUnit(alive(p).filter(u=>targets(u).length),'撃つ部隊を選ぶ');if(!u)return;const t=await hTarget(targets(u),'標的を選ぶ。数字は、当たる目',u);if(t&&await engage(u,t,false)){u.shot=1;if(over())return}}}
 const canCharge=u=>!u.adv&&!u.fb&&!u.tried&&!engaged(u)&&foes(u).some(e=>dist(u,e)<=14);
 function chargeOpts(u,n){const R=reach(u,n,true),m=new Map();for(const [k,d] of R.D){if(!d)continue;for(const e of foes(u))if(adj({x:k%16,y:k>>4},e)){const b=m.get(e);if(!b||d<b.d)m.set(e,{k,d})}}return{m,P:R.P}}
 const chRoll=()=>{const a=d6(),b=d6();sfx.dice();return{a,b,n:a+b+(G.twist===2?1:0)}};
@@ -386,12 +394,12 @@ async function battle(){title=false;$('logo').hidden=true;tune=1;step=0;makeBg()
  tune=0;await menu(`<p>おしまい ${G.vp[0]} 対 ${G.vp[1]}</p><p><em>${w<0?'引き分け':ARMY[G.army[w]].name+'の勝ち!'}</em></p><p>${w<0?'火はもえている。もういっぺん、やる。':['勝った。なんの勝ちかは、だれも知らない。','ぴーは、じゃまができて満足した。'][G.army[w]]}</p>`,[G.camp!=null?'つづき':'タイトルへ'],{one:1,must:1});return w}
 
 /* ---------- 図鑑と編成 ---------- */
-const wl=(w,m)=>`<em>${w.name}</em><br>${m?'':w.R+'" '}攻${w.A} ${w.H}+ S${w.S} AP-${w.AP} D${w.D}${[['sus','連撃'],['heavy','重火器'],['blast','爆発'],['lance','突進']].filter(x=>w[x[0]]).map(x=>' '+x[1]).join('')}`;
+const wl=(w,m)=>`<em>${w.name}</em><br>${m?'':w.R+'" '}攻${w.A} ${w.H}+ S${w.S} AP-${w.AP} D${w.D}${[['sus','連撃'],['heavy','重火器'],['blast','爆発'],['lance','突進'],['anti','車特効']].filter(x=>w[x[0]]).map(x=>' '+x[1]).join('')}`;
 async function gallery(a,k=0,solo){$('logo').hidden=true;for(let i=0;;){gal={a,k};const t=ARMY[a].u[k],L=LORE[a][k],C=$('card');C.hidden=false;C.scrollTop=0;
-  C.innerHTML=`<p style="color:${HUE[a]}">${t.name}</p><p>${L[0]} ${t.n}体 ${COST[a][k]}点</p><table><tr><th>M<th>T<th>Sv<th>W<th>Ld<th>OC<tr><td>${t.M}<td>${t.T}<td>${t.Sv}+<td>${t.W}<td>${t.Ld}+<td>${t.OC}</table><p>${wl(t.g)}</p><p>${wl(t.m,1)}</p>${t.inv?`<p>特殊セーブ ${t.inv}+</p>`:''}`;
-  $('t0').style.color=HUE[a];$('t0').textContent=ARMY[a].name;$('t1').textContent='';$('tm').textContent=(k+1)+'/7';$('tm').style.color='#fff';
+  C.innerHTML=`<p style="color:${HUE[a]}">${t.name}</p><p>${L[0]}${t.veh?' [車]':''} ${t.n}体 ${COST[a][k]}点</p><table><tr><th>M<th>T<th>Sv<th>W<th>Ld<th>OC<tr><td>${t.M}<td>${t.T}<td>${t.Sv}+<td>${t.W}<td>${t.Ld}+<td>${t.OC}</table><p>${wl(t.g)}</p><p>${wl(t.m,1)}</p>${t.inv?`<p>特殊セーブ ${t.inv}+</p>`:''}`;
+  $('t0').style.color=HUE[a];$('t0').textContent=ARMY[a].name;$('t1').textContent='';$('tm').textContent=(k+1)+'/'+ARMY[a].u.length;$('tm').style.color='#fff';
   i=await menu(`<p>${L[1]}</p><p style="color:#ffd98a">${SAY[a][k]}</p>`,solo?['もどる']:['つぎの部隊','まえの部隊','軍勢を替える','もどる'],{i:Math.max(0,i),one:solo,top:1});
-  if(solo||i<0||i===3){gal=null;C.hidden=true;return}if(i===2){a=1-a;k=0}else k=(k+(i?6:1))%7}}
+  if(solo||i<0||i===3){gal=null;C.hidden=true;return}if(i===2){a=1-a;k=0}else k=(k+(i?-1:1)+ARMY[a].u.length)%ARMY[a].u.length}}
 const RK='bogi-gassen-roster-1';let mine=[null,null];
 try{const v=JSON.parse(localStorage.getItem(RK));if(Array.isArray(v))mine=[0,1].map(a=>Array.isArray(v[a])&&v[a].every(k=>ARMY[a].u[k])&&!legal(a,v[a])?v[a]:null)}catch(e){}
 async function editRoster(a,from){$('logo').hidden=true;let L=[...(from||mine[a]||PRE[a][0][1])],i=1;const U=ARMY[a].u;
@@ -423,21 +431,21 @@ function openStat(){if(!G||title||gal||par||page)return;const me=G.cpu[0]?1:G.cp
  <div class="two"><div class="mp">${mp.join('')}</div><div class="fc"><p>いまの支配での火の得点</p>${[0,1].map(s=>`<p style="color:${col(s)}">${A[s].short} <b>+${proj(s)}</b> <small>${ST[G.st[s]].name} / ${G.cp[s]}CP</small></p>`).join('')}<p><small>${MIS[G.mis].name}・${TW[G.twist].name}<br>${TW[G.twist].t}</small></p></div></div>
  <h3>${A[me].short}の任務カード</h3>${G.hand[me].map(i=>{const ok=CARD[i].ok(me);return `<p class="cd${ok?' ok':''}"><b>${CARD[i].name}</b> ${CARD[i].v}点 ${ok?'<em>達成中</em>':''}<br><small>${CARD[i].t}</small></p>`}).join('')||'<p><small>手札なし</small></p>'}
  <h3>部隊</h3><div class="two">${side(0)}${side(1)}</div>
- <h3>できごと</h3>${(G.log||[]).map(([s,t])=>`<p style="color:${col(s)}"><small style="color:inherit">${t}</small></p>`).join('')||'<p><small>まだ何も起きていない</small></p>'}<button id="sx">とじる</button>`;
- $('stat').hidden=false;$('stat').scrollTop=0;$('sx').onclick=()=>$('stat').hidden=true}
+ <h3>できごと</h3>${(G.log||[]).map(([s,t])=>`<p style="color:${col(s)}"><small style="color:inherit">${t}</small></p>`).join('')||'<p><small>まだ何も起きていない</small></p>'}<button id="sl">カードと効果の一覧</button> <button id="sx">とじる</button>`;
+ $('stat').hidden=false;$('stat').scrollTop=0;$('sx').onclick=()=>$('stat').hidden=true;$('sl').onclick=()=>{$('stat').hidden=true;openHelp('lists')}}
 $('sb').onclick=openStat;
 
 /* ---------- 部隊紹介デモ ---------- */
-const SAY=[['カン、カン。','しゃべらない。怒ると、湯気がふき出す。','グレートアトラクターに、けん引されている。','「ちゃん…」「ほうとう…」','マンゴーの実を食べに、南極へ行く。','自分の大きさに、執着している。','きこりに、執着している。'],
+const SAY=[['カン、カン。','しゃべらない。怒ると、湯気がふき出す。','グレートアトラクターに、けん引されている。','「ちゃん…」「ほうとう…」','マンゴーの実を食べに、南極へ行く。','自分の大きさに、執着している。','きこりに、執着している。','押し付けて、指さす。'],
  ['囁いたり、徘徊したりしている。','中にも、いる。','「もってきた　ぽんぽんカー　もってきた」','きーの邪魔をすることに、執着している。','かごの中は、木の葉。','走らずに、いられない。','「11」']];
 const refD=(t,w)=>{const q=wneed(w.S,4),sv=Math.min(7,4+w.AP);return t.n*w.A*((7-w.H)/6+(w.sus?1/6:0))*(7-q)/6*(sv-1)/6*Math.min(2,w.D)};
 const BAR=[['移動',t=>t.M,t=>t.M+'"'],['装甲',t=>t.T/9+(7-t.Sv)/5,t=>`T${t.T} ${t.Sv}+`],['体力',t=>t.n*t.W,t=>t.n>1?`${t.W}×${t.n}体`:t.W],['射撃',t=>refD(t,t.g),t=>t.g.R+'"'],['白兵',t=>refD(t,t.m),t=>'S'+t.m.S],['支配',t=>t.n*t.OC,t=>t.n*t.OC]];
 const BMAX=BAR.map(b=>Math.max(...ARMY.flatMap(a=>a.u.map(b[1]))));
 const hold=ms=>new Promise(r=>{const e=v=>{clearTimeout(t);H=null;cv.onclick=null;r(v)},t=setTimeout(()=>e(''),ms);H=k=>{if(k==='A'||k==='R')e('A');else if(k==='B'||k==='S')e('B')};cv.onclick=()=>{press('');e('A')}});
 async function demo(){$('logo').hidden=true;const C=$('card'),done=()=>{gal=null;C.hidden=true;$('msg').setAttribute('aria-live','polite')};$('msg').setAttribute('aria-live','off');
- for(let i=0;i<14;i++){const a=i%2,k=i>>1,t=ARMY[a].u[k];C.hidden=true;gal={a,k,demo:1,t:0,say:[LORE[a][k][1],SAY[a][k]]};$('t0').style.color=HUE[a];$('t0').textContent=ARMY[a].name;$('tm').textContent='部隊紹介';$('tm').style.color='#ffe08a';$('t1').textContent=(i+1)+'/14';$('t1').style.color='#fff';
+ const DL=[...Array(16).keys()].map(i=>[i%2,i>>1]).filter(([a,k])=>ARMY[a].u[k]);for(let i=0;i<DL.length;i++){const [a,k]=DL[i],t=ARMY[a].u[k];C.hidden=true;gal={a,k,demo:1,t:0,say:[LORE[a][k][1],SAY[a][k]]};$('t0').style.color=HUE[a];$('t0').textContent=ARMY[a].name;$('tm').textContent='部隊紹介';$('tm').style.color='#ffe08a';$('t1').textContent=(i+1)+'/'+DL.length;$('t1').style.color='#fff';
   say('<p id="d0"></p><p id="d1" style="color:#ffd98a"></p><small>A つぎへ / B タイトルへ</small>');sfx.ok();let r=await hold(3300);if(r==='B')return done();
-  if(!r){C.innerHTML=`<p style="color:${HUE[a]}">${t.name}</p><p>${LORE[a][k][0]} ${COST[a][k]}点</p>${BAR.map((b,j)=>`<div class="st"><span>${b[0]}</span><u><s style="width:${Math.max(6,b[1](t)/BMAX[j]*100)}%;background:${TINT[a]};animation-delay:${j*.12}s"></s></u><span>${b[2](t)}</span></div>`).join('')}<p style="margin-top:5px">射 <em>${t.g.name}</em><br>白 <em>${t.m.name}</em></p>`;C.scrollTop=0;C.hidden=false;r=await hold(8200);if(r==='B')return done()}}
+  if(!r){C.innerHTML=`<p style="color:${HUE[a]}">${t.name}</p><p>${LORE[a][k][0]}${t.veh?' [車]':''} ${COST[a][k]}点</p>${BAR.map((b,j)=>`<div class="st"><span>${b[0]}</span><u><s style="width:${Math.max(6,b[1](t)/BMAX[j]*100)}%;background:${TINT[a]};animation-delay:${j*.12}s"></s></u><span>${b[2](t)}</span></div>`).join('')}<p style="margin-top:5px">射 <em>${t.g.name}</em><br>白 <em>${t.m.name}</em></p>`;C.scrollTop=0;C.hidden=false;r=await hold(8200);if(r==='B')return done()}}
  done()}
 
 async function pickRoster(a,who){for(;;){const it=PRE[a].map(x=>`${x[0]} (${pts(a,x[1])}点)`);it.push(mine[a]?`マイロスター (${pts(a,mine[a])}点)`:'自分で編成する');if(mine[a])it.push('マイロスターを編集');
@@ -476,10 +484,10 @@ const ACTS=[
   SC('b3','朝の飛行場。地上ぼぎクルーが、今日も整備している。',[['crew',150,250],['crew2',230,270],['crew3',320,254,1],['tori',420,290,1,700]])],mid:{2:{v:[
   SC('b3','ぼぎボマーが、飛んでいった。',[['crew',110,286],['crew2',170,298]],{bomber:1}),
   SC('b3','遠くで、光った。音は、あとから来た。',[['crew',110,286],['crew2',170,298],['ki',250,296]],{flash:1})],tw:3,note:'全軍、このあとびっくりテスト-1'},
-  3:{v:[SC('b3','ききこりが、ぜんぶ撮っていた。',[['kikikori',200,280,0,-80]]),SC('b3','ぴーが、画面に入ってきた。',[['kikikori',150,280],['pi',330,284,1,640]])],join:[0,5],join2:[1,3]}},
+  3:{v:[SC('b3','ききこりが、ぜんぶ撮っていた。',[['kikikori',200,280,0,-80]]),SC('b3','ごろんが、車を指さした。',[['kikikori',150,280],['goron',260,286,0,-60],['ponpon',430,246,1]]),SC('b3','ぴーが、画面に入ってきた。',[['kikikori',150,280],['pi',330,284,1,640]])],join:[0,5],join2:[1,3],join3:[0,7]}},
  win:[SC('b3','「カン、カン。」',[['crew',180,280],['crew2',250,290],['ki',360,292,1]],{w:'地上ぼぎクルー'})],
  lose:[SC('b3','だれが勝ったのか、クルーに聞いた。カン、カン、とだけ言った。',[['crew',180,280],['crew2',250,290],['ki',360,292,1]])]},
-{t:'第四幕',n:'夕方の空き地',g:1,mis:4,tw:0,st:[0,1],dep:0,R:5,P:[0,0,1,3,4,6],E:[0,1,5,3,4],pre:[
+{t:'第四幕',n:'夕方の空き地',g:1,mis:4,tw:0,st:[0,1],dep:0,R:5,P:[0,1,3,4,6,7],E:[0,1,5,3,4],pre:[
   SC('b3','木の葉が、足りなくなってきた。',[['fueler',300,276,1],['ponpon',430,244,1]]),
   SC('b2','夕方の空き地に、木の葉がすこし、落ちていた。',[['inu',330,262,1],['tora',390,276,1]]),
   SC('b2','きーは、一枚、ひろった。',[['ki',220,284,0,-60]]),
@@ -489,7 +497,7 @@ const ACTS=[
   4:{v:[SC('b2','マトリョーシカの中から、また出てきた。',[['matryo',300,270,1],['mat4',250,292,1,300],['mat2',390,282,1,300]])],join:[1,1]}},
  win:[SC('b2','だるまは、ころんでも起きる。虎も、起きた。みんな、起きた。',[['daruma',180,270],['tora',250,284],['kobosi',320,272,1],['matryo',390,284,1]])],
  lose:[SC('b2','きーたちは、ころんでいた。空が、暗くなった。起きた。',[['ki',170,284],['crew',90,290],['chirin',240,270]],{night:1})]},
-{t:'終幕',n:'はじめの火',g:2,mis:2,tw:0,st:[0,0],dep:0,R:5,P:[0,0,1,2,3,4,6],E:[0,0,1,2,3,5,4],pre:[
+{t:'終幕',n:'はじめの火',g:2,mis:2,tw:0,st:[0,0],dep:0,R:5,P:[0,1,2,3,4,6,7],E:[0,0,1,2,3,5,4],pre:[
   SC('b2','木の葉は、あと、ひとかご。',[['fueler',256,280,1]],{night:1}),
   SC('b2','「もってきた……」',[['fueler',256,280,1]],{night:1,w:'燃料はこび'}),
   SC('b1','ぴーは、帰っていった。',[['pi',700,262,0,60]],{night:1}),
@@ -523,7 +531,7 @@ async function act(S){if(FAST)return;bare();page={card:[S.t,S.n],story:1,p:0};sa
 function join(s,k,quiet){const t=G.bt&&s===0?G.bt[k]:ARMY[G.army[s]].u[k];for(let d=0;d<5;d++)for(const y of [4,5,3,6,2,7,1,8,0,9]){const x=s?15-d:d,q={x,y,s};if(cell(x,y)==='#'||at(x,y)||foes(q).some(e=>adj(q,e)))continue;
   const u={id:s*20+40+G.units.length,s,k,n:t.n,hp:t.W,x,y,shock:0};G.units.push(u);note(s,`${t.name}が来た`);return u}}
 async function midEvent(){const S=G.camp!=null&&ACTS[G.camp],m=S&&S.mid[G.round];if(!m||(G.ev??=[]).includes(G.round))return;G.ev.push(G.round);await story(m.v,`${S.t} ${S.n}`);
- const ms=[];for(const j of [m.join,m.join2])if(j){const u=join(...j);if(u){ms.push(`${nm(u)}が加わった`);cur={x:u.x,y:u.y}}}
+ const ms=[];for(const j of [m.join,m.join2,m.join3])if(j){const u=join(...j);if(u){ms.push(`${nm(u)}が加わった`);cur={x:u.x,y:u.y}}}
  if(m.tw!=null)G.twist=m.tw;if(m.cp){G.cp[0]++;G.cp[1]++}
  if(m.out&&G.obj.length>2){const i=G.obj.findIndex(o=>o[0]===7&&o[1]<4),o=G.obj.splice(i<0?0:i,1)[0];for(let q=0;q<4;q++)G.map[o[1]+(q>>1)][o[0]+q%2]='.';makeBg()}
  if(m.note)ms.push(m.note);hud();if(ms.length)await tell(ms.map(x=>`<p>${x}</p>`).join(''),2200);cur=null}
@@ -540,6 +548,68 @@ async function campaign(resume){for(;camp.ch<ACTS.length;){const S=ACTS[camp.ch]
   page=null;camp.ch++;camp.st=0;saveCamp()}
  await story(FIN,'終幕');bare();const n=camp.wins;camp=null;saveCamp();page={card:['おわり','ぼぎ合戦'],story:1,p:0};await wait(1200);await menu(`<p>五つの合戦のうち、きーの一行が勝ったのは${n}回。</p><small>だれも、数えていなかった</small>`,['タイトルへ'],{one:1,must:1});page=null}
 
+/* ---------- カード一覧 ---------- */
+const HINT=['右はしの4列(ぴー側なら左はし)まで、だれかを走らせる。足の速い部隊が向く。','弱った部隊や、数の少ない部隊をねらって、しっかりころばす。','指揮官か[車]をころばす。車には、ごろんがよく効く。','緑のマスに自分の部隊を置き、相手を追い出す。','二手にわかれて、火を二つおさえる。','自分の側の火に、だれかを残しておく。','四つにわけた盤の、三つに部隊を置く。','突撃フェイズで、どれか一部隊がぶつかれば達成。','相手がおさえていた火を、ターンの終わりまでに取る。','三部隊で撃つ。当たらなくてもよい。'];
+const STRT=[['攻撃の前に選べる。','外れたヒットのダイスを、ぜんぶ振り直す。ダイスの多い攻撃ほど得。','crew'],['相手に撃たれて、痛手になりそうな時に選べる。','物かげと同じになり、撃つ側のヒットが1悪くなる。もう物かげにいる部隊と、[車]には使えない。','ki'],['突撃で、だれにも届かなかった時に選べる。','2D6を振り直す。','kokeshi'],['半数を割った部隊の、びっくりテストの前に選べる。','振らずに成功する。火の上の部隊に使うと、得点を守れる。','chirin']];
+/* 右の図: 条件のマスを盤の縮図で見せる */
+function miniMap(i,x,y){const z=12,F=[[3,1],[7,4],[11,7]];px(c,'#0c0818',x-3,y-3,16*z+6,10*z+6);px(c,'#c8d8d4',x,y,16*z,10*z);const on=(a,b)=>i===0?a>11:i===3?mid({x:a,y:b}):i===6?!(a>7&&b>4):false;
+ for(let b=0;b<10;b++)for(let a=0;a<16;a++){if(on(a,b))px(c,i===6?['#6cc89c','#58b0c0','#d8b050'][(a>7?1:0)+(b>4?2:0)]:'#3cb884',x+a*z,y+b*z,z,z);px(c,'rgba(30,40,50,.18)',x+a*z,y+b*z,z,1);px(c,'rgba(30,40,50,.18)',x+a*z,y+b*z,1,z)}
+ F.forEach(([a,b],k)=>{const hot=i===4?k<2:i===5?k===0:i===8?k===2:false;px(c,hot?'#e8b830':i===8&&k===2?TINT[1]:'#8c8488',x+a*z,y+b*z,z*2,z*2);px(c,'#e06020',x+a*z+7,y+b*z+7,10,10)});
+ const dot=(a,b,q=0)=>{c.fillStyle='#140a20';c.beginPath();c.arc(x+a*z+6,y+b*z+6,7,0,7);c.fill();c.fillStyle=TINT[q];c.beginPath();c.arc(x+a*z+6,y+b*z+6,5,0,7);c.fill()};
+ ({0:[[13,4]],3:[[6,4]],4:[[3,1],[7,5]],5:[[4,2]],6:[[2,2],[12,2],[3,7]],8:[[11,8]]}[i]||[]).forEach(d=>dot(...d));if(i===8)dot(13,7,1)}
+function drawCardView(){const v=page.view;back(v<10?'b1':'b0');px(c,'rgba(16,8,30,.66)',0,0,512,320);c.save();c.translate(128,34+Math.sin(fr*.06)*3);c.scale(1.3,1.3);
+ if(v<10)cardFace(v);else{const S=STRT[v-10];c.fillStyle='#160822';c.beginPath();c.roundRect(-73,-3,146,196,12);c.fill();c.fillStyle='#d8b050';c.beginPath();c.roundRect(-70,0,140,190,10);c.fill();c.fillStyle='#38302c';c.beginPath();c.roundRect(-65,5,130,180,6);c.fill();c.textAlign='center';c.fillStyle='#fff';c.font=MIN.replace('{}',20);c.fillText(STRN[v-10],0,30);c.save();c.beginPath();c.rect(-60,40,120,104);c.clip();c.drawImage(IMG.b2,196,70,120,104,-60,40,120,104);big(S[2],2,0,136,false);c.restore();c.fillStyle='#ffe08a';c.font=MIN.replace('{}',22);c.fillText('1CP',0,172)}c.restore();
+ if(v<10&&[0,3,4,5,6,8].includes(v))miniMap(v,284,92);else if(v===2){big('ponpon',(fr>>4)&1,386,150,true);big('pi',(fr>>4)&1,386,216,true)}else if(v===7)big('kokeshi',(fr>>3)&1,340+(fr*3)%90,190,false);else if(v===9)['crew','tori','kikikori'].forEach((n,i)=>big(n,(fr>>4)%3===i?2:0,[330,410,350][i],[130,196,262][i],false));else if(v===1){big('daruma',0,350,190,true);big('inu',0,420,196,true)}else if(v>=10)big(STRT[v-10][2],(fr>>4)&1,384,210,false)}
+async function cardView(v=0){$('logo').hidden=true;bare();for(let i=0;;){page={view:v};$('tm').textContent=(v<10?'任務カード ':'作戦 ')+(v<10?v+1+'/10':v-9+'/4');$('tm').style.color='#ffe08a';
+  const h=v<10?`<p><em>${CARD[v].name}</em> ${CARD[v].v}点</p><p>${CARD[v].t}</p><small>${HINT[v]}</small>`:`<p><em>${STRN[v-10]}</em> 1CP</p><p>${STRT[v-10][0]}</p><small>${STRT[v-10][1]}</small>`;
+  i=await menu(h,['つぎ','まえ',v<10?'作戦を見る':'任務を見る','もどる'],{i:Math.max(0,i),top:1});if(i<0||i===3){page=null;return}v=i===2?(v<10?10:0):(v+(i===1?-1:1)+14)%14}}
+/* 文字の一覧。戦いの途中でも、START か「戦況」から読める */
+function fillLists(){const row=(n,t,x='')=>`<p class="cd"><b>${n}</b> ${x}<br><small>${t}</small></p>`;
+ $('lists').innerHTML=`<h2>任務カード(10種)</h2><p><small>ターンの終わりに、条件を満たしていれば得点</small></p>${CARD.map(k=>row(k.name,k.t,k.v+'点')).join('')}
+ <h2>作戦(4種、各1CP)</h2><p><small>同じ部隊には、1フェイズに1回。びっくり中の部隊には使えない</small></p>${STRN.map((n,i)=>row(n,STRT[i][0]+STRT[i][1])).join('')}
+ <h2>物かげ(カバー)</h2>${row('どこ?','緑の点線のマス(1マスずつ)と、火のまわり4マス')}${row('何が起きる?','撃つ側のヒットが1悪くなる。3+なら4+。セーブは変わらない')}${row('効かないもの','[車]、白兵。物かげは、射線を止めない')}${row('木、土管、つんだタイヤ','物かげではなく、かべ。通れず、射線も止める')}
+ <h2>戦場(8種)</h2>${TW.map(t=>row(t.name,t.t)).join('')}<h2>方針(3種)</h2>${ST.map(t=>row(t.name,t.t)).join('')}
+ <h2>数字の読み方</h2>${row('3+','1個のダイスで、3以上が出れば成功')}${row('ヒット → ウーンズ → セーブ','当たるか、効くか、相手が防ぐか。防げなかった分がダメージ')}${row('S と T','攻撃のSが相手のTより大きいほど、効きやすい。同じなら4+')}${row('AP','相手のセーブを、その数だけ悪くする')}${row('CP','作戦に使う点。両軍とも、指揮フェイズごとに1ふえる')}`}
+fillLists();$('j1').onclick=()=>$('lists').scrollIntoView({block:'start'});
+const openHelp=id=>{$('help').hidden=false;$('help').scrollTop=0;if(id)$(id).scrollIntoView({block:'start'})};
+
+/* ---------- チュートリアル ---------- */
+let rig=[];const TK='bogi-gassen-tutorial-1';let tutDone=false;try{tutDone=!!localStorage.getItem(TK)}catch(e){}
+async function tutorial(){const QUIT={};const T1=async(h,o='つぎへ')=>{const r=await menu(h,[o,'やめる'],{one:1,top:1});if(r!==0){const q=await menu('<p>チュートリアルをやめる?</p>',['つづける','やめる'],{one:1});if(q===1)throw QUIT;return T1(h,o)}};
+ const F=(x,y,s,k)=>{const t=ARMY[s].u[k],u={id:x*16+y,s,k,n:t.n,hp:t.W,x,y,shock:0};G.units.push(u);return u};
+ const at1=(u,h)=>{cur=u?{x:u.x,y:u.y}:null;return T1(h)};
+ const choose=async(u,hint)=>{let r;do{r=await pickUnit([u],hint)}while(!r)};
+ const aim=async(L,hint,u)=>{let t;do{t=await hTarget(L,hint,u)}while(!t);return t};
+ const shoot=async(u,L,hint)=>{let ok=false;while(!ok)ok=await engage(u,await aim(L,hint,u),false);u.shot=1};
+ try{setup([0,1],[false,true],0,0,[0,0],0);G.g=2;G.units=[];G.first=0;G.turn=0;G.round=2;G.cp=[1,0];G.kt=[];G.own=[-1];G.obj=[[7,4,5]];G.map=Array.from({length:10},()=>[...'................']);for(const [x,y] of [[7,4],[8,4],[7,5],[8,5]])G.map[y][x]='o';for(const [x,y] of [[11,2],[5,2],[4,8]])G.map[y][x]='r';for(const [x,y] of [[10,7],[11,7],[11,8],[3,1]])G.map[y][x]='#';
+  G.hand=[[3],[]];G.deck=[[2,0,1],[0,1]];const crew=F(4,4,0,0),ki=F(7,7,0,3),goron=F(4,6,0,7),toys=F(11,4,1,0),toys2=F(11,2,1,0),mat=F(13,8,1,1),car=F(13,6,1,2);
+  title=false;$('logo').hidden=true;tune=1;step=0;makeBg();hud(0);
+  await T1('<p><em>チュートリアル</em></p><p>1ターンを、いっしょにやってみる。5分くらい。</p><small>左の黄色い輪がきーの一行、右のピンクの輪が相手</small>','はじめる');
+  cur={x:7,y:4};await T1('<p>これが<em>火</em>。そばの4マスに多く集まった方が、支配する。支配した火は、点になる。</p><small>点が多い方が勝ち</small>');cur=null;
+  await T1('<p>ターンは5つのフェイズで進む。<em>指揮 → 移動 → 射撃 → 突撃 → 白兵</em></p><small>今どこかは、上の帯に出る</small>');
+  await T1('<p>まず<em>指揮</em>。任務カードを、手札が2枚になるまで引く。</p>','引く');await deal(0);
+  await T1(`<p>「まんなか」は、盤の中央にいれば4点。「大物ころばし」は、指揮官か車をころばせば7点。</p><small>手札は、右上の「戦況」でいつでも見られる</small>`);
+  hud(1);await T1('<p><em>移動</em>フェイズ。地上ぼぎクルーを、火のそばへ動かす。</p><small>マスにさわるか、十字キーで選んでA</small>','やってみる');
+  await choose(crew,'地上ぼぎクルーを選ぶ');{const R=reach(crew,6),S=new Set([...R.D.keys()].filter(k=>G.map[k>>4][k%16]==='o'));hl={set:S,col:'#3cbcfc',cov:1};let q;do{q=await pick(S,{x:7,y:4},p=>here(p)+'<p><em>火のそばのマスを選ぶ</em></p>')}while(!q||q==='S');hl=null;await walk(crew,K(q.x,q.y),R.P)}
+  await at1(crew,'<p>火を支配した。それに、頭の上に<em>盾</em>の印がついた。<span style="color:#8cf0c0">物かげ</span>にいる印。</p>');
+  hl={set:new Set(),col:'#fff',cov:1};await at1(null,'<p>物かげは、<em>盾のマス</em>だけ。緑の点線の1マスずつと、火のそばの4マス。</p><small>そこにいると、撃つ側のヒットが1悪くなる。3+が4+に。セーブは変わらない</small>');
+  await at1({x:11,y:7},'<p>木は、物かげではなく<em>かべ</em>。通れないし、向こうを撃てない。</p><small>土管や、つんだタイヤも同じ</small>');hl=null;cur=null;
+  hud(2);await T1('<p><em>射撃</em>フェイズ。相手の頭の上に、当たる目が出る。</p><p><em>3+</em>は3以上で当たり。盾つきの<span style="color:#8cf0c0">4+</span>は、物かげで当たりにくい。</p>','撃つ');
+  await choose(crew,'地上ぼぎクルーを選ぶ');await shoot(crew,[toys,toys2].filter(e=>canHit(crew,e)),'どちらかを撃つ。3+の方が当たりやすい');
+  await at1(mat,`<p>奥のマトリョーシカは、ねらえなかった。${canHit(crew,mat)?'':'木が、射線を止めているから。'}</p><small>攻撃は、ヒット → ウーンズ → セーブの順。防げなかった分がダメージ</small>`);
+  await at1(car,'<p>これは<em>[車]</em>。硬いけれど、物かげの得はない。</p><p>車には<em>ごろん</em>。「車特効」で、よく効く。</p>');cur=null;
+  await choose(goron,'ごろんを選ぶ');await shoot(goron,[car],'ぽんぽんカーを撃つ');
+  await T1('<p>攻撃の前に「<em>よく見る</em>」が出ていた。これが<em>作戦</em>。1CPで、外れを振り直す。</p><small>CPは、指揮フェイズごとに1ふえる</small>');
+  hud(3);await T1('<p><em>突撃</em>フェイズ。2D6を振って、出た目の分だけ走り、ぶつかる。</p><small>練習なので、ここの出目は4と4に決めてある</small>','突撃する');
+  await choose(ki,'きーを選ぶ');rig=[4,4];ki.tried=0;await charge(ki,async L=>L.includes(toys)?aim([toys],'民芸品たちにぶつかる'):L[0]);rig=[];
+  hud(4);if(engaged(ki)){await T1('<p><em>白兵</em>フェイズ。隣り合った部隊どうしが戦う。突撃した方が先。</p><small>白兵には、物かげが効かない。相手も、やり返してくる</small>','戦う');await fight(0)}
+  await T1('<p>ターンの終わり。条件を満たした任務カードが、点になる。</p><small>残ったカードは、1枚だけ捨てて1CPにできる</small>','点を見る');await cash(0);
+  await T1('<p>火の点は、次の自分の<em>指揮</em>フェイズに入る。それまで、火を守る。</p>','次のターンへ');hud(0);await score(0);
+  await T1('<p>部隊が半分より減ると、<em>びっくりテスト</em>。失敗すると、火を支配できなくなる。</p><small>作戦「へっちゃら」なら、かならず成功</small>');
+  await T1('<p>これで、ひととおり。わからなくなったら、<em>START</em>の「あそびかた」か、「戦況」の下の「カードと効果の一覧」。</p>','おわる');
+  tutDone=true;try{localStorage.setItem(TK,'1')}catch(e){}
+ }catch(e){if(e!==QUIT)throw e}finally{rig=[];cur=hl=glow=scene=fx=anim=null;G=null;title=true;tune=0}}
+
 /* ---------- 保存と開始 ---------- */
 let saved=null;const KEY='bogi-gassen-save-1';
 function store(v){saved=v;if(FAST)return;try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}}
@@ -551,9 +621,11 @@ function setup(army,cpu,mis,twist,st=[0,0],dep=0,ros=[PRE[army[0]][0][1],PRE[arm
  for(const u of G.units)full[u.y][u.x]==='#'&&(full[u.y][u.x]='.')}
 async function main(){try{saved=saved||localStorage.getItem(KEY)}catch(e){}
  for(;;){title=true;scene=hl=glow=cur=null;tune=0;$('logo').hidden=false;$('t0').textContent='';$('t1').textContent='';$('tm').textContent='';
-  gal=par=page=fx=null;$('phs').style.visibility='hidden';$('card').hidden=true;const it=['ものがたり','1人で遊ぶ(CPU戦)','2人で対戦','あらすじ','ロスター編成','部隊図鑑','デモを見る','あそびかた'];if(saved)it.unshift('つづきから');
+  gal=par=page=fx=null;$('phs').style.visibility='hidden';$('card').hidden=true;const it=['ものがたり','1人で遊ぶ(CPU戦)','2人で対戦','あらすじ','ロスター編成','部隊図鑑','デモを見る','カード一覧','あそびかた'];it.splice(tutDone?it.length-2:0,0,'チュートリアル');if(saved)it.unshift('つづきから');
   const q0=await menu('',it,{one:1,must:1,idle:matchMedia('(prefers-reduced-motion:reduce)').matches?0:15000}),r=it[q0];
   if(q0===-2||r==='デモを見る'){await demo();continue}
+  if(r==='チュートリアル'){await tutorial();continue}
+  if(r==='カード一覧'){await cardView();continue}
   if(r==='あそびかた'){$('help').hidden=false;$('help').scrollTop=0;continue}
   if(r==='ものがたり'){let q=1;if(camp){q=await menu(`<p>ものがたり: ${ACTS[camp.ch].t}「${ACTS[camp.ch].n}」</p>`,['つづきから','はじめから'],{one:1});if(q<0)continue}else if(await menu('<p>全五幕。きーの一行で遊ぶ</p><small>話は A で送り、B で飛ばす。幕ごとに自動で保存する</small>',['はじめる','もどる'],{one:1})!==0)continue;
    if(q===1)camp={ch:0,st:0,wins:0,gifts:[]};let g=null;if(q===0&&camp.st===1&&saved)try{const v=JSON.parse(saved);if(v.camp===camp.ch)g=v}catch(e){}if(g)G=g;saveCamp();await campaign(!!g);continue}

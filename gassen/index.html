@@ -44,6 +44,7 @@ canvas{display:block;width:100%;aspect-ratio:256/160;image-rendering:pixelated;t
 .vs{display:flex;justify-content:space-between;align-items:center;text-align:center}.vs b{font:800 42px/1 DotGothic16,monospace;min-width:64px}.tug{display:flex;height:12px;border:2px solid #f0c060;margin:6px 0 10px}.tug s{box-shadow:inset 0 3px rgba(255,255,255,.35)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mp{position:relative;aspect-ratio:16/10;background:#8c8878;border:1px solid #f0c060;align-self:start}.mp i{position:absolute;width:6.25%;height:10%}.mp .fo{width:12.5%;height:20%;border:2px solid;background:#ff903066}.mp .pt{width:4.6%;height:7.4%;border-radius:50%;border:1px solid #160822}
 .fc b{font-size:19px}.un{display:flex;gap:4px;margin-bottom:5px;align-items:center}.un span{flex:1}.un b{display:block;font-weight:400;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden}.un small{display:block;line-height:1.3}.un.dead{opacity:.45}.ic{flex:none;background-image:url(map.png);image-rendering:pixelated}
+#lists .cd{margin:0 0 5px}#help small{font-size:14px;color:#d8d2c8}
 .cd{border:1px solid #bdb6aa;border-radius:6px;padding:4px 8px;background:#000}.cd b{font-weight:400;color:#ffd98a}.cd.ok{border-color:#8cf0c0}
 #stat button{background:var(--fire);color:#fff;padding:10px 18px;min-height:44px;margin-top:8px}
 #help{position:absolute;inset:0;background:#000;overflow:auto;padding:12px 14px;user-select:text;z-index:2}
@@ -63,6 +64,7 @@ canvas{display:block;width:100%;aspect-ratio:256/160;image-rendering:pixelated;t
  <div id="msg" aria-live="polite"><div id="txt"></div><div id="opts"></div></div>
  <div id="stat" hidden></div>
  <div id="help" hidden>
+  <p class="jump"><button id="j1">カードと効果の一覧へ</button></p>
   <h2>ものがたり</h2><p>全五幕のキャンペーン。幕のあいだと、戦いの途中に話が入る。勝つと、次の幕から効く物をひとつひろう。負けても、話は続く。</p>
   <h2>勝ち方</h2><p>5ラウンド(ものがたりは幕ごとに3〜5)戦い、勝利点(VP)が多い方の勝ち。相手がみんなころんでも勝ち。</p>
   <p>2ラウンド目から、自分の指揮フェイズに支配している火で得点(最大15)。点数は方針で変わる。敵部隊をころばすと2点。後攻の最終ラウンドだけはターン終了時に得点。後攻は1CP多くはじまる。</p>
@@ -71,14 +73,15 @@ canvas{display:block;width:100%;aspect-ratio:256/160;image-rendering:pixelated;t
   <h2>1ターンの流れ</h2>
   <p>指揮:両軍が1CPを得る。半数を割った部隊は2D6でびっくりテスト。失敗すると支配力(OC)が0になり、作戦も使えない。以後の指揮フェイズで成功するまで治らない。</p>
   <p>移動:通常移動か、+D6の全力移動(射撃と突撃は不可)。敵と隣り合っていたら離脱もできる。</p>
-  <p>射撃:ヒット、ウーンズ、セーブの順にダイスを振る。物かげと火のそばにいる歩兵には遮蔽がつき、敵のヒットが1悪くなる。木や土管は射線を止める。</p>
+  <p>射撃:ヒット、ウーンズ、セーブの順にダイスを振る。木や土管は、通れず、射線も止める。</p><p>物かげ:緑の点線のマス(1マスずつ)と、火のまわり4マス。そこにいる部隊には盾の印がつき、撃つ側のヒットが1悪くなる(3+なら4+)。セーブは変わらない。白兵には効かない。車には効かない。</p>
   <p>突撃:先に2D6を振り、届く敵の中から相手を選ぶ。</p>
   <p>白兵:突撃した部隊が先。その後は手番側から交互に戦う。</p>
-  <h2>作戦(各1CP)</h2><p>へっちゃら:びっくりテストに自動成功。よく見る:外れたヒットを振り直す。ふんばる:射撃に対して遮蔽を得る。もういっぺん:2D6を振り直す。</p>
+  <h2>作戦(各1CP)</h2><p>1CPで使う4つの手。くわしくは、下の一覧。</p>
   <h2>ロスター編成</h2><p>500点、7部隊まで。主力兵と指揮官は1部隊以上必要。名前のあるぼぎと車は1つずつ、主力兵は3つ、ほかは2つまで。軍勢ごとに1つ、この端末に保存される。</p>
-  <h2>武器の特性</h2><p>連撃:ヒットの6が2発になる。重火器:動かずに撃つとヒット+1。爆発:敵5体ごとに攻撃回数が増える。突進:突撃したターンはウーンズ+1。</p>
+  <h2>武器の特性</h2><p>連撃:ヒットの6が2発になる。重火器:動かずに撃つとヒット+1。爆発:敵5体ごとに攻撃回数が増える。突進:突撃したターンはウーンズ+1。車特効:[車]にはウーンズが2+になり、ダメージ+1。</p>
   <h2>操作</h2><p>十字キーで動かし、Aで決定、Bで戻る。画面のマスや選択肢に直接さわってもよい。「戦況」で得点・火・部隊・カードを一覧できる。STARTでフェイズ終了メニュー、SELECTで音の切り替え。キーボードは矢印、Z、X、Enter、Shift。</p>
   <p>盤の1マスは2インチ。M=移動、T=耐久、Sv=セーブ、W=1体の傷、Ld=統率、OC=支配力。</p>
+ <div id="lists"></div>
   <button id="hx">とじる</button>
  </div>
 </div>
