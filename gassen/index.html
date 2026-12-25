@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#3c3a40">
 <title>ぼぎ合戦</title>
 <meta name="description" content="「ぼぎだぢ」のキャラで遊ぶ、ターン制の卓上合戦。CPU戦と2人対戦。">
 <style>
@@ -19,10 +20,10 @@ main{width:min(100%,max(340px,calc((100dvh - 408px)*1.6 + 24px)),760px);margin:a
 #top{display:flex;justify-content:space-between;gap:8px;padding:3px 8px;min-height:30px;font-size:15px;white-space:nowrap}
 #top b{font-weight:400}#top .a{color:var(--sky)}#top .b{color:#ff9cf2}
 canvas{display:block;width:100%;aspect-ratio:256/160;image-rendering:pixelated;touch-action:manipulation}
-#logo{position:absolute;inset:64px 0 auto;text-align:center;pointer-events:none;padding-top:1%}
+#logo{position:absolute;inset:0 0 auto;text-align:center;pointer-events:none;padding-top:1%}
 #logo h1{margin:0;font:400 clamp(44px,15vw,92px)/1.05 DotGothic16,monospace;color:#fff;text-shadow:3px 0 #000,-3px 0 #000,0 3px #000,0 -3px #000,3px 3px #000,-3px 3px #000,3px -3px #000,-3px -3px #000,0 7px #000}
 #logo p{margin:8px 0 0;font-size:15px;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000}
-#card{position:absolute;top:64px;right:0;width:59%;aspect-ratio:151/160;padding:8px 10px 0 0;font-size:clamp(13px,3.5vw,17px);line-height:1.4;overflow:auto}
+#card{position:absolute;top:0;right:0;width:59%;aspect-ratio:151/160;padding:8px 10px 0 0;font-size:clamp(13px,3.5vw,17px);line-height:1.4;overflow:auto}
 #card table{width:100%;border-collapse:collapse;text-align:center;margin:4px 0;table-layout:fixed;background:rgba(20,10,32,.7)}#card th{font-weight:400;color:#ffd98a}#card td,#card th{border:1px solid #bdb6aa;padding:1px 0}
 #card p{margin:0 0 3px}#card em{font-style:normal;color:#ffb45c}
 #msg{height:176px;margin:5px;border:6px double #fff;border-radius:3px;background:#000;padding:7px 10px;overflow:auto}
@@ -54,9 +55,11 @@ canvas{display:block;width:100%;aspect-ratio:256/160;image-rendering:pixelated;t
 <div id="tv">
  <div id="top"><b class="a" id="t0">ぼぎ合戦</b><b id="tm"></b><b class="b" id="t1"></b></div>
  <div id="phs" style="visibility:hidden"><span>指揮</span><span>移動</span><span>射撃</span><span>突撃</span><span>白兵</span><button id="sb">戦況</button></div>
+ <div id="scr">
  <canvas id="cv" width="512" height="320" aria-label="戦場"></canvas>
  <div id="logo"><h1>ぼぎ合戦</h1><p>きーの一行 対 ぴーと呪いの野犬</p></div>
  <div id="card" hidden></div>
+ </div>
  <div id="msg" aria-live="polite"><div id="txt"></div><div id="opts"></div></div>
  <div id="stat" hidden></div>
  <div id="help" hidden>
@@ -88,6 +91,31 @@ canvas{display:block;width:100%;aspect-ratio:256/160;image-rendering:pixelated;t
 #mid{display:grid;gap:8px}#mid button{background:var(--ink);color:#e8e0d2;border-radius:22px;min-height:44px;padding:0 10px;font-size:14px}
 #ab{display:flex;gap:8px}#ab button{width:58px;height:58px;border-radius:50%;background:url(c_btn_a.png) center/100% 100%;image-rendering:pixelated;color:#fff;font-size:24px}
 #ab button:active{background-image:url(c_btn_a_p.png)}#ab .bb{margin-top:26px;background-image:url(c_btn_b.png)}
+</style>
+<style>
+html{height:100%;background:var(--sea);overscroll-behavior:none;-webkit-text-size-adjust:100%}
+#scr{position:relative;flex:none}
+main{min-height:100dvh;margin:0 auto;border-radius:0;box-shadow:none;display:flex;flex-direction:column;position:relative;padding:calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left))}
+#tv{flex:1;display:flex;flex-direction:column}#top,#phs{flex:none}#msg{flex:1 1 176px;height:auto;min-height:120px;max-height:320px;overscroll-behavior:contain}
+#pad{flex:none;padding:12px 8px 0}#mid button{white-space:nowrap;padding:0 8px;font-size:13px}
+@media(orientation:portrait) and (max-width:500px){main{width:100%;height:100dvh}#tv{min-height:0}#msg{max-height:none}}
+@media(orientation:portrait) and (max-width:500px) and (min-height:720px){#msg{font-size:18px;line-height:1.5}#msg small{font-size:15.5px}#opts button{min-height:44px}#dp{grid-template:repeat(3,49px)/repeat(3,49px)}#ab button{width:66px;height:66px}#pad{padding:16px 8px 8px}#top{font-size:16px}}
+@media(orientation:portrait) and (max-height:600px){#dp{grid-template:repeat(3,38px)/repeat(3,38px)}#pad{padding-top:8px}#msg{min-height:96px}}
+@media(orientation:landscape) and (max-height:520px){
+main{width:100%;height:100dvh;min-height:0;display:grid;grid-template:auto auto minmax(0,1fr) auto/126px minmax(0,1fr) clamp(210px,31vw,300px);column-gap:10px;padding-top:calc(6px + env(safe-area-inset-top));align-items:center}
+#tv,#pad{display:contents}
+main::before{content:"";grid-area:1/2/3/3;align-self:stretch;background:#000;border-radius:7px 7px 0 0}
+#logo h1{font-size:min(9.5vw,21vh)}#card{font-size:13px}
+#top{grid-area:1/2;background:#000;color:#fff;border-radius:7px 7px 0 0;min-height:26px;font-size:14px;padding:2px 8px}
+#phs{grid-area:2/2;background:#000;color:#fff;height:32px;padding-bottom:2px}
+#scr{grid-area:3/2/5/3;align-self:start;justify-self:center;width:min(100%,calc((100dvh - 74px - env(safe-area-inset-bottom))*1.6));background:#000;border-radius:0 0 7px 7px;overflow:hidden}
+#msg{grid-area:1/3/4/4;align-self:stretch;margin:0;color:#fff;min-height:0;max-height:none;font-size:15px;line-height:1.4;padding:5px 8px}
+#msg small{font-size:13px}#opts{grid-template-columns:1fr}#opts button{min-height:36px}
+#dp{grid-area:3/1/5/2;align-self:end;grid-template:repeat(3,42px)/repeat(3,42px)}
+#mid{grid-area:1/1/4/2;align-self:start;gap:6px}#mid button{min-height:40px}
+#ab{grid-area:4/3;justify-content:flex-end;gap:18px;padding:8px 6px 0 0}#ab .bb{margin-top:0}
+#stat,#help{color:#fff;padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+}
 </style>
 <div id="pad">
  <div id="dp"><button class="u" data-k="U" aria-label="上"><i></i></button><button class="l" data-k="L" aria-label="左"><i></i></button><s></s><button class="r" data-k="R" aria-label="右"><i></i></button><button class="d" data-k="D" aria-label="下"><i></i></button></div>

@@ -241,8 +241,8 @@ function menu(h,items,o={}){say(h);const E=$('opts');E.className=o.one?'one':'';
  return new Promise(res=>{const show=()=>[...E.children].forEach((b,j)=>{b.classList.toggle('on',j===i);if(j===i&&E.children.length)b.scrollIntoView({block:'nearest'})});
   const end=v=>{clearTimeout(idle);H=null;E.innerHTML='';res(v)},arm=()=>{clearTimeout(idle);if(o.idle)idle=setTimeout(()=>document.hidden||!$('help').hidden?arm():end(-2),o.idle)};arm();
   items.forEach((t,j)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{press('');sfx.ok();end(j)};E.append(b)});show();if(o.top)$('msg').scrollTop=0;
-  const st=o.one?1:2;
-  H=k=>{arm();const n=items.length;if(k==='A'||k==='S'){sfx.ok();end(i)}else if(k==='B'){if(!o.must){sfx.no();end(-1)}}else if(k){let j=i+({U:-st,D:st,L:-1,R:1}[k]||0);if(j>=0&&j<n){i=j;sfx.mv();show()}}}})}
+  const st=()=>o.one||getComputedStyle(E).gridTemplateColumns.split(' ').length<2?1:2;
+  H=k=>{arm();const n=items.length;if(k==='A'||k==='S'){sfx.ok();end(i)}else if(k==='B'){if(!o.must){sfx.no();end(-1)}}else if(k){let j=i+({U:-st(),D:st(),L:-1,R:1}[k]||0);if(j>=0&&j<n){i=j;sfx.mv();show()}}}})}
 /* マスを選ぶ: {x,y} / null=B / 'S'=START */
 function pick(valid,start,info,free){cur={...start};const upd=()=>say(info(cur));upd();
  return new Promise(res=>{const end=v=>{H=null;cv.onclick=null;cur=null;res(v)};
