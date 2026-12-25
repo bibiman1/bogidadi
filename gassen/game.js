@@ -5,7 +5,7 @@ const rnd=n=>Math.floor(Math.random()*n),d6=()=>1+rnd(6);
 
 /* ---------- 絵 (立体から焼き込んだドット絵シート) ---------- */
 const COLS=['crew','tetsubin','tori','ki','kikori','kikikori','chirin','daruma','matryo','ponpon','pi','fueler','akabeko','kokeshi','crew2','crew3','denden','hato','inu','kobosi','tora','mat2','mat3','mat4'];
-const IMG={},FILES=['spin','battle','map','title','b0','b1','b2','g0','g1','g2','terrain'];
+const IMG={},FILES=['spin','battle','map','title','b0','b1','b2','g0','g1','g2','g3','b3','bomber','terrain'];
 const loadArt=()=>Promise.all(FILES.map(f=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=f+'.png';IMG[f]=i})));
 /* 戦闘絵 200x160px / 盤面絵 48px。x,yは足もとの中心 */
 function big(n,a,x,y,flip,z=1){c.save();c.translate(Math.round(x),Math.round(y));c.scale(flip?-z:z,z);c.drawImage(IMG.battle,COLS.indexOf(n)*200,a*160,200,160,-100,-148,200,160);c.restore()}
@@ -80,7 +80,7 @@ const PHT=['','部隊を動かし、火のそばへ','射程と射線の通る�
 
 /* ---------- 盤とルール ---------- */
 let G=null;
-const T=u=>ARMY[G.army[u.s]].u[u.k],K=(x,y)=>y*16+x,inB=(x,y)=>x>=0&&y>=0&&x<16&&y<10;
+const T=u=>G.bt&&u.s===0?G.bt[u.k]:ARMY[G.army[u.s]].u[u.k],K=(x,y)=>y*16+x,inB=(x,y)=>x>=0&&y>=0&&x<16&&y<10;
 const cell=(x,y)=>G.map[y][x],alive=s=>G.units.filter(u=>u.n>0&&(s==null||u.s===s)),at=(x,y)=>alive().find(u=>u.x===x&&u.y===y);
 const dist=(a,b)=>{const x=Math.abs(a.x-b.x),y=Math.abs(a.y-b.y);return 2*Math.max(x,y)+Math.min(x,y)};
 const adj=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))===1;
@@ -135,7 +135,7 @@ function squad(u,left,n,S){const t=T(u),F=FORM(t.n),A=S.a===u,k=S.fx>0?Math.sin(
   c.fillStyle='rgba(12,4,24,.45)';c.beginPath();c.ellipse(X,y,t.veh?70:t.sp==='kokeshi'?60:26,t.veh?9:6,0,0,7);c.fill();
   const f=A&&S.fx>0?2:(fr+i*5>>4)&1,nm=t.v?t.v[i%t.v.length]:t.sp;big(nm,f,X,y,!left);if(hit&&fr%4<2){c.globalCompositeOperation='lighter';big(nm,f,X,y,!left);c.globalCompositeOperation='source-over'}})}
 function drawScene(){const S=scene,L=S.a.s===0?S.a:S.d,R=S.a.s===0?S.d:S.a,lf=S.a.s===0,dc=cell(S.d.x,S.d.y),sh=S.hit>8?(fr%2?3:-3):0;
- c.drawImage(IMG[['b0','b2','b1'][G.g||0]],0,sh);ash(26,lf?1.4:-1.4);
+ c.drawImage(IMG[['b3','b2','b1','b0'][G.g||0]],0,sh);ash(26,lf?1.4:-1.4);
  const DR=()=>squad(S.d,S.d.s===0,S.d===S.d?S.dn:0,S),AT=()=>squad(S.a,lf,S.a.n,S);if(S.mel){DR();AT()}else{AT();DR()}
  if(S.fx>0){const p=1-S.fx/20,F=FORM(T(S.a).n).slice(0,Math.min(S.a.n,6)),hue=G.army[S.a.s]?'#ff5a78':'#ffd860';
   F.forEach(([x,y],i)=>{const q=p*1.6-i*.09;if(q<0||q>1)return;const v=T(S.a).veh,gx=x+(v?62:44),gy=y-(v?62:42);
@@ -147,7 +147,7 @@ function drawScene(){const S=scene,L=S.a.s===0?S.a:S.d,R=S.a.s===0?S.d:S.a,lf=S.
  const g=c.createLinearGradient(0,208,0,320);g.addColorStop(0,'#000');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,208,512,112);px(c,'#fff',0,208,512,2);
  S.rows.forEach((r,j)=>{const v=r.v.slice(0,30),st=Math.min(31,496/v.length),z=Math.min(28,st-1);v.forEach((d,i)=>die(r.roll>0?1+(d+fr+i)%6:d,8+i*st,216+j*35+(28-z)/2-(r.roll>0?Math.abs((fr+i)%6-3):0),z,r.roll>0||d>=r.need&&d>1));if(r.roll>0)r.roll--})}
 function drawTitle(){c.drawImage(IMG.title,0,0);ash(46,.6);const b=i=>(fr+i*6>>4)&1,W=(fr*.9)%1400;
- c.drawImage(IMG.terrain,(fr>>3)%3*72,180,72,84,220,206,72,84);light(256,214,60,'#ff8030',.35+.1*Math.sin(fr*.2));
+ c.drawImage(IMG.terrain,(fr>>3)%3*72,240,72,84,220,206,72,84);light(256,214,60,'#ff8030',.35+.1*Math.sin(fr*.2));
  [['tori',94,268],['chirin',188,262],['crew',34,306],['ki',118,308,2]].forEach(([n,x,y],i)=>big(n,b(i),x,y,false));[['ponpon',418,262],['matryo',332,268],['inu',480,306],['daruma',446,310],['pi',382,308]].forEach(([n,x,y],i)=>big(n,b(i+2),x,y,true));
  if(W<640){big('kikori',(fr>>3)&1,W-60,316-Math.abs(Math.sin(fr*.3))*7,false)}}
 const back=n=>{const m=IMG[n];if(m.height>300)c.drawImage(m,0,0);else{c.drawImage(m,0,0);c.drawImage(m,0,152,512,56,0,208,512,112)}};
@@ -159,14 +159,26 @@ function drawGal(){const t=ARMY[gal.a].u[gal.k],D=gal.demo,q=gal.t=(gal.t||0)+1,
   if(at)if(t.mel){const X=x+74,Y=228;c.strokeStyle='#fff';c.lineWidth=11*(1-p)+1;c.beginPath();c.arc(X-40,Y,66,-1.3+p*.7,-1.3+p*2.7);c.stroke();light(X,Y,80,TINT[gal.a],1-p)}else{const X=x+(t.veh?112:86),Y=t.veh?232:Z>1?226:240;if(p<.4){light(X,Y,90,'#ffd890',1-p);px(c,'#fff',X-7,Y-7,14,14)}const B=X+p*330;light(B,Y,34,gal.a?'#ff5a78':'#ffd860',1);px(c,'#fff',B,Y-3,46,6)}}
  ash(16,.6);if(D){if(L<1){const e=ez((q-14)/14);c.globalAlpha=1-L;txt(LORE[gal.a][gal.k][0],256+(1-e)*400,36,20,HUE[gal.a]);txt(t.name,256-(1-e)*500,76,t.name.length>7?38:44,gold(76,44));c.globalAlpha=1}
   const n=Math.max(0,(q-20)*.9|0),[a,b]=gal.say,e=$('d0');if(e){const u=a.slice(0,n),w=b.slice(0,Math.max(0,n-a.length-8));if(e.textContent!==u)e.textContent=u;if($('d1').textContent!==w)$('d1').textContent=w}}}
-function drawPar(){const {a,L}=par;back(a?'b2':'b1');px(c,'rgba(18,8,34,.35)',0,0,512,320);order(a,L).forEach((k,i)=>{const t=ARMY[a].u[k],r=i>3,X=72+(i%4)*122+(r?62:0),Y=r?306:204;
+function drawPar(){const {a,L,plain}=par;back(par.bg||(a?'b2':'b1'));px(c,'rgba(18,8,34,.35)',0,0,512,320);order(a,L).forEach((k,i)=>{const t=ARMY[a].u[k],r=i>3,X=72+(i%4)*122+(r?62:0),Y=r?306:204;
   c.fillStyle='rgba(12,4,24,.4)';c.beginPath();c.ellipse(X,Y,46,8,0,0,7);c.fill();const n=Math.min(3,t.n);for(let j=n-1;j>=0;j--)big(t.v?t.v[j]:t.sp,(fr+j*7+i*3>>4)&1,X+(n>1?[14,-24,-4][j]:0),Y-(n>1?[0,3,10][j]:0),false)});
- px(c,'#140a20',14,12,484,18);px(c,'#e8b050',15,13,482,16);px(c,'#241638',17,15,478,12);const w=pts(a,L)/LIM*478;const g=c.createLinearGradient(0,15,0,27);g.addColorStop(0,'#fff');g.addColorStop(.35,w>478?'#ff4040':TINT[a]);g.addColorStop(1,'#401838');c.fillStyle=g;c.fillRect(17,15,Math.min(478,w),12)}
-function drawPage(){back(page.bg);ash(34,.8);(page.u||[]).forEach(([n,x,y,f],i)=>big(n,(fr+i*6>>4)&1,x,y,f));if(page.fire)light(256,120,130,'#ff7828',.4),c.drawImage(IMG.terrain,(fr>>3)%3*72,180,72,84,184,60,144,168)}
+ if(plain)return;px(c,'#140a20',14,12,484,18);px(c,'#e8b050',15,13,482,16);px(c,'#241638',17,15,478,12);const w=pts(a,L)/LIM*478;const g=c.createLinearGradient(0,15,0,27);g.addColorStop(0,'#fff');g.addColorStop(.35,w>478?'#ff4040':TINT[a]);g.addColorStop(1,'#401838');c.fillStyle=g;c.fillRect(17,15,Math.min(478,w),12)}
+function drawPage(){const P=page;if(P.card){px(c,'#000',0,0,512,320);const q=Math.min(1,++P.p/16);c.globalAlpha=q;big('ki',(fr>>4)&1,256,250,false);txt(P.card[0],256,104,28,'#ffe08a');txt(P.card[1],256,158,44,'#fff');c.globalAlpha=1;return}
+ const t=++P.p||(P.p=1),U=P.story?P.u:P.u||[];back(P.b||P.bg);const fire=(x,y,k)=>{light(x+36,y-14,70*k,'#ff7828',.55*k);c.save();c.translate(x,y-78);c.drawImage(IMG.terrain,(fr>>3)%3*72,240,72,84,0,0,72,84);c.restore()};
+ if(P.flash&&t>26&&t<60){c.fillStyle=`rgba(255,244,214,${(60-t)/40})`;c.fillRect(0,0,512,320)}
+ if(P.night){c.fillStyle='rgba(14,16,58,.6)';c.fillRect(0,0,512,320)}
+ if(P.fire){light(256,120,130,'#ff7828',.4);c.drawImage(IMG.terrain,(fr>>3)%3*72,240,72,84,184,60,144,168)}
+ if(P.bomber){const x=-330+t*7;c.save();c.globalAlpha=.25;c.filter='none';c.fillStyle='#102';c.beginPath();c.ellipse(x+170,250,120,16,0,0,7);c.fill();c.restore();c.drawImage(IMG.bomber,Math.round(x),-20+Math.round(Math.sin(t*.1)*2),320,256)}
+ const fb=P.f&&P.f[1]-4;let fd=!P.f;U.map((u,i)=>[u,i]).sort((a,b)=>a[0][2]-b[0][2]).forEach(([[n,x,y,f,x0],i])=>{if(!fd&&y>=fb&&n!=='tetsubin'){fire(...P.f,1);fd=true}
+  let X=x,mv=false;if(P.story&&x0!=null){const d=Math.max(20,Math.abs(x-x0)/5.5),q=Math.min(1,t/d);X=x0+(x-x0)*q;mv=q<1}if(n==='tetsubin'&&y<230&&!fd){fire(...P.f,1);fd=true}
+  if(X<-150||X>660)return;c.fillStyle='rgba(12,4,24,.3)';c.beginPath();if(!(n==='tetsubin'&&y<230))c.ellipse(X,y,['tori','ponpon','akabeko','kokeshi'].includes(n)?66:26,6,0,0,7);c.fill();big(n,(fr+i*6>>(mv?2:4))&1,X,y-(mv&&!['tori','ponpon','kokeshi'].includes(n)?Math.abs(Math.sin(t*.35+i))*6:0),f)});
+ if(!fd)fire(...P.f,1);
+ if(P.dying){const [x,y]=P.dying,k=Math.max(0,1-t/90);light(x+36,y-14,70*k+1,'#ff7828',.55*k);c.drawImage(IMG.terrain,0,240,72,84,x,y-78,72,84);if(k<1){c.globalAlpha=(1-k)*.8;px(c,'#2c2422',x+16,y-68,42,16);c.globalAlpha=1}for(let i=0;i<6;i++){const q=(t*.012+i/6)%1;c.fillStyle=`rgba(170,166,170,${.35*(1-q)*(1-k)})`;c.beginPath();c.arc(x+36+Math.sin(q*6+i)*7,y-66-q*76,4+q*9,0,7);c.fill()}}
+ if(P.s)for(let i=0;i<9;i++){const q=(fr*.011+i/9)%1;c.fillStyle=`rgba(255,255,255,${.6*(1-q)})`;const z=3+q*11|0;c.fillRect(P.s[0]+Math.sin(q*5+i)*(4+q*12)-z/2|0,P.s[1]-q*96|0,z,z)}
+ ash(P.snow?120:P.bg?34:14,P.snow?.8:.6);if(P.story&&t<12){c.fillStyle=`rgba(0,0,0,${1-t/12})`;c.fillRect(0,0,512,320)}}
 function draw(){fr++;c.imageSmoothingEnabled=false;if(gal)return drawGal();if(par)return drawPar();if(page)return drawPage();
  if(title)return drawTitle();if(!G||!bg)return;if(scene)return drawScene();
  c.drawImage(bg,0,0);
- for(const o of G.obj){const h=holder(o),X=o[0]*32,Y=o[1]*32;c.drawImage(IMG.terrain,(fr>>3)%3*72,180,72,84,X-4,Y-34,72,84);light(X+32,Y+14,40,'#ff8030',.35+.1*Math.sin(fr*.2));
+ for(const o of G.obj){const h=holder(o),X=o[0]*32,Y=o[1]*32;c.drawImage(IMG.terrain,(fr>>3)%3*72,240,72,84,X-4,Y-34,72,84);light(X+32,Y+14,40,'#ff8030',.35+.1*Math.sin(fr*.2));
   c.strokeStyle='#140a20';c.lineWidth=4;c.strokeRect(X+2,Y+2,60,60);c.strokeStyle=h<0?'#c8b8c8':TINT[G.army[h]];c.lineWidth=2;c.strokeRect(X+2,Y+2,60,60)}
  if(hl)for(const k of hl.set){const X=(k%16)*32,Y=(k>>4)*32;c.fillStyle=hl.col;c.globalAlpha=.3+.1*Math.sin(fr*.15);c.fillRect(X+1,Y+1,30,30);c.globalAlpha=.85;c.strokeStyle=hl.col;c.lineWidth=1;c.strokeRect(X+1.5,Y+1.5,29,29);c.globalAlpha=1}
  alive().map(u=>[u,anim&&anim.u===u?anim:u]).sort((a,b)=>a[1].y-b[1].y).forEach(a=>unitDraw(...a));
@@ -182,7 +194,7 @@ const CART=[['b2',['kikori',0,60]],['b0',['matryo',2,60]],['b0',['ponpon',2,64]]
 const CW=140,CH=190;
 function cardFace(i){const C=CARD[i],[b,...us]=CART[i];c.fillStyle='#160822';c.beginPath();c.roundRect(-CW/2-3,-3,CW+6,CH+6,12);c.fill();const g=c.createLinearGradient(-60,0,60,CH);g.addColorStop(0,'#ffe9b0');g.addColorStop(.5,'#b87434');g.addColorStop(1,'#f4cc78');c.fillStyle=g;c.beginPath();c.roundRect(-CW/2,0,CW,CH,10);c.fill();
  c.fillStyle='#f3e6cc';c.beginPath();c.roundRect(-CW/2+5,5,CW-10,CH-10,6);c.fill();c.save();c.beginPath();c.rect(-CW/2+10,36,CW-20,112);c.clip();c.drawImage(IMG[b],196,b==='b1'?58:70,120,112,-CW/2+10,36,120,112);
- if(!us.length)c.drawImage(IMG.terrain,(fr>>3)%3*72,180,72,84,-62,18,124,145);us.forEach(([n,a,x,f])=>big(n,a,-CW/2+x,142,f));c.restore();c.strokeStyle='#8c4c2c';c.lineWidth=2;c.strokeRect(-CW/2+10,36,CW-20,112);
+ if(!us.length)c.drawImage(IMG.terrain,(fr>>3)%3*72,240,72,84,-62,18,124,145);us.forEach(([n,a,x,f])=>big(n,a,-CW/2+x,142,f));c.restore();c.strokeStyle='#8c4c2c';c.lineWidth=2;c.strokeRect(-CW/2+10,36,CW-20,112);
  c.textAlign='center';c.fillStyle='#4a1c34';c.font=MIN.replace('{}',C.name.length>5?18:21);c.fillText(C.name,0,29);c.font=MIN.replace('{}',28);c.fillStyle='#b02844';c.fillText('+'+C.v+'点',0,177)}
 function cardBack(){c.fillStyle='#160822';c.beginPath();c.roundRect(-CW/2-3,-3,CW+6,CH+6,12);c.fill();c.fillStyle='#c88c40';c.beginPath();c.roundRect(-CW/2,0,CW,CH,10);c.fill();c.fillStyle='#38302c';c.beginPath();c.roundRect(-CW/2+5,5,CW-10,CH-10,6);c.fill();big('ki',0,0,118,false);c.strokeStyle='#e8b050';c.lineWidth=2;c.beginPath();c.arc(0,95,46,0,7);c.stroke();for(let i=0;i<16;i++){const A=i*Math.PI/8;c.beginPath();c.moveTo(Math.cos(A)*50,95+Math.sin(A)*50);c.lineTo(Math.cos(A)*(i%2?56:62),95+Math.sin(A)*(i%2?56:62));c.stroke()}}
 function band(y,h,a,k){c.save();c.beginPath();c.rect(256-256*k,0,512*k,320);c.clip();const g=c.createLinearGradient(0,0,512,0);g.addColorStop(0,a?'#8c3054':'#7c5c10');g.addColorStop(1,'#14100c');c.fillStyle=g;c.fillRect(0,y,512,h);px(c,'#f0c060',0,y,512,2);px(c,'#f0c060',0,y+h-2,512,2);for(let i=0;i<14;i++)px(c,'rgba(255,255,255,.1)',(i*83+fr*9)%620-90,y+8+(i*29)%(h-14),70,2);c.restore()}
@@ -213,11 +225,12 @@ function noise(d,v=.08,t=0){if(!ac||!on)return;if(!nb){nb=ac.createBuffer(1,ac.s
  const o=ac.createBufferSource(),g=ac.createGain(),s=Math.max(ac.currentTime,t);o.buffer=nb;g.gain.setValueAtTime(v,s);g.gain.linearRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}
 const sfx={mv:()=>tone(520,.03),ok:()=>{tone(660,.05);tone(990,.08,'square',.05,ac?ac.currentTime+.05:0)},no:()=>tone(200,.1),dice:()=>{for(let i=0;i<5;i++)noise(.03,.06,ac?ac.currentTime+i*.05:0)},shot:()=>{noise(.18,.12);tone(700,.15,'square',.05,0,90)},hit:()=>{noise(.3,.16);tone(160,.25,'triangle',.18,0,40)},step:()=>tone(130,.04,'triangle',.12)};
 const TUNES=[{b:88,L:[64,0,67,0,69,0,67,64,62,0,64,0,60,0,0,0,57,0,60,0,62,0,64,0,67,0,64,62,60,0,0,0],B:[48,55,52,55,45,52,48,52,41,48,45,48,43,50,48,55]},
- {b:112,L:[69,0,69,67,69,0,64,0,67,0,67,64,62,0,0,0,64,0,64,62,64,0,57,0,60,0,62,64,62,0,0,0],B:[45,52,45,52,43,50,43,50,45,52,40,47,41,48,43,50]}];
+ {b:112,L:[69,0,69,67,69,0,64,0,67,0,67,64,62,0,0,0,64,0,64,62,64,0,57,0,60,0,62,64,62,0,0,0],B:[45,52,45,52,43,50,43,50,45,52,40,47,41,48,43,50]},
+ {b:58,L:[69,0,0,0,67,0,64,0,62,0,0,0,0,0,0,0,64,0,0,0,62,0,60,0,57,0,0,0,0,0,0,0],B:[45,0,52,0,43,0,50,0,41,0,48,0,45,0,52,0]}];
 const mf=m=>440*2**((m-69)/12);
 setInterval(()=>{if(!ac||!on||document.hidden){nextT=0;return}const N=TUNES[tune],dt=30/N.b;if(nextT<ac.currentTime)nextT=ac.currentTime+.05;
  while(nextT<ac.currentTime+.25){const i=step%32,l=N.L[i];if(l){tone(mf(l),dt*1.3,'square',.022,nextT);tone(mf(l-(step%64<32?5:12)),dt*.7,'square',.011,nextT)}
-  if(i%2===0)tone(mf(N.B[i>>1]),dt*1.7,'triangle',.07,nextT);if(i%4===2)noise(.04,.025,nextT);step++;nextT+=dt}},80);
+  if(i%2===0&&N.B[i>>1])tone(mf(N.B[i>>1]),dt*1.7,'triangle',.07,nextT);if(i%4===2&&tune<2)noise(.04,.025,nextT);step++;nextT+=dt}},80);
 
 /* ---------- 入力と窓 ---------- */
 let H=null;
@@ -351,7 +364,7 @@ async function deal(p){const H=G.hand[p],D=G.deck[p],n0=H.length;while(H.length<
  if(FAST)return;const F={k:'deal',a:G.army[p],c:[...H],nw:H.map((_,i)=>i>=n0),ok:H.map(i=>CARD[i].ok(p)),t:0};sfx.dice();
  if(G.cpu[p])await show(F,`<p>${ARMY[G.army[p]].name}の${cards(p).slice(3)}`,2300);else{fx=F;await menu(cards(p),['はじめる'],{one:1,must:1,top:1});fx=null}}
 async function cash(p){const H=G.hand[p],got=H.filter(i=>CARD[i].ok(p));if(got.length){const v=got.reduce((a,i)=>a+CARD[i].v,0);G.vp[p]+=v;G.hand[p]=H.filter(i=>!got.includes(i));hud();got.forEach(i=>note(p,`任務「${CARD[i].name}」+${CARD[i].v}点`));if(!FAST){sfx.hit();sfx.ok()}await show({k:'win',a:G.army[p],c:got},`<p>${ARMY[G.army[p]].name} 任務達成!</p><p>${got.map(i=>`<em>${CARD[i].name}</em> +${CARD[i].v}点`).join('<br>')}</p>`,2300)}
- const L=G.hand[p];if(!L.length||over()||G.round===5)return;let k;
+ const L=G.hand[p];if(!L.length||over()||G.round===(G.R||5))return;let k;
  if(G.cpu[p])k=Math.random()<.45?rnd(L.length):-1;else k=(await menu('<p>残ったカードを1枚捨てて1CPを得る?</p>',['すべて残す',...L.map(i=>CARD[i].name+'を捨てる')],{one:1}))-1;
  if(k>=0){const id=L.splice(k,1)[0];G.cp[p]++;hud();await show({k:'drop',a:G.army[p],c:[id]},`<p><em>${CARD[id].name}</em>を捨てて1CPを得た</p>`,1000)}}
 async function turn(p){G.turn=p;save();G.kt=[];G.own=G.obj.map(holder);for(const u of G.units)Object.assign(u,{adv:0,fb:0,still:0,shot:0,chg:0,tried:0,fought:0});
@@ -362,15 +375,15 @@ async function turn(p){G.turn=p;save();G.kt=[];G.own=G.obj.map(holder);for(const
   if(!u.shock&&strat(u,0)){let y;if(cpu)y=G.obj.some(o=>inObj(o,u))&&G.cp[p]>1;else y=(await menu(`<p>${nm(u)}は半数割れ。びっくりテスト(2D6で${t.Ld}以上)</p>`,['ふつうに振る','へっちゃら(1CP)']))===1;
    if(y){await spend(u,0,3);await tell(`<p>${nm(u)}は、へっちゃらだった!</p>`,1000);continue}}
   const bl=alive(p).some(v=>T(v).bell&&dist(u,v)<=6)?1:0,a=d6(),b=d6(),n=a+b-(G.twist===3?1:0)+bl,was=u.shock;u.shock=n>=t.Ld?0:1;sfx.dice();await tell(`<p>${nm(u)}のびっくりテスト: ${a}+${b}${G.twist===3?'-1':''}${bl?'+1(鐘)':''} = ${n} (${t.Ld}以上)</p><p><em>${u.shock?(was?'まだびっくりしている':'びっくりした! OCが0に'):(was?'立ち直った!':'成功')}</em></p>`,1700)}
- cur=null;if(G.round>1&&!(G.round===5&&second))await score(p);
+ cur=null;if(G.round>1&&!(G.round===(G.R||5)&&second))await score(p);
  const run=async(i,h,a,has)=>{if(over())return;hud(i);if(has&&!alive(p).some(has))return;await show({k:'phase',a:G.army[p],h:PH[i]+'フェイズ'},`<p><em>${PH[i]}フェイズ</em></p><small>${PHT[i]}</small>`,850);await(cpu?a:h)(p)};
  await run(1,hMove,aiMove);await run(2,hShoot,aiShoot,u=>targets(u).length);await run(3,hCharge,aiCharge,canCharge);
  if(!over()&&alive().some(engaged)){hud(4);await show({k:'phase',a:G.army[p],h:'白兵フェイズ'},`<p><em>白兵フェイズ</em></p><small>${PHT[4]}</small>`,850);await fight(p)}
- await cash(p);if(!over()&&G.round===5&&second)await score(p)}
+ await cash(p);if(!over()&&G.round===(G.R||5)&&second)await score(p)}
 async function battle(){title=false;$('logo').hidden=true;tune=1;step=0;makeBg();hud();
- while(G.round<=5&&!over()){while(G.ti<2&&!over()){await turn(G.ti?1-G.first:G.first);G.ti++}G.ti=0;G.round++}
- store(null);G.round=Math.min(5,G.round);hud();const a=[0,1].map(s=>alive(s).length),w=!a[0]?1:!a[1]?0:G.vp[0]>G.vp[1]?0:G.vp[1]>G.vp[0]?1:-1;G.win=w;if(FAST)return w;
- tune=0;await menu(`<p>おしまい ${G.vp[0]} 対 ${G.vp[1]}</p><p><em>${w<0?'引き分け':ARMY[G.army[w]].name+'の勝ち!'}</em></p><p>${w<0?'火はもえている。もういっぺん、やる。':['勝った。なんの勝ちかは、だれも知らない。','ぴーは、じゃまができて満足した。'][G.army[w]]}</p>`,['タイトルへ'],{one:1,must:1})}
+ while(G.round<=(G.R||5)&&!over()){if(G.ti===0)await midEvent();while(G.ti<2&&!over()){await turn(G.ti?1-G.first:G.first);G.ti++}G.ti=0;G.round++}
+ store(null);G.round=Math.min(G.R||5,G.round);hud();const a=[0,1].map(s=>alive(s).length),w=!a[0]?1:!a[1]?0:G.vp[0]>G.vp[1]?0:G.vp[1]>G.vp[0]?1:-1;G.win=w;if(FAST)return w;
+ tune=0;await menu(`<p>おしまい ${G.vp[0]} 対 ${G.vp[1]}</p><p><em>${w<0?'引き分け':ARMY[G.army[w]].name+'の勝ち!'}</em></p><p>${w<0?'火はもえている。もういっぺん、やる。':['勝った。なんの勝ちかは、だれも知らない。','ぴーは、じゃまができて満足した。'][G.army[w]]}</p>`,[G.camp!=null?'つづき':'タイトルへ'],{one:1,must:1});return w}
 
 /* ---------- 図鑑と編成 ---------- */
 const wl=(w,m)=>`<em>${w.name}</em><br>${m?'':w.R+'" '}攻${w.A} ${w.H}+ S${w.S} AP-${w.AP} D${w.D}${[['sus','連撃'],['heavy','重火器'],['blast','爆発'],['lance','突進']].filter(x=>w[x[0]]).map(x=>' '+x[1]).join('')}`;
@@ -405,7 +418,7 @@ const icon=(n,z=30)=>`<i class="ic" style="width:${z}px;height:${z}px;background
 function openStat(){if(!G||title||gal||par||page)return;const me=G.cpu[0]?1:G.cpu[1]?0:G.turn,A=[0,1].map(s=>ARMY[G.army[s]]),v=G.vp,tot=v[0]+v[1],w=tot?Math.max(12,Math.min(88,v[0]/tot*100)):50;
  const side=s=>`<div>${G.units.filter(u=>u.s===s).map(u=>{const t=T(u),m=t.n*t.W,h=u.n>0?hpAll(u):0;return `<div class="un${h?'':' dead'}">${icon(t.sp)}<span><b>${t.name}</b><u><s style="width:${h/m*100}%;background:${h/m>.5?TINT[G.army[s]]:'#ffb040'}"></s></u><small>${h?(t.n>1?`${u.n}/${t.n}体`:`傷${u.hp}/${t.W}`)+(u.shock?' <em>びっくり</em>':'')+(engaged(u)?' 交戦中':''):'みんなころんだ'}</small></span></div>`}).join('')}</div>`;
  const mp=[];G.map.forEach((r,y)=>r.forEach((t,x)=>{if(t==='#')mp.push(`<i style="left:${x*6.25}%;top:${y*10}%;background:#8c84a0"></i>`)}));G.obj.forEach(o=>{const h=holder(o);mp.push(`<i class="fo" style="left:${o[0]*6.25}%;top:${o[1]*10}%;border-color:${h<0?'#e8d8c0':TINT[G.army[h]]}"></i>`)});alive().forEach(u=>mp.push(`<i class="pt" style="left:${u.x*6.25+1}%;top:${u.y*10+1.5}%;background:${HUE[G.army[u.s]]}"></i>`));
- $('stat').innerHTML=`<div class="vs"><b style="color:${col(0)}">${v[0]}</b><span>${A[0].short} 対 ${A[1].short}<br>第${G.round}/5ラウンド</span><b style="color:${col(1)}">${v[1]}</b></div>
+ $('stat').innerHTML=`<div class="vs"><b style="color:${col(0)}">${v[0]}</b><span>${A[0].short} 対 ${A[1].short}<br>第${G.round}/${G.R||5}ラウンド</span><b style="color:${col(1)}">${v[1]}</b></div>
  <div class="tug"><s style="width:${w}%;background:${TINT[G.army[0]]}"></s><s style="flex:1;background:${TINT[G.army[1]]}"></s></div>
  <div class="two"><div class="mp">${mp.join('')}</div><div class="fc"><p>いまの支配での火の得点</p>${[0,1].map(s=>`<p style="color:${col(s)}">${A[s].short} <b>+${proj(s)}</b> <small>${ST[G.st[s]].name} / ${G.cp[s]}CP</small></p>`).join('')}<p><small>${MIS[G.mis].name}・${TW[G.twist].name}<br>${TW[G.twist].t}</small></p></div></div>
  <h3>${A[me].short}の任務カード</h3>${G.hand[me].map(i=>{const ok=CARD[i].ok(me);return `<p class="cd${ok?' ok':''}"><b>${CARD[i].name}</b> ${CARD[i].v}点 ${ok?'<em>達成中</em>':''}<br><small>${CARD[i].t}</small></p>`}).join('')||'<p><small>手札なし</small></p>'}
@@ -430,25 +443,124 @@ async function demo(){$('logo').hidden=true;const C=$('card'),done=()=>{gal=null
 async function pickRoster(a,who){for(;;){const it=PRE[a].map(x=>`${x[0]} (${pts(a,x[1])}点)`);it.push(mine[a]?`マイロスター (${pts(a,mine[a])}点)`:'自分で編成する');if(mine[a])it.push('マイロスターを編集');
   const q=await menu(`<p>${who}Pのロスター: ${ARMY[a].name}</p>`,it,{one:1});if(q<0)return null;if(q<3)return PRE[a][q][1];if(q===3&&mine[a])return mine[a];const e=await editRoster(a);title=true;if(e)return e}}
 
+/* ---------- キャンペーン「ものがたり」 ----------
+   場面: b=背景 u=[絵,x,y,左向き,どこから(x),絵の大きさ] f=[ドラム缶x,y](火) s=[x,y](湯気) w=話し手 t=文 night/snow/bomber/flash=演出 */
+const X1=[232,262],SC=(b,t,u,o)=>({b,t,u,...o});
+const OPEN=[
+ SC('title','凍った湖。ドラム缶で、木の葉がもえている。',[],{f:X1}),
+ SC('title','鉄瓶が、火にあたっている。中の水は、まだ冷たい。',[['tetsubin',310,284,1]],{f:X1}),
+ SC('title','きーも、火にあたっている。湯気を、待っている。',[['tetsubin',310,284,1],['ki',160,288,0,-60]],{f:X1}),
+ SC('title','「ほうとう……」',[['tetsubin',310,284,1],['ki',160,288]],{f:X1,w:'きー'}),
+ SC('title','「もってきた　ぽんぽんカー　もってきた」',[['tetsubin',310,284,1],['ki',160,288],['ponpon',420,246,1,660],['fueler',452,306,1,640]],{f:X1,w:'燃料はこび'}),
+ SC('title','ぴーが、来た。',[['ki',140,288],['tetsubin',60,300],['ponpon',420,246,1],['fueler',470,306,1],['pi',310,290,1,600]],{f:X1}),
+ SC('title','火が、なくなった。',[['ki',160,288],['tetsubin',80,302],['ponpon',800,246,0,420],['pi',820,290,0,310],['fueler',840,306,0,470]]),
+ SC('title','きーは、歩きだした。鉄瓶も、歩きだした。',[['ki',640,288,0,160],['tetsubin',560,302,0,80]])];
+const ACTS=[
+{t:'第一幕',n:'凍った湖',g:2,mis:3,tw:0,st:[0,0],dep:1,R:3,P:[0,1,3],E:[0,4,3],mid:{2:{v:[
+  SC('title','きこりが、走ってきた。理由は、ない。',[['ki',150,288],['kikori',420,300,0,-80]])],join:[0,4]}},
+ win:[SC('title','ぴーたちは、ころんで、起きて、行ってしまった。',[['ki',150,288],['pi',700,290,0,330],['daruma',740,306,0,380],['fueler',760,300,0,430]])],
+ lose:[SC('title','きーは、ころんだ。それから、起きた。ぴーたちは、もう、いない。',[['ki',170,288],['tetsubin',90,302]])]},
+{t:'第二幕',n:'旧国道',g:3,mis:0,tw:0,st:[0,2],dep:0,R:4,P:[0,0,1,3,4],E:[0,4,6,2],pre:[
+  SC('title','火の粉が、ひとつだけ残っていた。鉄瓶をのせるには、小さい。',[['tetsubin',300,290,1],['ki',190,288]]),
+  SC('b0','道が、続いている。だれも、通らない。',[['ki',250,270,0,-60],['tetsubin',150,284,0,-160]]),
+  SC('b0','きこりは、先に行ってしまった。',[['kikori',680,262,0,-60],['ki',210,284]]),
+  SC('b0','風が、ちりん、と鳴った。',[['ki',210,284]])],mid:{2:{v:[
+  SC('b0','ちりんが、追いついた。きこりは、逃げた。',[['chirin',250,262,0,-60],['kikori',700,284,0,340]])],join:[0,6]},
+  3:{v:[SC('b0','ゴールの方から、歓声が聞こえた気がした。',[['kokeshi',250,258,1,700]]),SC('b0','こけしは、もっと走りたくなった。',[['kokeshi',250,258,1]])],join:[1,6]}},
+ win:[SC('b0','ゴールの線を、きーがこえた。だれも、見ていなかった。',[['ki',420,284,0,60]])],
+ lose:[SC('b0','ぽんぽんカーは、速かった。きーは、道のはしで見ていた。',[['ki',110,290],['ponpon',900,250,0,-120]])]},
+{t:'第三幕',n:'朝の飛行場',g:0,mis:1,tw:0,st:[0,2],dep:0,R:4,P:[0,0,2,3,6],E:[0,0,4,2,5],pre:[
+  SC('b0','夜。ぽんぽんカーの火が、小さくなる。',[['ponpon',330,246,1],['kokeshi',140,264]],{night:1}),
+  SC('b0','ぴーが、木の葉をくべている。じょうずではない。',[['ponpon',330,246,1],['pi',210,276]],{night:1}),
+  SC('b0','遠くで、カン、カン、と音がする。',[['ki',180,284]],{night:1}),
+  SC('b3','朝の飛行場。地上ぼぎクルーが、今日も整備している。',[['crew',150,250],['crew2',230,270],['crew3',320,254,1],['tori',420,290,1,700]])],mid:{2:{v:[
+  SC('b3','ぼぎボマーが、飛んでいった。',[['crew',110,286],['crew2',170,298]],{bomber:1}),
+  SC('b3','遠くで、光った。音は、あとから来た。',[['crew',110,286],['crew2',170,298],['ki',250,296]],{flash:1})],tw:3,note:'全軍、このあとびっくりテスト-1'},
+  3:{v:[SC('b3','ききこりが、ぜんぶ撮っていた。',[['kikikori',200,280,0,-80]]),SC('b3','ぴーが、画面に入ってきた。',[['kikikori',150,280],['pi',330,284,1,640]])],join:[0,5],join2:[1,3]}},
+ win:[SC('b3','「カン、カン。」',[['crew',180,280],['crew2',250,290],['ki',360,292,1]],{w:'地上ぼぎクルー'})],
+ lose:[SC('b3','だれが勝ったのか、クルーに聞いた。カン、カン、とだけ言った。',[['crew',180,280],['crew2',250,290],['ki',360,292,1]])]},
+{t:'第四幕',n:'夕方の空き地',g:1,mis:4,tw:0,st:[0,1],dep:0,R:5,P:[0,0,1,3,4,6],E:[0,1,5,3,4],pre:[
+  SC('b3','木の葉が、足りなくなってきた。',[['fueler',300,276,1],['ponpon',430,244,1]]),
+  SC('b2','夕方の空き地に、木の葉がすこし、落ちていた。',[['inu',330,262,1],['tora',390,276,1]]),
+  SC('b2','きーは、一枚、ひろった。',[['ki',220,284,0,-60]]),
+  SC('b2','「ちゃん……」',[['ki',220,284]],{w:'きー'}),
+  SC('b2','マトリョーシカが、こっちを見ている。中のも、見ている。',[['ki',140,284],['matryo',330,262,1],['mat2',390,280,1],['mat4',440,292,1]])],mid:{3:{v:[
+  SC('b2','火が、ひとつ消えた。',[['ki',150,284],['pi',380,286,1]],{dying:[232,262]})],out:1,note:'火がひとつ減った'},
+  4:{v:[SC('b2','マトリョーシカの中から、また出てきた。',[['matryo',300,270,1],['mat4',250,292,1,300],['mat2',390,282,1,300]])],join:[1,1]}},
+ win:[SC('b2','だるまは、ころんでも起きる。虎も、起きた。みんな、起きた。',[['daruma',180,270],['tora',250,284],['kobosi',320,272,1],['matryo',390,284,1]])],
+ lose:[SC('b2','きーたちは、ころんでいた。空が、暗くなった。起きた。',[['ki',170,284],['crew',90,290],['chirin',240,270]],{night:1})]},
+{t:'終幕',n:'はじめの火',g:2,mis:2,tw:0,st:[0,0],dep:0,R:5,P:[0,0,1,2,3,4,6],E:[0,0,1,2,3,4],pre:[
+  SC('b2','木の葉は、あと、ひとかご。',[['fueler',256,280,1]],{night:1}),
+  SC('b2','「もってきた……」',[['fueler',256,280,1]],{night:1,w:'燃料はこび'}),
+  SC('b1','ぴーは、帰っていった。',[['pi',700,262,0,60]],{night:1}),
+  SC('title','着いたのは、はじめの、凍った湖だった。',[['pi',340,290,1]],{f:X1,night:1}),
+  SC('title','きーも、着いた。',[['pi',340,290,1],['ki',130,288,0,-60],['tetsubin',60,302,0,-140]],{f:X1,night:1})],mid:{3:{v:[
+  SC('title','雪が、ふってきた。火が、よく見える。',[['ki',120,290],['pi',370,290,1]],{f:X1,night:1,snow:1})],cp:1,note:'両軍に+1CP'},
+  5:{v:[SC('title','鉄瓶が、鳴りはじめた。',[['tetsubin',268,207]],{f:X1,night:1,snow:1,s:[303,158]})]}},
+ win:[SC('title','きーの一行が、勝った。',[['ki',130,290],['crew',60,302],['kikori',196,304]],{f:X1,night:1,snow:1})],
+ lose:[SC('title','ぴーと呪いの野犬が、勝った。',[['pi',340,290,1],['daruma',400,304,1],['ponpon',430,250,1]],{f:X1,night:1,snow:1})]}];
+const FIN=[
+ SC('title','だれも、よろこばなかった。湯が、わいたからだ。',[['tetsubin',268,207]],{f:X1,night:1,snow:1,s:[303,158]}),
+ SC('title','みんな、火のそばに来た。ころんだぼぎも、起きて来た。',[['tetsubin',268,207],['ki',150,290,0,-60],['crew',88,280,0,-120],['kikori',60,308,0,-160],['chirin',118,252,0,-90],['pi',330,290,1,620],['daruma',400,300,1,680],['matryo',440,276,1,700],['inu',474,306,1,740]],{f:X1,night:1,snow:1,s:[303,158]}),
+ SC('title','「ほうとう……」',[['tetsubin',268,207],['ki',150,290],['crew',88,280],['kikori',60,308],['chirin',118,252],['pi',330,290,1],['daruma',400,300,1],['matryo',440,276,1],['inu',474,306,1]],{f:X1,night:1,snow:1,s:[303,158],w:'きー'}),
+ SC('title','ぴーは、となりに来て、じゃまをしている。',[['tetsubin',268,207],['ki',120,290],['pi',190,292,1,330],['crew',50,276],['chirin',84,246],['daruma',340,300,1],['matryo',400,276,1],['inu',450,306,1]],{f:X1,night:1,snow:1,s:[303,158]}),
+ SC('title','火が消えるまで、みんなで、いた。',[['tetsubin',310,290,1],['ki',120,290],['pi',190,292,1],['crew',50,276],['chirin',84,246],['daruma',370,304,1],['matryo',420,278,1],['inu',464,306,1]],{dying:X1,night:1}),
+ SC('title','なんの合戦だったかは、だれも、おぼえていない。',[['ki',150,290],['pi',224,292,1]],{})];
+const GIFT=[['木の葉ひとかご','毎回 +1CP ではじまる',()=>{}],['ベアリングの油','全員の移動+2"',b=>b.forEach(t=>t.M+=2)],['漆','きーとちりんの傷+2',b=>b.forEach(t=>{if(t.hero)t.W+=2})],['予備のナット','クルーのナット投げが連撃',b=>b[0].g.sus=1],['あたらしい帽子','クルーが1体ふえる',b=>b[0].n++],['よくみがいた鉄','鉄瓶の体当たり+1回',b=>b[1].m.A++]];
+const giftArmy=L=>{const b=JSON.parse(JSON.stringify(ARMY[0].u));L.forEach(i=>GIFT[i][2](b));return b};
+const CK='bogi-gassen-camp-1';let camp=null;try{camp=JSON.parse(localStorage.getItem(CK));if(!ACTS[camp?.ch])camp=null}catch(e){}
+const saveCamp=()=>{if(FAST)return;try{camp?localStorage.setItem(CK,JSON.stringify(camp)):localStorage.removeItem(CK)}catch(e){}};
+/* 話を一枚ずつ。Aで送る(文の途中なら全部出す)、Bで飛ばす */
+async function story(L,label){if(FAST||!L?.length)return;$('logo').hidden=true;$('phs').style.visibility='hidden';$('t0').textContent='';$('t1').textContent='';$('tm').textContent=label||'';$('tm').style.color='#fff';$('msg').setAttribute('aria-live','off');
+ for(const s of L){page={...s,story:1,p:0};if(s.flash)setTimeout(()=>sfx.hit(),1100);if(s.w==='燃料はこび'||s.w==='きー')sfx.mv();
+  say(`${s.w?`<p><small>${s.w}</small></p>`:''}<p id="st"></p><p id="sn" style="text-align:right;color:#ffd98a"></p>`);let n=0;const a=[...s.t];
+  const iv=setInterval(()=>{if(n<a.length){n++;$('st').textContent=s.t.slice(0,a.slice(0,n).join('').length)}else if($('sn'))$('sn').textContent='▼'},55);
+  let k;for(;;){k=await hold(120000);if(k==='A'&&n<a.length){n=a.length;$('st').textContent=s.t;continue}break}clearInterval(iv);if(k==='B')break}
+ page=null;$('msg').setAttribute('aria-live','polite');if(G&&!title)hud()}
+const bare=()=>{$('phs').style.visibility='hidden';$('t0').textContent=$('t1').textContent=$('tm').textContent=''};
+async function act(S){if(FAST)return;bare();page={card:[S.t,S.n],story:1,p:0};say('');$('tm').textContent='';sfx.ok();await wait(2600);page=null}
+/* 途中のできごと */
+function join(s,k,quiet){const t=G.bt&&s===0?G.bt[k]:ARMY[G.army[s]].u[k];for(let d=0;d<5;d++)for(const y of [4,5,3,6,2,7,1,8,0,9]){const x=s?15-d:d,q={x,y,s};if(cell(x,y)==='#'||at(x,y)||foes(q).some(e=>adj(q,e)))continue;
+  const u={id:s*20+40+G.units.length,s,k,n:t.n,hp:t.W,x,y,shock:0};G.units.push(u);note(s,`${t.name}が来た`);return u}}
+async function midEvent(){const S=G.camp!=null&&ACTS[G.camp],m=S&&S.mid[G.round];if(!m||(G.ev??=[]).includes(G.round))return;G.ev.push(G.round);await story(m.v,`${S.t} ${S.n}`);
+ const ms=[];for(const j of [m.join,m.join2])if(j){const u=join(...j);if(u){ms.push(`${nm(u)}が加わった`);cur={x:u.x,y:u.y}}}
+ if(m.tw!=null)G.twist=m.tw;if(m.cp){G.cp[0]++;G.cp[1]++}
+ if(m.out&&G.obj.length>2){const i=G.obj.findIndex(o=>o[0]===7&&o[1]<4),o=G.obj.splice(i<0?0:i,1)[0];for(let q=0;q<4;q++)G.map[o[1]+(q>>1)][o[0]+q%2]='.';makeBg()}
+ if(m.note)ms.push(m.note);hud();if(ms.length)await tell(ms.map(x=>`<p>${x}</p>`).join(''),2200);cur=null}
+function campSetup(c,gifts,cpu=[false,true]){const S=ACTS[c];setup([0,1],cpu,S.mis,S.tw,S.st,S.dep,[S.P,S.E]);G.g=S.g;G.R=S.R;G.camp=c;G.ev=[];G.obj=G.obj.map(o=>[...o]);G.first=c%2;
+ if(gifts.length){G.bt=giftArmy(gifts);for(const u of G.units)if(u.s===0){u.n=G.bt[u.k].n;u.hp=G.bt[u.k].W}if(gifts.includes(0))G.cp[0]=1}}
+async function faces(S){for(const [a,L,h] of [[0,S.P,'きーの一行'],[1,S.E,'ぴーと呪いの野犬']]){par={a,L,plain:1,bg:['b3','b2','b1','b0'][S.g]};$('t0').textContent='';$('t1').textContent='';$('tm').textContent=h;$('tm').style.color=HUE[a];await menu(a?`<p>相手の顔ぶれ</p><small>${order(a,L).map(k=>ARMY[a].u[k].name).join('、')}</small>`:`<p>${S.t}「${S.n}」 ${S.R}ラウンド</p><small>${order(a,L).map(k=>ARMY[a].u[k].name).join('、')}</small>`,[a?'はじめる':'つぎへ'],{one:1,must:1})}par=null}
+async function campaign(resume){for(;camp.ch<ACTS.length;){const S=ACTS[camp.ch];
+  if(!camp.st){tune=2;step=0;if(!resume)G=null;title=false;await story(camp.ch?S.pre:OPEN,camp.ch?'幕間':'開幕');camp.st=1;saveCamp()}
+  if(camp.st===1){if(!resume){await act(S);await faces(S);campSetup(camp.ch,camp.gifts)}resume=false;camp.res=await battle();camp.st=2;saveCamp()}
+  resume=false;tune=2;step=0;title=false;const w=camp.res===0;await story(w?S.win:S.lose,`${S.t} ${S.n}`);page={bg:'title'};$('tm').textContent='幕間';
+  if(!w&&await menu(`<p>${camp.res<0?'引き分けだった。':'ころんだ。'}</p><small>負けても、話は続く</small>`,['つぎへ行く','もういっぺん'],{must:1})===1){page=null;camp.st=1;saveCamp();continue}
+  if(w)camp.wins++;
+  if(w&&camp.ch<ACTS.length-1){const L=GIFT.map((_,i)=>i).filter(i=>!camp.gifts.includes(i)).sort(()=>Math.random()-.5).slice(0,3),i=await menu('<p>道で、ひとつひろった。次の幕から効く。</p>',L.map(i=>`${GIFT[i][0]}: ${GIFT[i][1]}`),{one:1,must:1});camp.gifts.push(L[i])}
+  page=null;camp.ch++;camp.st=0;saveCamp()}
+ await story(FIN,'終幕');bare();const n=camp.wins;camp=null;saveCamp();page={card:['おわり','ぼぎ合戦'],story:1,p:0};await wait(1200);await menu(`<p>五つの合戦のうち、きーの一行が勝ったのは${n}回。</p><small>だれも、数えていなかった</small>`,['タイトルへ'],{one:1,must:1});page=null}
+
 /* ---------- 保存と開始 ---------- */
 let saved=null;const KEY='bogi-gassen-save-1';
 function store(v){saved=v;if(FAST)return;try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}}
 const save=()=>store(JSON.stringify(G));
 function setup(army,cpu,mis,twist,st=[0,0],dep=0,ros=[PRE[army[0]][0][1],PRE[army[1]][0][1]]){const m=MAPS[rnd(3)],full=[...m,...m.slice().reverse().map(r=>[...r].reverse().join(''))].map(r=>[...r]);
- G={army,cpu,mis,twist,g:rnd(3),obj:MIS[mis].o,map:full,round:1,ti:0,turn:0,ph:0,first:rnd(2),cp:[0,0],vp:[0,0],units:[],st,dep,hand:[[],[]],deck:[shuffle(),shuffle()],kt:[],own:[]};
+ G={army,cpu,mis,twist,g:rnd(4),obj:MIS[mis].o,map:full,round:1,ti:0,turn:0,ph:0,first:rnd(2),cp:[0,0],vp:[0,0],units:[],st,dep,hand:[[],[]],deck:[shuffle(),shuffle()],kt:[],own:[]};
  for(const o of G.obj)for(let i=0;i<4;i++)full[o[1]+(i>>1)][o[0]+i%2]='o';
  for(const s of [0,1])order(army[s],ros[s]).map((k,i)=>[k,...DEP[dep].p[i]]).forEach(([k,x,y],i)=>{const t=ARMY[army[s]].u[k];G.units.push({id:s*9+i,s,k,n:t.n,hp:t.W,x:s?15-x:x,y:s?9-y:y,shock:0})});
  for(const u of G.units)full[u.y][u.x]==='#'&&(full[u.y][u.x]='.')}
 async function main(){try{saved=saved||localStorage.getItem(KEY)}catch(e){}
  for(;;){title=true;scene=hl=glow=cur=null;tune=0;$('logo').hidden=false;$('t0').textContent='';$('t1').textContent='';$('tm').textContent='';
-  gal=par=page=fx=null;$('phs').style.visibility='hidden';$('card').hidden=true;const it=['1人で遊ぶ(CPU戦)','2人で対戦','あらすじ','ロスター編成','部隊図鑑','デモを見る','あそびかた'];if(saved)it.unshift('つづきから');
+  gal=par=page=fx=null;$('phs').style.visibility='hidden';$('card').hidden=true;const it=['ものがたり','1人で遊ぶ(CPU戦)','2人で対戦','あらすじ','ロスター編成','部隊図鑑','デモを見る','あそびかた'];if(saved)it.unshift('つづきから');
   const q0=await menu('',it,{one:1,must:1,idle:matchMedia('(prefers-reduced-motion:reduce)').matches?0:15000}),r=it[q0];
   if(q0===-2||r==='デモを見る'){await demo();continue}
   if(r==='あそびかた'){$('help').hidden=false;$('help').scrollTop=0;continue}
+  if(r==='ものがたり'){let q=1;if(camp){q=await menu(`<p>ものがたり: ${ACTS[camp.ch].t}「${ACTS[camp.ch].n}」</p>`,['つづきから','はじめから'],{one:1});if(q<0)continue}else if(await menu('<p>全五幕。きーの一行で遊ぶ</p><small>話は A で送り、B で飛ばす。幕ごとに自動で保存する</small>',['はじめる','もどる'],{one:1})!==0)continue;
+   if(q===1)camp={ch:0,st:0,wins:0,gifts:[]};let g=null;if(q===0&&camp.st===1&&saved)try{const v=JSON.parse(saved);if(v.camp===camp.ch)g=v}catch(e){}if(g)G=g;saveCamp();await campaign(!!g);continue}
   if(r==='あらすじ'){await world();continue}
   if(r==='部隊図鑑'){await gallery(0);continue}
   if(r==='ロスター編成'){const a=await menu('<p>どちらの軍勢を編成する?</p>',ARMY.map(x=>x.name),{one:1});if(a>=0&&await editRoster(a))await tell('<p>ロスターを保存した。対戦前に「マイロスター」で選べる</p>',1800);continue}
-  if(r==='つづきから'){try{G=JSON.parse(saved);G.st??=[0,0];G.dep??=0;G.log??=[];G.hand??=[[],[]];G.deck??=[shuffle(),shuffle()];G.kt??=[];G.own??=[]}catch(e){store(null);continue}await battle();continue}
+  if(r==='つづきから'){try{G=JSON.parse(saved);G.st??=[0,0];G.dep??=0;G.log??=[];G.hand??=[[],[]];G.deck??=[shuffle(),shuffle()];G.kt??=[];G.own??=[]}catch(e){store(null);continue}if(G.camp!=null&&camp&&camp.ch===G.camp){camp.st=1;await campaign(true)}else await battle();continue}
   const a=await menu('<p>1Pの軍勢を選ぶ</p><small>きー:数は少ないが硬く、射撃が強い<br>ぴー:数と速さ、白兵で押す</small>',ARMY.map(x=>x.name),{one:1});if(a<0)continue;
   const two=r[0]==='2',r0=await pickRoster(a,1);if(!r0)continue;const r1=two?await pickRoster(1-a,2):PRE[1-a][rnd(3)][1];if(!r1)continue;$('logo').hidden=false;const sp=k=>menu(`<p>${k+1}Pの方針を選ぶ</p>`,ST.map(x=>`${x.name}: ${x.t}`),{one:1}),s0=await sp(0);if(s0<0)continue;const s1=two?await sp(1):rnd(3);if(s1<0)continue;
   const m=await menu('<p>ミッションを選ぶ</p>',['おまかせ',...MIS.map(m=>m.name)]);if(m<0)continue;

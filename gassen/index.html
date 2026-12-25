@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#3c3a40">
 <title>ぼぎ合戦</title>
-<meta name="description" content="「ぼぎだぢ」のキャラで遊ぶ、ターン制の卓上合戦。CPU戦と2人対戦。">
+<meta name="description" content="「ぼぎだぢ」のキャラで遊ぶ、ターン制の卓上合戦。全五幕のものがたり、CPU戦、2人対戦。">
 <style>
 @font-face{font-family:DotGothic16;src:url(DotGothic16-Regular.woff2) format("woff2");font-display:swap}
 :root{color-scheme:dark;--sea:#3c3a40;--bone:#d3cabb;--ink:#26242a;--fire:#b8433c;--sky:#7fe3dc}
@@ -63,7 +63,8 @@ canvas{display:block;width:100%;aspect-ratio:256/160;image-rendering:pixelated;t
  <div id="msg" aria-live="polite"><div id="txt"></div><div id="opts"></div></div>
  <div id="stat" hidden></div>
  <div id="help" hidden>
-  <h2>勝ち方</h2><p>5ラウンド戦い、勝利点(VP)が多い方の勝ち。相手がみんなころんでも勝ち。</p>
+  <h2>ものがたり</h2><p>全五幕のキャンペーン。幕のあいだと、戦いの途中に話が入る。勝つと、次の幕から効く物をひとつひろう。負けても、話は続く。</p>
+  <h2>勝ち方</h2><p>5ラウンド(ものがたりは幕ごとに3〜5)戦い、勝利点(VP)が多い方の勝ち。相手がみんなころんでも勝ち。</p>
   <p>2ラウンド目から、自分の指揮フェイズに支配している火で得点(最大15)。点数は方針で変わる。敵部隊をころばすと2点。後攻の最終ラウンドだけはターン終了時に得点。</p>
   <h2>方針</h2><p>火の番:火の点数どおりに得点。</p><p>ころばし:火の得点は6割だが、敵部隊をころばすと2点ではなく5点。</p><p>遠あるき:自陣側の火は2点、中央は6点、敵陣側は8点。</p>
   <h2>任務カード</h2><p>自分の指揮フェイズに、手札が2枚になるまで引く。ターン終了時に条件を満たしたカードは得点になる。残ったカードは1ターンに1枚だけ、捨てて1CPに換えられる。手札と達成状況は、右上の「戦況」で見られる。</p>
