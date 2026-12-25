@@ -38,7 +38,7 @@ const COST=[[80,115,145,90,65,75,45,75],[70,115,170,75,45,90,95]];
 const LORE=[[
  ['主力兵','古い命令に従い、今も機体を整備している笹野一刀彫。火の番に向く。'],
  ['突撃兵','怒れる南部鉄器。とても硬く、ぶつかると重い。大物の相手もできる。'],
- ['大型','親鴨が桶を引く車。前へ進むと、子鴨のくちばしからジェットが出て台が回る。止まってねらうとよく当たる。'],
+ ['車','親鴨が桶を引く車。前へ進むと、子鴨のくちばしからジェットが出て台が回る。止まってねらうとよく当たる。'],
  ['指揮官','最古のぼぎ。ひとつだけ記憶している言葉を探して、徘徊している。12インチより遠くからはねらわれない。'],
  ['遊撃','最古のぼぎ。リモコンの豚。動きが素早く、気まぐれ。空いた火へ走りこむ。'],
  ['狙撃兵','最古のぼぎ。電動の豚。遠くから大物をねらう。止まってねらうとよく当たる。'],
@@ -46,10 +46,10 @@ const LORE=[[
  ['車に特効','最古のぼぎ。ピギーバンク。撮影隊のディレクター。車には、ウーンズが2+になり、ダメージが1ふえる。']],[
  ['主力兵','だるま、でんでん太鼓、犬、鳩、虎、起き上がり小法師。1体ずつは弱いが数が多い。6の目は2発になる。'],
  ['突撃兵','交戦的なぼぎだぢ。速くて手数が多い。やわらかい相手に強い。'],
- ['大型','呪いの野犬の頭。もやした火から管で熱をもらって走る。数の多い相手には攻撃が増える。'],
+ ['車','呪いの野犬の頭。もやした火から管で熱をもらって走る。数の多い相手には攻撃が増える。'],
  ['指揮官','最古のぼぎ。きーと同じ形の色違い。別名、悪魔。12インチより遠くからはねらわれない。'],
  ['遊撃','ぽんぽんカーに燃料を運ぶぼぎ。壁をこえて動ける。とても弱いので、火の番や任務カードに回すとよい。'],
- ['大型','エンジンを積んだ赤べこ。広くまとめてねらう。数の多い相手には攻撃が増える。'],
+ ['車','エンジンを積んだ赤べこ。広くまとめてねらう。数の多い相手には攻撃が増える。'],
  ['突撃兵','単車にまたがるこけし。突撃したターンの「全開」は、ウーンズが1よくなる。']]];
 const PRE=[[['きーのさんぽ',[0,1,2,3,6]],['南極の撮影',[0,0,1,5,7,6]],['追いかけっこ',[0,0,2,4,5,6]]],[['呪いの野犬',[0,0,1,2,3]],['旧国道',[0,0,1,6,4,3]],['燃料もってきた',[0,0,4,4,2,3]]]];
 const LIM=500,MAXU=7,pts=(a,L)=>L.reduce((t,k)=>t+COST[a][k],0),capOf=(a,k)=>{const t=ARMY[a].u[k];return t.n===1?1:k===0?3:2};
@@ -60,25 +60,25 @@ const MAPS=[['................','.....r....##....','.....r..........','...#.....
  ['....r.....r.....','....#...........','......#...##....','...r..#.........','.........r......']];
 const MIS=[{name:'三つの火',o:[[7,0,5],[7,4,5],[7,8,5]]},{name:'四つの火',o:[[4,1,5],[10,7,5],[10,1,5],[4,7,5]]},{name:'まんなかの火',o:[[7,4,10],[3,7,5],[11,1,5]]},
  {name:'一本道の火',o:[[2,4,5],[7,4,5],[12,4,5]]},{name:'十字の火',o:[[7,1,5],[3,4,5],[11,4,5],[7,7,5]]},{name:'五つの火',o:[[7,4,5],[3,0,5],[11,8,5],[11,0,5],[3,8,5]]}];
-const ST=[{name:'火の番',t:'火の点数どおり'},{name:'ころばし',t:'火は6割、ころばすと5点'},{name:'遠あるき',t:'相手側の火ほど高得点'}];
+const ST=[{name:'火の番',t:'火は点数どおり。ころばすと2点'},{name:'ころばし',t:'火は6割。ころばすと5点'},{name:'遠あるき',t:'火は自陣2点、中央6点、相手側8点。ころばすと2点'}];
 const DEP=[{name:'横列',p:[[2,2],[2,7],[2,5],[1,8],[1,4],[0,1],[0,6]]},{name:'斜陣',p:[[4,1],[1,6],[3,3],[1,1],[1,3],[0,5],[2,0]]},{name:'先鋒',p:[[3,2],[3,7],[3,5],[1,7],[2,4],[0,3],[0,5]]}];
 /* 任務カード: ok(p)=自分のターン終了時の条件 */
 const quarter=u=>(u.x>7?1:0)+(u.y>4?2:0),home=(p,o)=>p===0?o[0]<7:o[0]>7,mid=q=>q.x>5&&q.x<10&&q.y>2&&q.y<7,deep=(p,q)=>p===0?q.x>11:q.x<4;
 const CARD=[
- {name:'相手の奥へ',v:5,t:'敵側の端4列に自部隊がいる',ok:p=>alive(p).some(u=>deep(p,u)),at:deep},
- {name:'ひと組ころばす',v:4,t:'このターンに敵部隊をころばす',ok:()=>G.kt.length>0},
- {name:'大物ころばし',v:7,t:'このターンに敵の指揮官か大型をころばす',ok:()=>G.kt.some(b=>b)},
- {name:'まんなか',v:4,t:'盤中央4×4に自部隊がいて敵がいない',ok:p=>alive(p).some(mid)&&!alive(1-p).some(mid),at:(p,q)=>mid(q)},
+ {name:'相手の奥へ',v:5,t:'相手側の端4列に自分の部隊がいる',ok:p=>alive(p).some(u=>deep(p,u)),at:deep},
+ {name:'ひと組ころばす',v:4,t:'このターンに相手の部隊をころばす',ok:()=>G.kt.length>0},
+ {name:'大物ころばし',v:7,t:'このターンに相手の指揮官か[車]をころばす',ok:()=>G.kt.some(b=>b)},
+ {name:'まんなか',v:4,t:'盤中央4×4に自分の部隊がいて相手がいない',ok:p=>alive(p).some(mid)&&!alive(1-p).some(mid),at:(p,q)=>mid(q)},
  {name:'二つの火',v:4,t:'火を2つ以上支配',ok:p=>G.obj.filter(o=>holder(o)===p).length>1},
- {name:'うちの番',v:3,t:'自陣側の火を支配',ok:p=>G.obj.some(o=>home(p,o)&&holder(o)===p)},
- {name:'ちらばる',v:4,t:'盤の4区画のうち3つに自部隊',ok:p=>new Set(alive(p).map(quarter)).size>2},
+ {name:'うちの番',v:3,t:'自分の側の火を支配',ok:p=>G.obj.some(o=>home(p,o)&&holder(o)===p)},
+ {name:'ちらばる',v:4,t:'盤の4区画のうち3つに自分の部隊',ok:p=>new Set(alive(p).map(quarter)).size>2},
  {name:'ぶつかる',v:3,t:'このターンに突撃を成功させる',ok:p=>alive(p).some(u=>u.chg)},
- {name:'よこどり',v:6,t:'ターン開始時に敵のものだった火を支配',ok:p=>G.obj.some((o,i)=>G.own[i]===1-p&&holder(o)===p)},
+ {name:'よこどり',v:6,t:'ターン開始時に相手のものだった火を支配',ok:p=>G.obj.some((o,i)=>G.own[i]===1-p&&holder(o)===p)},
  {name:'いっせい',v:3,t:'このターンに3部隊が射撃',ok:p=>alive(p).filter(u=>u.shot).length>2}];
 const shuffle=()=>CARD.map((_,i)=>i).sort(()=>Math.random()-.5);
 const objV=(p,o)=>{const s=G.st[p];return s===1?Math.round(o[2]*.6):s===2?(o[0]===7?6:home(p,o)?2:8):o[2]};
 const TW=[{name:'のどか',t:'特別な効果なし'},{name:'砂ぼこり',t:'射程は最大12インチ'},{name:'よくはねる日',t:'突撃の距離+1'},{name:'遠い爆発',t:'びっくりテスト-1'},{name:'朝霧',t:'[車]のほかは、どこにいても物かげ'},{name:'宝舟がきた',t:'自分の指揮フェイズにさらに+1CP'},{name:'追い風',t:'全力移動の距離+2'},{name:'輪のある月',t:'白兵のヒット+1'}];
-const PHT=['','部隊を動かし、火のそばへ','射程と射線の通る敵を撃つ','2D6で敵に飛び込む','隣り合う敵と斬り結ぶ'],PH=['指揮','移動','射撃','突撃','白兵'];
+const PHT=['','部隊を動かし、火のそばへ','射程と射線の通る相手を撃つ','2D6で相手に飛び込む','隣り合う相手と斬り結ぶ'],PH=['指揮','移動','射撃','突撃','白兵'];
 
 /* ---------- 盤とルール ---------- */
 let G=null;
@@ -272,7 +272,9 @@ function pick(valid,start,info,free){cur={...start};const upd=()=>say(info(cur))
   cv.onclick=e=>{press('');const r=cv.getBoundingClientRect(),x=Math.min(15,(e.clientX-r.left)/r.width*16|0),y=Math.min(9,(e.clientY-r.top)/r.height*10|0);cur={x,y};if(valid.has(K(x,y)))go();else{sfx.mv();upd()}}})}
 const col=s=>HUE[G.army[s]];
 const nm=u=>`<span style="color:${col(u.s)}">${T(u).name}</span>`;
-const wpn=(w,mel)=>`${w.name} ${mel?'':rng(w)+'" '}攻${w.A} ${w.H}+ S${w.S} AP-${w.AP} D${w.D}${w.sus?' 連撃':''}${w.heavy?' 重火器':''}${w.blast?' 爆発':''}${w.lance?' 突進':''}${w.anti?' 車特効':''}`;
+const TAGS=[['sus','連撃','ヒットの6が、2発になる'],['heavy','重火器','動かずに撃つと、ヒットが1よくなる'],['blast','爆発','相手5体ごとに、攻撃の回数がふえる'],['lance','突進','突撃したターンは、ウーンズが1よくなる'],['anti','車特効','[車]には、ウーンズが2+になり、ダメージが1ふえる']];
+const wstat=(w,mel,R)=>`${mel?'':R+'" '}攻${w.A} ${w.H}+ S${w.S} AP-${w.AP} D${w.D}${TAGS.filter(t=>w[t[0]]).map(t=>' '+t[1]).join('')}`;
+const wpn=(w,mel)=>`${w.name} ${wstat(w,mel,mel?0:rng(w))}`;
 function info(u){const t=T(u);return `<p>${nm(u)} ${t.n>1?u.n+'/'+t.n+'体':'傷 '+u.hp+'/'+t.W}${T(u).veh?' [車]':''}${u.shock?' <em>びっくり中</em>':''}${covered(u)?' <span style="color:#8cf0c0">物かげ</span>':''}</p><small>M${t.M}" T${t.T} Sv${t.Sv}+${t.inv?'/特'+t.inv+'+':''} W${t.W} Ld${t.Ld}+ OC${u.shock?0:t.OC}<br>射 ${wpn(t.g)}<br>白 ${wpn(t.m,1)}</small>`}
 function here(p){const u=at(p.x,p.y);if(u)return info(u);const o=G.obj.find(o=>inObj(o,p)),t=cell(p.x,p.y);
  if(o){const h=holder(o);return `<p>ドラム缶の火(${o[2]}点) ${h<0?'支配なし':'支配: '+ARMY[G.army[h]].name}</p><small>火のまわり4マスは物かげ。射撃で、相手のヒットが1悪くなる(車は除く)</small>`}
@@ -299,12 +301,12 @@ const strat=(u,ph)=>G.cp[u.s]>0&&!u.shock&&u.st!==G.round+'-'+G.turn+'-'+ph;
 const spend=async(u,ph,k)=>{G.cp[u.s]--;u.st=G.round+'-'+G.turn+'-'+ph;hud();cur=null;note(u.s,`${T(u).name}が「${STRN[k]}」`);if(!FAST){sfx.ok();sfx.shot()}await show({k:'cut',a:G.army[u.s],n:T(u).sp,h:STRN[k]},`<p>${nm(u)}に作戦 <em>${STRN[k]}</em></p>`,1300)};
 async function engage(a,d,mel){/* 攻撃前の作戦確認 */const w=mel?T(a).m:T(a).g,ph=G.ph,o={};
  if(!G.cpu[a.s]){const q=calc(a,d,w,mel),it=['攻撃する','やめる'];if(strat(a,ph))it.push('よく見る(1CP)');
-  cur={x:d.x,y:d.y};const r=await menu(`<p>${nm(a)} → ${nm(d)}</p><small>${w.name}: ${q.at}回 ヒット${q.h}+ ウーンズ${q.wn}+ 敵セーブ${q.sv>6?'なし':q.sv+'+'}${!mel&&covered(d)?'<br><span style="color:#8cf0c0">物かげ: 相手のヒットが1悪い</span>':''}${q.av?'<br><em>車に特効!</em>':''}<br>予想ダメージ 約${exp(a,d,w,mel).toFixed(1)} / 残り${hpAll(d)}</small>`,it);cur=null;
+  cur={x:d.x,y:d.y};const r=await menu(`<p>${nm(a)} → ${nm(d)}</p><small>${w.name}: ${q.at}回 ヒット${q.h}+ ウーンズ${q.wn}+ 相手セーブ${q.sv>6?'なし':q.sv+'+'}${!mel&&covered(d)?'<br><span style="color:#8cf0c0">物かげの相手: 当たりにくい(ヒットが1悪い)</span>':''}${q.av?'<br><em>車に特効!</em>':''}<br>予想ダメージ 約${exp(a,d,w,mel).toFixed(1)} / 残り${hpAll(d)}</small>`,it);cur=null;
   if(r===1||r<0)return false;if(r===2){await spend(a,ph,0);o.rr=1}}
  else{cur={x:d.x,y:d.y};await tell(`<p>${nm(a)}が${nm(d)}をねらう!</p>`,800);cur=null;if(strat(a,ph)&&exp(a,d,w,mel)>=2.5&&Math.random()<.6){await spend(a,ph,0);o.rr=1}}
  if(!mel&&strat(d,ph)&&!covered(d)&&!T(d).veh){const e=exp(a,d,w,mel);
   if(G.cpu[d.s]){if(e>=2.5&&G.cp[d.s]>1){await spend(d,ph,1);o.duck=1}}
-  else if(e>=1.8){const r=await menu(`<p>${ARMY[G.army[d.s]].name}へ: ${nm(d)}が撃たれる!</p><small>予想ダメージ 約${e.toFixed(1)}。「ふんばる」で敵のヒットが1悪くなる</small>`,['そのまま','ふんばる(1CP)']);if(r===1){await spend(d,ph,1);o.duck=1}}}
+  else if(e>=1.8){const r=await menu(`<p>${ARMY[G.army[d.s]].name}へ: ${nm(d)}が撃たれる!</p><small>予想ダメージ 約${e.toFixed(1)}。「ふんばる」で相手のヒットが1悪くなる</small>`,['そのまま','ふんばる(1CP)']);if(r===1){await spend(d,ph,1);o.duck=1}}}
  await attack(a,d,w,mel,o);return true}
 
 /* ---------- 移動 ---------- */
@@ -315,7 +317,7 @@ async function retreatRisk(u){if(!u.shock)return;const v=Array.from({length:u.n}
  if(u.n<1)G.vp[1-u.s]+=2;hud();await tell(`<p>${nm(u)}はびっくりしたまま離脱。${b?`<em>${b}ダメージ</em>`:'無事だった'}${u.n<1?' みんなころんだ!':''}</p>`)}
 async function sysMenu(end){for(;;){const r=await menu(`<p>${PH[G.ph]}フェイズ</p>`,['つづける',end||'フェイズを終える','戦況','あそびかた']);
   if(r===1)return true;if(r===2){openStat();return false}
-  else{if(r===3)$('help').hidden=false;return false}}}
+  else{if(r===3)openHelp();return false}}}
 async function pickUnit(list,hint,must){if(!list.length)return null;if(must&&list.length===1)return list[0];let st=list[0];
  for(;;){glow=new Set(list.map(u=>K(u.x,u.y)));const r=await pick(glow,st,p=>{const u=at(p.x,p.y);return u&&list.includes(u)?info(u):here(p)+`<p><em>${hint}</em></p>`});glow=null;
   if(r&&r!=='S')return at(r.x,r.y);if(must)continue;if(await sysMenu())return null}}
@@ -335,7 +337,7 @@ function chargeOpts(u,n){const R=reach(u,n,true),m=new Map();for(const [k,d] of 
 const chRoll=()=>{const a=d6(),b=d6();sfx.dice();return{a,b,n:a+b+(G.twist===2?1:0)}};
 async function charge(u,pickT){u.tried=1;let r=chRoll();const line=()=>`<p>${nm(u)}の突撃ロール: ${r.a}+${r.b}${G.twist===2?'+1':''} = <em>${r.n}"</em></p>`;await tell(line(),900);
  let o=chargeOpts(u,r.n);
- if(!o.m.size&&strat(u,3)){let y;if(G.cpu[u.s])y=G.cp[u.s]>1;else y=(await menu(line()+'<p>どの敵にも届かない</p>',['あきらめる','もういっぺん(1CP)']))===1;
+ if(!o.m.size&&strat(u,3)){let y;if(G.cpu[u.s])y=G.cp[u.s]>1;else y=(await menu(line()+'<p>どの相手にも届かない</p>',['あきらめる','もういっぺん(1CP)']))===1;
   if(y){await spend(u,3,2);r=chRoll();await tell(line(),900);o=chargeOpts(u,r.n)}}
  if(!o.m.size)return tell(line()+'<p>突撃失敗…</p>',900);
  const t=await pickT([...o.m.keys()]);if(!t)return;await walk(u,o.m.get(t).k,o.P);u.chg=1;sfx.hit();await tell(`<p>${nm(u)}が${nm(t)}に<em>突撃!</em></p>`,900)}
@@ -394,12 +396,12 @@ async function battle(){title=false;$('logo').hidden=true;tune=1;step=0;makeBg()
  tune=0;await menu(`<p>おしまい ${G.vp[0]} 対 ${G.vp[1]}</p><p><em>${w<0?'引き分け':ARMY[G.army[w]].name+'の勝ち!'}</em></p><p>${w<0?'火はもえている。もういっぺん、やる。':['勝った。なんの勝ちかは、だれも知らない。','ぴーは、じゃまができて満足した。'][G.army[w]]}</p>`,[G.camp!=null?'つづき':'タイトルへ'],{one:1,must:1});return w}
 
 /* ---------- 図鑑と編成 ---------- */
-const wl=(w,m)=>`<em>${w.name}</em><br>${m?'':w.R+'" '}攻${w.A} ${w.H}+ S${w.S} AP-${w.AP} D${w.D}${[['sus','連撃'],['heavy','重火器'],['blast','爆発'],['lance','突進'],['anti','車特効']].filter(x=>w[x[0]]).map(x=>' '+x[1]).join('')}`;
+const wl=(w,m)=>`<em>${w.name}</em><br>${wstat(w,m,w.R)}`;
 async function gallery(a,k=0,solo){$('logo').hidden=true;for(let i=0;;){gal={a,k};const t=ARMY[a].u[k],L=LORE[a][k],C=$('card');C.hidden=false;C.scrollTop=0;
-  C.innerHTML=`<p style="color:${HUE[a]}">${t.name}</p><p>${L[0]}${t.veh?' [車]':''} ${t.n}体 ${COST[a][k]}点</p><table><tr><th>M<th>T<th>Sv<th>W<th>Ld<th>OC<tr><td>${t.M}<td>${t.T}<td>${t.Sv}+<td>${t.W}<td>${t.Ld}+<td>${t.OC}</table><p>${wl(t.g)}</p><p>${wl(t.m,1)}</p>${t.inv?`<p>特殊セーブ ${t.inv}+</p>`:''}`;
+  C.innerHTML=`<p style="color:${HUE[a]}">${t.name}</p><p>${L[0]} ${t.n}体 ${COST[a][k]}点</p><table><tr><th>M<th>T<th>Sv<th>W<th>Ld<th>OC<tr><td>${t.M}<td>${t.T}<td>${t.Sv}+<td>${t.W}<td>${t.Ld}+<td>${t.OC}</table><p>${wl(t.g)}</p><p>${wl(t.m,1)}</p>${t.inv?`<p>特殊セーブ ${t.inv}+</p>`:''}`;
   $('t0').style.color=HUE[a];$('t0').textContent=ARMY[a].name;$('t1').textContent='';$('tm').textContent=(k+1)+'/'+ARMY[a].u.length;$('tm').style.color='#fff';
-  i=await menu(`<p>${L[1]}</p><p style="color:#ffd98a">${SAY[a][k]}</p>`,solo?['もどる']:['つぎの部隊','まえの部隊','軍勢を替える','もどる'],{i:Math.max(0,i),one:solo,top:1});
-  if(solo||i<0||i===3){gal=null;C.hidden=true;return}if(i===2){a=1-a;k=0}else k=(k+(i?-1:1)+ARMY[a].u.length)%ARMY[a].u.length}}
+  i=await menu(`<p>${L[1]}</p><p style="color:#ffd98a">${SAY[a][k]}</p>`,solo?['もどる']:['つぎの部隊','まえの部隊','軍勢を替える','じどうで見る','もどる'],{i:Math.max(0,i),one:solo,top:1});
+  if(solo||i<0||i===4){gal=null;C.hidden=true;return}if(i===3){C.hidden=true;await demo();$('logo').hidden=true}else if(i===2){a=1-a;k=0}else k=(k+(i?-1:1)+ARMY[a].u.length)%ARMY[a].u.length}}
 const RK='bogi-gassen-roster-1';let mine=[null,null];
 try{const v=JSON.parse(localStorage.getItem(RK));if(Array.isArray(v))mine=[0,1].map(a=>Array.isArray(v[a])&&v[a].every(k=>ARMY[a].u[k])&&!legal(a,v[a])?v[a]:null)}catch(e){}
 async function editRoster(a,from){$('logo').hidden=true;let L=[...(from||mine[a]||PRE[a][0][1])],i=1;const U=ARMY[a].u;
@@ -431,8 +433,8 @@ function openStat(){if(!G||title||gal||par||page)return;const me=G.cpu[0]?1:G.cp
  <div class="two"><div class="mp">${mp.join('')}</div><div class="fc"><p>いまの支配での火の得点</p>${[0,1].map(s=>`<p style="color:${col(s)}">${A[s].short} <b>+${proj(s)}</b> <small>${ST[G.st[s]].name} / ${G.cp[s]}CP</small></p>`).join('')}<p><small>${MIS[G.mis].name}・${TW[G.twist].name}<br>${TW[G.twist].t}</small></p></div></div>
  <h3>${A[me].short}の任務カード</h3>${G.hand[me].map(i=>{const ok=CARD[i].ok(me);return `<p class="cd${ok?' ok':''}"><b>${CARD[i].name}</b> ${CARD[i].v}点 ${ok?'<em>達成中</em>':''}<br><small>${CARD[i].t}</small></p>`}).join('')||'<p><small>手札なし</small></p>'}
  <h3>部隊</h3><div class="two">${side(0)}${side(1)}</div>
- <h3>できごと</h3>${(G.log||[]).map(([s,t])=>`<p style="color:${col(s)}"><small style="color:inherit">${t}</small></p>`).join('')||'<p><small>まだ何も起きていない</small></p>'}<button id="sl">カードと効果の一覧</button> <button id="sx">とじる</button>`;
- $('stat').hidden=false;$('stat').scrollTop=0;$('sx').onclick=()=>$('stat').hidden=true;$('sl').onclick=()=>{$('stat').hidden=true;openHelp('lists')}}
+ <h3>できごと</h3>${(G.log||[]).map(([s,t])=>`<p style="color:${col(s)}"><small style="color:inherit">${t}</small></p>`).join('')||'<p><small>まだ何も起きていない</small></p>'}<button id="sl">あそびかたを見る</button> <button id="sx">とじる</button>`;
+ $('stat').hidden=false;$('stat').scrollTop=0;$('sx').onclick=()=>$('stat').hidden=true;$('sl').onclick=()=>{$('stat').hidden=true;openHelp()}}
 $('sb').onclick=openStat;
 
 /* ---------- 部隊紹介デモ ---------- */
@@ -445,7 +447,7 @@ const hold=ms=>new Promise(r=>{const e=v=>{clearTimeout(t);H=null;cv.onclick=nul
 async function demo(){$('logo').hidden=true;const C=$('card'),done=()=>{gal=null;C.hidden=true;$('msg').setAttribute('aria-live','polite')};$('msg').setAttribute('aria-live','off');
  const DL=[...Array(16).keys()].map(i=>[i%2,i>>1]).filter(([a,k])=>ARMY[a].u[k]);for(let i=0;i<DL.length;i++){const [a,k]=DL[i],t=ARMY[a].u[k];C.hidden=true;gal={a,k,demo:1,t:0,say:[LORE[a][k][1],SAY[a][k]]};$('t0').style.color=HUE[a];$('t0').textContent=ARMY[a].name;$('tm').textContent='部隊紹介';$('tm').style.color='#ffe08a';$('t1').textContent=(i+1)+'/'+DL.length;$('t1').style.color='#fff';
   say('<p id="d0"></p><p id="d1" style="color:#ffd98a"></p><small>A つぎへ / B タイトルへ</small>');sfx.ok();let r=await hold(3300);if(r==='B')return done();
-  if(!r){C.innerHTML=`<p style="color:${HUE[a]}">${t.name}</p><p>${LORE[a][k][0]}${t.veh?' [車]':''} ${COST[a][k]}点</p>${BAR.map((b,j)=>`<div class="st"><span>${b[0]}</span><u><s style="width:${Math.max(6,b[1](t)/BMAX[j]*100)}%;background:${TINT[a]};animation-delay:${j*.12}s"></s></u><span>${b[2](t)}</span></div>`).join('')}<p style="margin-top:5px">射 <em>${t.g.name}</em><br>白 <em>${t.m.name}</em></p>`;C.scrollTop=0;C.hidden=false;r=await hold(8200);if(r==='B')return done()}}
+  if(!r){C.innerHTML=`<p style="color:${HUE[a]}">${t.name}</p><p>${LORE[a][k][0]} ${COST[a][k]}点</p>${BAR.map((b,j)=>`<div class="st"><span>${b[0]}</span><u><s style="width:${Math.max(6,b[1](t)/BMAX[j]*100)}%;background:${TINT[a]};animation-delay:${j*.12}s"></s></u><span>${b[2](t)}</span></div>`).join('')}<p style="margin-top:5px">射 <em>${t.g.name}</em><br>白 <em>${t.m.name}</em></p>`;C.scrollTop=0;C.hidden=false;r=await hold(8200);if(r==='B')return done()}}
  done()}
 
 async function pickRoster(a,who){for(;;){const it=PRE[a].map(x=>`${x[0]} (${pts(a,x[1])}点)`);it.push(mine[a]?`マイロスター (${pts(a,mine[a])}点)`:'自分で編成する');if(mine[a])it.push('マイロスターを編集');
@@ -549,7 +551,7 @@ async function campaign(resume){for(;camp.ch<ACTS.length;){const S=ACTS[camp.ch]
  await story(FIN,'終幕');bare();const n=camp.wins;camp=null;saveCamp();page={card:['おわり','ぼぎ合戦'],story:1,p:0};await wait(1200);await menu(`<p>五つの合戦のうち、きーの一行が勝ったのは${n}回。</p><small>だれも、数えていなかった</small>`,['タイトルへ'],{one:1,must:1});page=null}
 
 /* ---------- カード一覧 ---------- */
-const HINT=['右はしの4列(ぴー側なら左はし)まで、だれかを走らせる。足の速い部隊が向く。','弱った部隊や、数の少ない部隊をねらって、しっかりころばす。','指揮官か[車]をころばす。車には、ごろんがよく効く。','緑のマスに自分の部隊を置き、相手を追い出す。','二手にわかれて、火を二つおさえる。','自分の側の火に、だれかを残しておく。','四つにわけた盤の、三つに部隊を置く。','突撃フェイズで、どれか一部隊がぶつかれば達成。','相手がおさえていた火を、ターンの終わりまでに取る。','三部隊で撃つ。当たらなくてもよい。'];
+const HINT=['足の速い、きこりや燃料はこびが向く。','弱った部隊か、数の少ない部隊をねらう。','車には、ごろんがよく効く。','まんなかに火があるミッションなら、火の点も一緒にねらえる。','主力兵を、二手にわける。','一部隊だけ、残せばよい。','ななめにひろがると、早い。','ころばずに残れば、白兵で勝てなくてもよい。','相手が一部隊で守っている火が、ねらい目。','当たらなくてもよい。'];
 const STRT=[['攻撃の前に選べる。','外れたヒットのダイスを、ぜんぶ振り直す。ダイスの多い攻撃ほど得。','crew'],['相手に撃たれて、痛手になりそうな時に選べる。','物かげと同じになり、撃つ側のヒットが1悪くなる。もう物かげにいる部隊と、[車]には使えない。','ki'],['突撃で、だれにも届かなかった時に選べる。','2D6を振り直す。','kokeshi'],['半数を割った部隊の、びっくりテストの前に選べる。','振らずに成功する。火の上の部隊に使うと、得点を守れる。','chirin']];
 /* 右の図: 条件のマスを盤の縮図で見せる */
 function miniMap(i,x,y){const z=12,F=[[3,1],[7,4],[11,7]];px(c,'#0c0818',x-3,y-3,16*z+6,10*z+6);px(c,'#c8d8d4',x,y,16*z,10*z);const on=(a,b)=>i===0?a>11:i===3?mid({x:a,y:b}):i===6?!(a>7&&b>4):false;
@@ -564,14 +566,19 @@ async function cardView(v=0){$('logo').hidden=true;bare();for(let i=0;;){page={v
   const h=v<10?`<p><em>${CARD[v].name}</em> ${CARD[v].v}点</p><p>${CARD[v].t}</p><small>${HINT[v]}</small>`:`<p><em>${STRN[v-10]}</em> 1CP</p><p>${STRT[v-10][0]}</p><small>${STRT[v-10][1]}</small>`;
   i=await menu(h,['つぎ','まえ',v<10?'作戦を見る':'任務を見る','もどる'],{i:Math.max(0,i),top:1});if(i<0||i===3){page=null;return}v=i===2?(v<10?10:0):(v+(i===1?-1:1)+14)%14}}
 /* 文字の一覧。戦いの途中でも、START か「戦況」から読める */
-function fillLists(){const row=(n,t,x='')=>`<p class="cd"><b>${n}</b> ${x}<br><small>${t}</small></p>`;
- $('lists').innerHTML=`<h2>任務カード(10種)</h2><p><small>ターンの終わりに、条件を満たしていれば得点</small></p>${CARD.map(k=>row(k.name,k.t,k.v+'点')).join('')}
- <h2>作戦(4種、各1CP)</h2><p><small>同じ部隊には、1フェイズに1回。びっくり中の部隊には使えない</small></p>${STRN.map((n,i)=>row(n,STRT[i][0]+STRT[i][1])).join('')}
- <h2>物かげ(カバー)</h2>${row('どこ?','緑の点線のマス(1マスずつ)と、火のまわり4マス')}${row('何が起きる?','撃つ側のヒットが1悪くなる。3+なら4+。セーブは変わらない')}${row('効かないもの','[車]、白兵。物かげは、射線を止めない')}${row('木、土管、つんだタイヤ','物かげではなく、かべ。通れず、射線も止める')}
- <h2>戦場(8種)</h2>${TW.map(t=>row(t.name,t.t)).join('')}<h2>方針(3種)</h2>${ST.map(t=>row(t.name,t.t)).join('')}
- <h2>数字の読み方</h2>${row('3+','1個のダイスで、3以上が出れば成功')}${row('ヒット → ウーンズ → セーブ','当たるか、効くか、相手が防ぐか。防げなかった分がダメージ')}${row('S と T','攻撃のSが相手のTより大きいほど、効きやすい。同じなら4+')}${row('AP','相手のセーブを、その数だけ悪くする')}${row('CP','作戦に使う点。両軍とも、指揮フェイズごとに1ふえる')}`}
-fillLists();$('j1').onclick=()=>$('lists').scrollIntoView({block:'start'});
-const openHelp=id=>{$('help').hidden=false;$('help').scrollTop=0;if(id)$(id).scrollIntoView({block:'start'})};
+function fillLists(){const row=(n,t,x='')=>`<p class="cd"><b>${n}</b> ${x}<br><small>${t}</small></p>`,R=L=>L.map(a=>row(...a)).join('');
+ const S=[['勝ちと得点',R([['勝ち','ラウンドが終わった時、点の多い方。相手がみんなころんでも勝ち'],['火の点','2ラウンド目から、自分の指揮フェイズに、支配している火の分だけ入る(1回15点まで)。後攻の最後だけは、ターンの終わりに入る'],['ころばした点','相手の部隊を、最後の1体までころばすと入る'],['任務カードの点','ターンの終わりに、条件を満たしていれば入る']])+'<h3>方針: 火の点と、ころばした点の配分</h3>'+R(ST.map(t=>[t.name,t.t]))],
+ ['ターンの流れ',R([['1 指揮','両軍に1CP。手札が2枚になるまで任務カードを引く。半数を割った部隊は、2D6でびっくりテスト(Ld以上で成功)。失敗すると、成功するまでOCが0になり、作戦も使えない'],['2 移動','Mインチまで動く。全力移動は+D6インチだが、そのターンは射撃も突撃もできない。相手と隣り合っていたら、とどまるか離脱。離脱したターンも、射撃と突撃はできない。びっくり中に離脱すると、1体ごとに1/3で1ダメージ'],['3 射撃','射程の中で、かべに隠れていない相手を撃つ。相手と隣り合う部隊は撃てない([車]は、ヒットが1悪くなるが撃てる)。味方と隣り合う相手も撃てない。指揮官は、12インチより遠くからは撃てない'],['4 突撃','2D6インチ走って、届いた相手にぶつかる。相手は、振ったあとに選ぶ'],['5 白兵','隣り合う部隊どうしが戦う。突撃した部隊が先。残りは、手番の側から交互に'],['ターンの終わり','残った任務カードを1枚だけ捨てて、1CPにできる']])],
+ ['盤のマス',R([['ふつうの地面','1マス2インチ。ななめは3インチ'],['かべ(木、土管、つんだタイヤ)','通れない。向こうも撃てない。燃料はこびだけは、飛びこえて動ける'],['物かげ(緑の点線)','1マスずつ。いる部隊には盾の印がつき、射撃で、撃つ側のヒットが1悪くなる。[車]には効かない'],['火(4マス)','まわりの部隊のOC(体数×OC)を足して、多い方が支配する。4マスとも物かげ']])],
+ ['任務カード',R(CARD.map(k=>[k.name,k.t,k.v+'点']))],
+ ['作戦(1CP)','<p><small>同じ部隊には、1フェイズに1回。CPは、指揮フェイズごとに1ふえる。後攻は1CP多くはじまる</small></p>'+R(STRN.map((n,i)=>[n,STRT[i][0]+STRT[i][1]]))],
+ ['ダイスと数字',R([['3+','1個のダイスで、3以上が出れば成功'],['1 ヒット','当たるか。武器の目(3+など)以上'],['2 ウーンズ','効くか。攻撃のSが相手のTの2倍で2+、上なら3+、同じで4+、下なら5+、半分以下で6+'],['3 セーブ','相手が防ぐか。Sv以上で防ぐ。APの分だけ悪くなる。「特」は、APで悪くならないセーブ'],['ダメージ','防げなかった1発ごとにD。Wの分だけ受けると、1体ころぶ。あまりは、次の1体に移らない'],['部隊の数字','M移動 T耐久 Svセーブ W1体の傷 Ld落ち着き OC支配力']])+'<h3>武器の特性</h3>'+R(TAGS.map(t=>[t[1],t[2]]))],
+ ['対戦の準備','<h3>ロスター</h3>'+R([['点数と数','500点、7部隊まで。主力兵と指揮官は、1部隊以上'],['同じ部隊','名前のあるぼぎと車は1つ、主力兵は3つ、ほかは2つまで'],['保存','軍勢ごとに1つ、この端末に']])+'<h3>戦場: 毎回、どれか一つになる</h3>'+R(TW.map(t=>[t.name,t.t]))],
+ ['操作',R([['十字キー、A、B','選ぶ、決める、戻る。画面に直接さわってもよい'],['戦況','いまの得点、火、部隊、手札'],['START','フェイズを終える、あそびかた'],['SELECT','音'],['キーボード','矢印、Z(A)、X(B)、Enter(START)、Shift(SELECT)']])]];
+ $('lists').innerHTML=S.map(([h,b],i)=>`<h2 id="hs${i}">${h}</h2>${b}`).join('');$('toc').innerHTML=S.map(([h],i)=>`<button data-h="${i}">${h}</button>`).join('');
+ $('toc').querySelectorAll('button').forEach(b=>b.onclick=()=>$('hs'+b.dataset.h).scrollIntoView({block:'start'}))}
+fillLists();
+const openHelp=()=>{$('help').hidden=false;$('help').scrollTop=0};
 
 /* ---------- チュートリアル ---------- */
 let rig=[];const TK='bogi-gassen-tutorial-1';let tutDone=false;try{tutDone=!!localStorage.getItem(TK)}catch(e){}
@@ -606,7 +613,7 @@ async function tutorial(){const QUIT={};const T1=async(h,o='つぎへ')=>{const 
   await T1('<p>ターンの終わり。条件を満たした任務カードが、点になる。</p><small>残ったカードは、1枚だけ捨てて1CPにできる</small>','点を見る');await cash(0);
   await T1('<p>火の点は、次の自分の<em>指揮</em>フェイズに入る。それまで、火を守る。</p>','次のターンへ');hud(0);await score(0);
   await T1('<p>部隊が半分より減ると、<em>びっくりテスト</em>。失敗すると、火を支配できなくなる。</p><small>作戦「へっちゃら」なら、かならず成功</small>');
-  await T1('<p>これで、ひととおり。わからなくなったら、<em>START</em>の「あそびかた」か、「戦況」の下の「カードと効果の一覧」。</p>','おわる');
+  await T1('<p>これで、ひととおり。決まりは<em>START</em>の「あそびかた」、いまの様子は<em>戦況</em>で見られる。</p>','おわる');
   tutDone=true;try{localStorage.setItem(TK,'1')}catch(e){}
  }catch(e){if(e!==QUIT)throw e}finally{rig=[];cur=hl=glow=scene=fx=anim=null;G=null;title=true;tune=0}}
 
@@ -621,21 +628,23 @@ function setup(army,cpu,mis,twist,st=[0,0],dep=0,ros=[PRE[army[0]][0][1],PRE[arm
  for(const u of G.units)full[u.y][u.x]==='#'&&(full[u.y][u.x]='.')}
 async function main(){try{saved=saved||localStorage.getItem(KEY)}catch(e){}
  for(;;){title=true;scene=hl=glow=cur=null;tune=0;$('logo').hidden=false;$('t0').textContent='';$('t1').textContent='';$('tm').textContent='';
-  gal=par=page=fx=null;$('phs').style.visibility='hidden';$('card').hidden=true;const it=['ものがたり','1人で遊ぶ(CPU戦)','2人で対戦','あらすじ','ロスター編成','部隊図鑑','デモを見る','カード一覧','あそびかた'];it.splice(tutDone?it.length-2:0,0,'チュートリアル');if(saved)it.unshift('つづきから');
-  const q0=await menu('',it,{one:1,must:1,idle:matchMedia('(prefers-reduced-motion:reduce)').matches?0:15000}),r=it[q0];
-  if(q0===-2||r==='デモを見る'){await demo();continue}
+  gal=par=page=fx=null;$('phs').style.visibility='hidden';$('card').hidden=true;let vs=null;try{const v=JSON.parse(saved);if(v&&v.camp==null)vs=v}catch(e){}const it=['ものがたり','対戦','ロスター編成','しらべる'];if(!tutDone)it.unshift('チュートリアル');
+  const q0=await menu('',it,{one:1,must:1,idle:matchMedia('(prefers-reduced-motion:reduce)').matches?0:15000}),r0=it[q0];let r=r0;
+  if(r0==='しらべる'){const L=['あそびかた','チュートリアル','カード一覧','部隊図鑑','あらすじ'],q=await menu('',L,{one:1});if(q<0)continue;r=L[q]}
+  if(r0==='対戦'){const L=['1人で遊ぶ(CPU戦)','2人で対戦'];if(vs)L.unshift('つづきから');const q=await menu('',L,{one:1});if(q<0)continue;r=L[q]}
+  if(q0===-2){await demo();continue}
   if(r==='チュートリアル'){await tutorial();continue}
   if(r==='カード一覧'){await cardView();continue}
-  if(r==='あそびかた'){$('help').hidden=false;$('help').scrollTop=0;continue}
-  if(r==='ものがたり'){let q=1;if(camp){q=await menu(`<p>ものがたり: ${ACTS[camp.ch].t}「${ACTS[camp.ch].n}」</p>`,['つづきから','はじめから'],{one:1});if(q<0)continue}else if(await menu('<p>全五幕。きーの一行で遊ぶ</p><small>話は A で送り、B で飛ばす。幕ごとに自動で保存する</small>',['はじめる','もどる'],{one:1})!==0)continue;
+  if(r==='あそびかた'){openHelp();continue}
+  if(r==='ものがたり'){let q=1;if(camp){q=await menu(`<p>ものがたり: ${ACTS[camp.ch].t}「${ACTS[camp.ch].n}」</p>`,['つづきから','はじめから'],{one:1});if(q<0)continue}else if(await menu('<p>全五幕。きーの一行で遊ぶ</p><small>勝つと、次の幕から効く物をひろう。負けても、話は続く。話は A で送り、B で飛ばす。自動で保存する</small>',['はじめる','もどる'],{one:1})!==0)continue;
    if(q===1)camp={ch:0,st:0,wins:0,gifts:[]};let g=null;if(q===0&&camp.st===1&&saved)try{const v=JSON.parse(saved);if(v.camp===camp.ch)g=v}catch(e){}if(g)G=g;saveCamp();await campaign(!!g);continue}
   if(r==='あらすじ'){await world();continue}
   if(r==='部隊図鑑'){await gallery(0);continue}
   if(r==='ロスター編成'){const a=await menu('<p>どちらの軍勢を編成する?</p>',ARMY.map(x=>x.name),{one:1});if(a>=0&&await editRoster(a))await tell('<p>ロスターを保存した。対戦前に「マイロスター」で選べる</p>',1800);continue}
   if(r==='つづきから'){try{G=JSON.parse(saved);G.st??=[0,0];G.dep??=0;G.log??=[];G.hand??=[[],[]];G.deck??=[shuffle(),shuffle()];G.kt??=[];G.own??=[]}catch(e){store(null);continue}if(G.camp!=null&&camp&&camp.ch===G.camp){camp.st=1;await campaign(true)}else await battle();continue}
   const a=await menu('<p>1Pの軍勢を選ぶ</p><small>きー:数は少ないが硬く、射撃が強い<br>ぴー:数と速さ、白兵で押す</small>',ARMY.map(x=>x.name),{one:1});if(a<0)continue;
-  const two=r[0]==='2',r0=await pickRoster(a,1);if(!r0)continue;const r1=two?await pickRoster(1-a,2):PRE[1-a][rnd(3)][1];if(!r1)continue;$('logo').hidden=false;const sp=k=>menu(`<p>${k+1}Pの方針を選ぶ</p>`,ST.map(x=>`${x.name}: ${x.t}`),{one:1}),s0=await sp(0);if(s0<0)continue;const s1=two?await sp(1):rnd(3);if(s1<0)continue;
+  const two=r[0]==='2',ra=await pickRoster(a,1);if(!ra)continue;const r1=two?await pickRoster(1-a,2):PRE[1-a][rnd(3)][1];if(!r1)continue;$('logo').hidden=false;const sp=k=>menu(`<p>${k+1}Pの方針を選ぶ</p>`,ST.map(x=>`${x.name}: ${x.t}`),{one:1}),s0=await sp(0);if(s0<0)continue;const s1=two?await sp(1):rnd(3);if(s1<0)continue;
   const m=await menu('<p>ミッションを選ぶ</p>',['おまかせ',...MIS.map(m=>m.name)]);if(m<0)continue;
-  setup([a,1-a],[false,r[0]==='1'],m?m-1:rnd(6),rnd(8),[s0,s1],rnd(3),[r0,r1]);title=false;$('logo').hidden=true;makeBg();hud();
+  setup([a,1-a],[false,r[0]==='1'],m?m-1:rnd(6),rnd(8),[s0,s1],rnd(3),[ra,r1]);title=false;$('logo').hidden=true;makeBg();hud();
   await menu(`<p>ミッション <em>${MIS[G.mis].name}</em> 配置 <em>${DEP[G.dep].name}</em></p><p>方針 ${[0,1].map(s=>ARMY[G.army[s]].short+'=<em>'+ST[G.st[s]].name+'</em>').join(' ')}</p><p>戦場 <em>${TW[G.twist].name}</em> : ${TW[G.twist].t}</p><p>先攻は <em>${ARMY[G.army[G.first]].name}</em></p>`,['はじめる'],{one:1,must:1});await battle()}}
 {const h=null;h?.snapshot?.(()=>({saved}));const go=async d=>{if(d?.saved)saved=d.saved;say('<p>よみこみ中…</p>');await loadArt();requestAnimationFrame(loop);main()};h?.ready?h.ready(go):go(h?.data)}
