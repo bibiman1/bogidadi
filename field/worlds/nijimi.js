@@ -221,4 +221,35 @@
     ctx.drawImage(parts.head, -N_AKA_HEAD.px, -N_AKA_HEAD.py);
     ctx.restore();
   });
+
+  // ---- 5 きこりと金星 → アンバリッド・ホテル: 屋上の夕焼けに、宵の明星がともる ----
+  // 屋上に出て少しすると、一番星がひとつ。星のようにはまたたかず(惑星だから)、日を追ってゆっくり西へ沈む。
+  // 低くなると、空気にゆらいで色が割れ、山ぎわの雲に入って消える。沈んだら、ホテルに来なおすまで、もう出ない
+  const V0 = [148, 9], V1 = [181, 43]; // 夕焼けの絵の左上から。日の左上 → 山ぎわの雲
+  const ON = 3.5, SET = 95; // ともるまでと、沈みきるまでの秒
+  let ven = 0, vt = 0; // 屋上にいた秒だけ進む
+  {
+    const w = window.BOGI_WORLDS.haihei, e0 = w.onEnterWorld;
+    w.onEnterWorld = function (api) {
+      ven = 0;
+      return e0 && e0.call(this, api);
+    };
+  }
+  window.BOGI_WORLDS.haihei.maps.roof.drawGlow = (ctx, ox, oy, _, api) => {
+    if (!api.cleared("kinsei")) return;
+    const t = now();
+    ven += Math.min(0.1, t - vt);
+    vt = t;
+    const e = ven - ON, u = e / SET;
+    if (e < 0 || u > 1) return;
+    const low = Math.max(0, (u - 0.72) / 0.28); // 山ぎわに近づいた度合い
+    const a = Math.min(1, e / 5) * (1 - Math.max(0, (u - 0.93) / 0.07)) * (1 - low * (0.25 + 0.25 * Math.sin(t * 7.3) * Math.sin(t * 4.1)));
+    const x = Math.round(24 + V0[0] + (V1[0] - V0[0]) * u) + ox, y = Math.round(V0[1] + (V1[1] - V0[1]) * u) + oy;
+    const p = (dx, dy, w, h, c, k) => ((ctx.fillStyle = `rgba(${c}, ${(a * k).toFixed(3)})`), ctx.fillRect(x + dx, y + dy, w, h));
+    const C = "255, 232, 170";
+    p(-3, -2, 8, 6, C, 0.1), p(-2, -3, 6, 8, C, 0.1); // にじんだ光
+    p(-2, 0, 6, 2, C, 0.5), p(0, -2, 2, 6, C, 0.5);
+    p(0, 0, 2, 2, "255, 255, 244", 1);
+    if (low > 0) p(Math.sin(t * 9) > 0 ? 2 : -1, 0, 1, 2, Math.sin(t * 5.7) > 0 ? "255, 110, 70" : "130, 230, 190", low * 0.8);
+  };
 })();

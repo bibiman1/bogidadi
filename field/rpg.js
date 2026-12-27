@@ -1151,6 +1151,7 @@ const ASSET_V = (() => {
       if (map.dark) for (const d of drawables) if (d.o && d.o.drawLit) d.o.drawLit(ctx, Math.round(d.o.x + ox), Math.round(d.o.y + oy), t, world.api);
       if (map.wind) drawWind(ox, oy);
       drawTint();
+      if (map.drawGlow) map.drawGlow(ctx, ox, oy, t, world.api); // 夕方の色に沈まない光(空の星など)
       if (map.snow) drawSnow();
       bubblePlaced.length = 0; // 重なる吹き出しは上へ積む(このフレームで置いた位置)
       for (const b of bubbles) drawBubble(b, ox, oy);
