@@ -106,11 +106,35 @@ main::before{content:"";grid-area:1/2/3/3;align-self:stretch;background:#000;bor
 #stat,#help{color:#fff;padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
 }
 </style>
+<style>
+/* PC(マウスとキーボード): 左に大きな画面、右に文とボタン。十字キーは出さない */
+#keys{display:none}
+@media(orientation:landscape) and (min-width:800px) and (min-height:521px) and (hover:hover) and (pointer:fine){
+main{--p:clamp(290px,27vw,460px);--w:min(1536px,100vw - var(--p) - 48px,(100dvh - 112px)*1.6);width:100%;height:100dvh;min-height:0;display:grid;grid-template:auto auto auto auto/var(--w) var(--p);column-gap:16px;padding:16px;align-content:center;justify-content:center}
+#tv,#pad{display:contents}
+main::before{content:"";grid-area:1/1/3/2;align-self:stretch;background:#000;border-radius:9px 9px 0 0}
+#top,#phs{position:relative}
+#top{grid-area:1/1;background:#000;color:#fff;border-radius:9px 9px 0 0;font-size:18px;padding:5px 12px;height:38px}
+#phs{grid-area:2/1;background:#000;color:#fff;height:42px;font-size:16px;padding:0 8px 6px}
+#scr{grid-area:3/1;width:var(--w);background:#000;border-radius:0 0 9px 9px;overflow:hidden;container-type:inline-size}
+#logo h1{font-size:12.4cqw}#logo p{font-size:2.2cqw}#card{font-size:2.3cqw}
+#msg{grid-area:1/2/4/3;margin:0 0 92px;height:auto;min-height:0;max-height:none;color:#fff;font-size:clamp(16px,1.35vw,21px);line-height:1.5;padding:12px 14px;contain:size}
+#msg small{font-size:.86em}#opts{grid-template-columns:1fr;margin-top:6px}#opts button{min-height:42px}#opts button:hover{color:#ffd98a;background:#201e1c}
+#dp{display:none}
+#mid,#ab{grid-area:3/2;align-self:end}
+#mid{justify-self:start;gap:8px;width:128px}#mid button{min-height:37px;font-size:14px}
+#ab{justify-self:end;gap:14px}#ab button{width:72px;height:72px;font-size:26px}#ab .bb{margin-top:0}
+#keys{display:block;grid-area:4/1/5/3;margin:0;height:24px;padding-top:6px;font-size:14px;line-height:18px;text-align:center;white-space:nowrap;overflow:hidden}
+canvas{cursor:pointer}
+#stat,#help{color:#fff;font-size:17px;padding:20px max(24px,calc((100vw - 960px)/2))}#stat small,#help small{font-size:15px}
+}
+</style>
 <div id="pad">
  <div id="dp"><button class="u" data-k="U" aria-label="上"><i></i></button><button class="l" data-k="L" aria-label="左"><i></i></button><s></s><button class="r" data-k="R" aria-label="右"><i></i></button><button class="d" data-k="D" aria-label="下"><i></i></button></div>
  <div id="mid"><button data-k="E" id="snd">SELECT 音</button><button data-k="S">START</button></div>
  <div id="ab"><button class="bb" data-k="B">B</button><button data-k="A">A</button></div>
+ <p id="keys">マウスでえらぶ / 矢印キー うごかす / Z きめる(A) / X もどる(B) / Enter START / Shift 音</p>
 </div>
 </main>
-<script src="game.js"></script>
+<script src="game.js?v=2"></script>
 </body></html>
