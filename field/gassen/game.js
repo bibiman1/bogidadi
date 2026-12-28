@@ -115,7 +115,8 @@ const targets=u=>u.adv||u.fb||u.shot?[]:foes(u).filter(e=>canHit(u,e));
 function hurt(u,dmg){let k=0;if(u.n<1)return 0;u.hp-=dmg;if(u.hp<=0){u.n--;k=1;u.hp=u.n>0?T(u).W:0}return k}
 
 /* ---------- 描画 (512x320) ---------- */
-let bg=null,hl=null,cur=null,glow=null,scene=null,title=true,fr=0,anim=null,gal=null,par=null,page=null;
+/* chosen: いま命令している部隊。命令が終わるまで点滅させる */
+let chosen=null,bg=null,hl=null,cur=null,glow=null,scene=null,title=true,fr=0,anim=null,gal=null,par=null,page=null;
 function px(x,col,X,Y,w,h){x.fillStyle=col;x.fillRect(X,Y,w,h)}
 function makeBg(){bg=document.createElement('canvas');bg.width=512;bg.height=320;const x=bg.getContext('2d');x.imageSmoothingEnabled=false;const gi=G.g||0;x.drawImage(IMG['g'+gi],0,0);x.strokeStyle='rgba(40,30,50,.13)';for(let i=1;i<16;i++){x.beginPath();x.moveTo(i*32+.5,0);x.lineTo(i*32+.5,320);x.stroke();if(i<10){x.beginPath();x.moveTo(0,i*32+.5);x.lineTo(512,i*32+.5);x.stroke()}}
  for(let j=0;j<10;j++)for(let i=0;i<16;i++){const t=cell(i,j),k=t==='#'?(i*5+j*3)%3:t==='r'?3+(i*7+j)%3:-1;if(k<0)continue;
@@ -127,13 +128,15 @@ function shield(x,y,k=1){c.save();c.translate(Math.round(x),Math.round(y));for(c
 /* 物かげのマス: 廃タイヤなどと、火のまわり4マス */
 const coverCells=()=>G.map.flatMap((r,y)=>r.flatMap((t,x)=>t==='r'||t==='o'?[[x,y]]:[]));
 function drawCover(strong){c.save();c.setLineDash([4,3]);c.lineDashOffset=strong?-(fr>>2):0;for(const [x,y] of coverCells()){const X=x*32,Y=y*32;if(strong){c.fillStyle='rgba(30,170,120,.3)';c.fillRect(X+1,Y+1,30,30)}c.strokeStyle='rgba(8,40,32,.7)';c.lineWidth=4;c.strokeRect(X+3,Y+3,26,26);c.strokeStyle='#7cecb8';c.lineWidth=2;c.strokeRect(X+3,Y+3,26,26)}c.restore()}
-function unitDraw(u,m){const sel=glow&&glow.has(K(u.x,u.y)),done=glow&&!sel&&u.s===G.turn&&!hl,X=m.x*32+16,Y=m.y*32+27,a=G.army[u.s];
+function unitDraw(u,m){const sel=glow&&glow.has(K(u.x,u.y)),done=glow&&!sel&&u.s===G.turn&&!hl,X=m.x*32+16,Y=m.y*32+27,a=G.army[u.s],on=u===chosen||sel&&cur&&cur.x===u.x&&cur.y===u.y,bl=fr%16<9;
+ if(on){const L=m.x*32,U=m.y*32;c.globalAlpha=bl?.75:.25;px(c,'#fff2a0',L+1,U+1,30,30);c.globalAlpha=1;c.strokeStyle='#140a20';c.lineWidth=5;c.strokeRect(L+1,U+1,30,30);c.strokeStyle=bl?'#fff':'#ff8a20';c.lineWidth=3;c.strokeRect(L+1,U+1,30,30)}
  c.fillStyle='rgba(16,6,28,.5)';c.beginPath();c.ellipse(X,Y,14,6,0,0,7);c.fill();c.strokeStyle=TINT[a];c.lineWidth=2;c.globalAlpha=done?.35:1;c.stroke();c.globalAlpha=1;
  const f=m!==u?(fr>>2)&1:(fr+u.id*7>>4)&1;small((T(u).v||[T(u).sp])[u.id%(T(u).v||[1]).length],done?2:f,X,Y-(m!==u&&f?3:0),u.s===1);
  const v=T(u).n>1?u.n:u.hp,w=String(v).length*8+2;px(c,'#140a20',X+15-w,Y-7,w+2,14);px(c,T(u).n>1?'#40305c':'#6c3020',X+16-w,Y-6,w,12);num(c,v,X+17-w,Y-5,T(u).n>1?'#fff':'#ffd070');
  if(m===u&&covered(u))shield(X+11,Y-27);
  if(u.shock&&fr%30<21){px(c,'#140a20',X-16,Y-34,10,16);px(c,'#e83030',X-15,Y-33,8,14);px(c,'#fff',X-12,Y-31,2,6);px(c,'#fff',X-12,Y-23,2,2)}
- if(sel){const b=Math.abs((fr>>1)%8-4);c.fillStyle='#140a20';c.beginPath();c.moveTo(X-7,Y-47-b);c.lineTo(X+7,Y-47-b);c.lineTo(X,Y-37-b);c.fill();c.fillStyle='#ffd070';c.beginPath();c.moveTo(X-5,Y-46-b);c.lineTo(X+5,Y-46-b);c.lineTo(X,Y-39-b);c.fill()}}
+ if(on){const b=Math.abs((fr>>1)%8-4),V=Math.max(1,Y-58-b);for(const [q,col] of [[3,'#140a20'],[0,bl?'#fff':'#ff8a20']]){c.fillStyle=col;c.beginPath();c.moveTo(X-11-q,V-q*.6);c.lineTo(X+11+q,V-q*.6);c.lineTo(X,V+15+q);c.fill()}}
+ else if(sel){const b=Math.abs((fr>>1)%8-4);c.fillStyle='#140a20';c.beginPath();c.moveTo(X-7,Y-47-b);c.lineTo(X+7,Y-47-b);c.lineTo(X,Y-37-b);c.fill();c.fillStyle='#ffd070';c.beginPath();c.moveTo(X-5,Y-46-b);c.lineTo(X+5,Y-46-b);c.lineTo(X,Y-39-b);c.fill()}}
 function die(v,X,Y,z,ok,mv){c.fillStyle='#140a20';c.beginPath();c.roundRect(X,Y,z,z,z*.22);c.fill();const g=c.createLinearGradient(X,Y,X+z*.6,Y+z);g.addColorStop(0,ok?'#fffdf0':'#6c6480');g.addColorStop(1,ok?'#c8b8a8':'#3c3450');c.fillStyle=g;c.beginPath();c.roundRect(X+1,Y+1,z-2,z-2,z*.2);c.fill();
  c.fillStyle=ok?(v===6?'#d02840':'#2a1a3c'):'#1c1428';const r=z*(v===1?.13:.095);for(const i of {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v]){c.beginPath();c.arc(X+z*(.26+.24*(i%3)),Y+z*(.26+.24*(i/3|0)),r,0,7);c.fill()}}
 const FORM=n=>n===1?[[118,194]]:n<=3?[[152,176],[74,180],[112,200]]:n<=6?[[176,172],[116,168],[56,173],[150,199],[90,196],[30,200]]:[[196,168],[152,165],[108,168],[64,165],[20,168],[180,194],[136,199],[92,195],[48,200],[6,196]];
@@ -191,7 +194,7 @@ function draw(){fr++;c.imageSmoothingEnabled=false;if(gal)return drawGal();if(pa
  drawCover(!!(hl&&hl.cov));if(hl&&hl.cov)for(const [x,y] of coverCells())shield(x*32+8,y*32+10);
  alive().map(u=>[u,anim&&anim.u===u?anim:u]).sort((a,b)=>a[1].y-b[1].y).forEach(a=>unitDraw(...a));
  if(G.twist===4){c.fillStyle='rgba(205,205,225,.2)';c.fillRect(0,0,512,320)}if(G.twist===7){c.fillStyle='rgba(190,10,40,.13)';c.fillRect(0,0,512,320)}ash(G.twist===1?110:34,G.twist===1?4:.7);
- if(cur){const X=cur.x*32,Y=cur.y*32,o=fr%20<10?0:2;for(const [col,w] of [['#140a20',5],['#fff2b8',3]]){c.strokeStyle=col;c.lineWidth=w;for(const [a,b,e,f] of [[0,0,1,1],[32,0,-1,1],[0,32,1,-1],[32,32,-1,-1]]){const A=X+a-o*e,B=Y+b-o*f;c.beginPath();c.moveTo(A+10*e,B);c.lineTo(A,B);c.lineTo(A,B+10*f);c.stroke()}}}if(hl&&hl.sh)for(const u of alive(1-hl.sh.s)){if(!hl.set.has(K(u.x,u.y)))continue;const q=calc(hl.sh,u,T(hl.sh).g,false),X=u.x*32+16,Y=u.y*32-(u.y?12:-34),cv=covered(u);px(c,'#0c0818',X-23,Y-11,46,22);px(c,cv?'#8cf0c0':'#ffe08a',X-22,Y-10,44,20);px(c,'#0c0818',X-20,Y-8,40,16);c.font='16px DotGothic16,monospace';c.textAlign='center';c.fillStyle=cv?'#8cf0c0':'#ffe08a';c.fillText(q.h+'+',X+(cv?7:0),Y+6);if(cv)shield(X-11,Y,.8)}if(fx)drawFx()}
+ if(cur){const X=cur.x*32,Y=cur.y*32,o=fr%16<9?0:3;c.fillStyle=`rgba(255,242,160,${o?.1:.35})`;c.fillRect(X,Y,32,32);for(const [col,w] of [['#140a20',7],[o?'#ff8a20':'#fff',4]]){c.strokeStyle=col;c.lineWidth=w;for(const [a,b,e,f] of [[0,0,1,1],[32,0,-1,1],[0,32,1,-1],[32,32,-1,-1]]){const A=X+a-o*e,B=Y+b-o*f;c.beginPath();c.moveTo(A+10*e,B);c.lineTo(A,B);c.lineTo(A,B+10*f);c.stroke()}}}if(hl&&hl.sh)for(const u of alive(1-hl.sh.s)){if(!hl.set.has(K(u.x,u.y)))continue;const q=calc(hl.sh,u,T(hl.sh).g,false),X=u.x*32+16,Y=u.y*32-(u.y?12:-34),cv=covered(u);px(c,'#0c0818',X-23,Y-11,46,22);px(c,cv?'#8cf0c0':'#ffe08a',X-22,Y-10,44,20);px(c,'#0c0818',X-20,Y-8,40,16);c.font='16px DotGothic16,monospace';c.textAlign='center';c.fillStyle=cv?'#8cf0c0':'#ffe08a';c.fillText(q.h+'+',X+(cv?7:0),Y+6);if(cv)shield(X-11,Y,.8)}if(fx)drawFx()}
 /* ---------- 演出 (カード・見出し・割り込み) ---------- */
 let fx=null;
 const MIN="{}px DotGothic16,'MS Gothic',monospace",ez=t=>1-(1-Math.min(1,Math.max(0,t)))**3;
@@ -270,9 +273,9 @@ function menu(h,items,o={}){say(h);const E=$('opts');E.className=o.one?'one':'';
   items.forEach((t,j)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{press('');sfx.ok();end(j)};E.append(b)});show();if(o.top)$('msg').scrollTop=0;
   const st=()=>o.one||getComputedStyle(E).gridTemplateColumns.split(' ').length<2?1:2;
   H=k=>{arm();const n=items.length;if(k==='A'||k==='S'){sfx.ok();end(i)}else if(k==='B'){if(!o.must){sfx.no();end(-1)}}else if(k){let j=i+({U:-st(),D:st(),L:-1,R:1}[k]||0);if(j>=0&&j<n){i=j;sfx.mv();show()}}}})}
-/* マスを選ぶ: {x,y} / null=B / 'S'=START */
-function pick(valid,start,info,free){cur={...start};const upd=()=>say(info(cur));upd();
- return new Promise(res=>{const end=v=>{H=null;cv.onclick=null;cur=null;res(v)};
+/* マスを選ぶ: {x,y} / null=B / 'S'=START / 'X'=btn の文のボタン */
+function pick(valid,start,info,btn){cur={...start};let end;const upd=()=>{say(info(cur));if(btn){const b=document.createElement('button');b.textContent=btn;b.onclick=()=>{press('');sfx.ok();end('X')};$('opts').className='one';$('opts').append(b)}};upd();
+ return new Promise(res=>{end=v=>{H=null;cv.onclick=null;cur=null;$('opts').innerHTML='';res(v)};
   const go=()=>{if(valid.has(K(cur.x,cur.y))){sfx.ok();end({...cur})}else sfx.no()};
   H=k=>{if(k==='A')go();else if(k==='B'){sfx.no();end(null)}else if(k==='S')end('S');else if(k){const x=cur.x+(k==='R')-(k==='L'),y=cur.y+(k==='D')-(k==='U');if(inB(x,y)){cur={x,y};sfx.mv();upd()}}};
   cv.onclick=e=>{press('');const r=cv.getBoundingClientRect(),x=Math.min(15,(e.clientX-r.left)/r.width*16|0),y=Math.min(9,(e.clientY-r.top)/r.height*10|0);cur={x,y};if(valid.has(K(x,y)))go();else{sfx.mv();upd()}}})}
@@ -288,7 +291,7 @@ function here(p){const u=at(p.x,p.y);if(u)return info(u);const o=G.obj.find(o=>i
 function hud(ph){if(ph!=null)G.ph=ph;$('t0').textContent=`${ARMY[G.army[0]].short} ${G.vp[0]}点 CP${G.cp[0]}`;$('t1').textContent=`${ARMY[G.army[1]].short} ${G.vp[1]}点 CP${G.cp[1]}`;$('tm').textContent=`R${G.round} ${PH[G.ph]||''}`;$('tm').style.color='#ffe08a';$('phs').style.visibility='visible';[...$('phs').querySelectorAll('span')].forEach((e,i)=>e.className=i===G.ph?'on':i<G.ph?'past':'');$('t0').style.color=col(0);$('t1').style.color=col(1)}
 
 /* ---------- 戦闘 ---------- */
-async function attack(a,d,w,mel,o={}){const q=calc(a,d,w,mel,o),n0=d.n,S=scene={a,d,mel,dn:d.n,rows:[],fx:0,hit:0};
+async function attack(a,d,w,mel,o={}){const q=calc(a,d,w,mel,o),n0=d.n,S=scene={a,d,mel,dn:d.n,rows:[],fx:0,hit:0};chosen=null;
  const head=`<p>${nm(a)}の<em>${w.name}</em></p>`;say(head+(q.av?'<p><em>車に特効!</em></p>':'')+(o.duck?'<small>相手はつぶれてふんばっている</small>':''));if(mel)sfx.step();else sfx.shot();S.fx=20;await wait(650);
  const roll=async(n,need,label)=>{const v=Array.from({length:n},d6);S.rows.push({v,need,roll:FAST?0:12});sfx.dice();say(head+label);await wait(520);return v};
  const f=(l,t,n,k)=>`<p>${l} ${n}+ : ${t}個 → <em>${k}</em></p>`;let log='';
@@ -324,20 +327,29 @@ async function retreatRisk(u){if(!u.shock)return;const v=Array.from({length:u.n}
 async function sysMenu(end){for(;;){const r=await menu(`<p>${PH[G.ph]}フェイズ</p>`,['つづける',end||'フェイズを終える','戦況','あそびかた']);
   if(r===1)return true;if(r===2){openStat();return false}
   else{if(r===3)openHelp();return false}}}
-async function pickUnit(list,hint,must){if(!list.length)return null;if(must&&list.length===1)return list[0];let st=list[0];
- for(;;){glow=new Set(list.map(u=>K(u.x,u.y)));const r=await pick(glow,st,p=>{const u=at(p.x,p.y);return u&&list.includes(u)?info(u):here(p)+`<p><em>${hint}</em></p>`});glow=null;
-  if(r&&r!=='S')return at(r.x,r.y);if(must)continue;if(await sysMenu())return null}}
+/* o.st: はじめのカーソル / o.done: もう動かした部隊(選べるが、矢印は出さない) / o.end: フェイズを終える文。o.btn ならボタンでも出す */
+async function pickUnit(list,hint,must,o={}){chosen=null;if(!list.length)return null;if(must&&list.length===1)return chosen=list[0];const all=[...list,...(o.done||[])],st=all.includes(o.st)?o.st:list[0];
+ for(;;){glow=new Set(list.map(u=>K(u.x,u.y)));const r=await pick(new Set(all.map(u=>K(u.x,u.y))),st,p=>{const u=at(p.x,p.y);return u&&list.includes(u)?info(u):u&&all.includes(u)?`<p>${nm(u)}は、もう決めた</p><p><em>選ぶと、移動をやりなおせる</em></p>`:here(p)+`<p><em>${hint}</em></p>`},o.btn&&o.end);glow=null;
+  if(r==='X')return null;if(r&&r!=='S')return chosen=at(r.x,r.y);if(must)continue;if(await sysMenu(o.end))return null}}
 
 /* ---------- 人間のフェイズ ---------- */
-async function hMove(p){const done=new Set();for(;;){const u=await pickUnit(alive(p).filter(u=>!done.has(u.id)),'動かす部隊を選ぶ');if(!u)return;
-  const en=engaged(u),t=T(u),r=await menu(info(u),en?['とどまる','離脱する']:['移動する','全力移動(+D6)','動かない']);if(r<0)continue;
-  if(en&&r===0||r===2){u.still=1;done.add(u.id);continue}
-  let b=t.M,lock=false;if(!en&&r===1){const d=d6()+(G.twist===6?2:0);b+=d;lock=true;sfx.dice();await tell(`<p>全力移動! ${t.M}" + ${d} = <em>${b}"</em></p><small>このターンは射撃も突撃もできない</small>`,1200)}
-  const R=reach(u,b),S=new Set(R.D.keys());if(en)S.delete(K(u.x,u.y));if(!S.size){await tell('<p>逃げ道がない!</p>');u.still=1;done.add(u.id);continue}
-  hl={set:S,col:'#3cbcfc',cov:!T(u).veh};let q;do{q=await pick(S,u,p=>here(p)+'<p><em>行き先を選ぶ</em></p>'+(T(u).veh?'<small>車は物かげの得なし</small>':'<small>盾のマス=物かげ。撃たれにくい</small>'))}while(lock&&(!q||q==='S'));hl=null;
-  if(!q||q==='S')continue;if(lock)u.adv=1;if(en)u.fb=1;await walk(u,K(q.x,q.y),R.P);u.still=0;done.add(u.id);if(en)await retreatRisk(u)}}
+/* done: 決めた部隊 → もとの場所(やりなおし用。びっくりしたまま離脱した部隊は、ダイスを振ったので null) */
+async function hMove(p){const done=new Map(),run=new Map();let st;for(;;){const rest=alive(p).filter(u=>!done.has(u.id)),redo=alive(p).filter(u=>done.get(u.id));
+  if(!rest.length){chosen=null;if(!redo.length||await menu('<p>みんな決めた</p>',['移動を終える','やりなおす'],{one:1})===0)return}
+  const u=await pickUnit(rest.length?rest:redo,rest.length?'動かす部隊を選ぶ':'やりなおす部隊を選ぶ',false,{st:rest.includes(st)?st:rest[0],done:rest.length?redo:[]});if(!u){if(rest.length)return;continue}st=u;
+  if(done.has(u.id)){const o=done.get(u.id),b=at(o.x,o.y);if(b&&b!==u){await tell(`<p>もとの場所に${nm(b)}がいて、もどせない</p>`);continue}
+   if(rest.length&&await menu(`<p>${nm(u)}の移動をやりなおす?</p>`,['やりなおす','このまま'],{one:1})!==0)continue;Object.assign(u,o);done.delete(u.id);hud()}
+  const from={x:u.x,y:u.y,adv:0,fb:0,still:0},stay=()=>{u.still=1;done.set(u.id,from)};
+  for(;;){const en=engaged(u),t=T(u),dice=run.get(u.id),r=await menu(info(u),en?['とどまる','離脱する']:['移動する',dice?`全力移動(+${dice}")`:'全力移動(+D6)','動かない']);if(r<0)break;
+   if(en&&r===0||r===2){stay();break}
+   let b=t.M;const adv=!en&&r===1;if(adv){let d=dice;if(!d){d=d6()+(G.twist===6?2:0);run.set(u.id,d);sfx.dice()}b+=d;await tell(`<p>全力移動! ${t.M}" + ${d} = <em>${b}"</em></p><small>このターンは射撃も突撃もできない。Bでもどれる(出目はそのまま)</small>`,1200)}
+   const R=reach(u,b),S=new Set(R.D.keys());if(en)S.delete(K(u.x,u.y));if(!S.size){await tell('<p>逃げ道がない!</p>');stay();break}
+   let q;for(;;){hl={set:S,col:'#3cbcfc',cov:!t.veh};q=await pick(S,u,p=>here(p)+'<p><em>行き先を選ぶ(Bでもどる)</em></p>'+(t.veh?'<small>車は物かげの得なし</small>':'<small>盾のマス=物かげ。撃たれにくい</small>'));hl=null;
+    if(!q||q==='S'||K(q.x,q.y)!==K(u.x,u.y))break;if(await menu('<p>ここは、いまいる場所</p>',['行き先を選びなおす','動かない'],{one:1})===1){q=0;break}}
+   if(q===0){stay();break}if(!q||q==='S')continue;
+   const risk=en&&u.shock;if(adv)u.adv=1;if(en)u.fb=1;await walk(u,K(q.x,q.y),R.P);u.still=0;done.set(u.id,risk?null:from);if(en)await retreatRisk(u);break}}}
 async function hTarget(L,hint,sh){hl={set:new Set(L.map(u=>K(u.x,u.y))),col:'#ff4020',sh};const q=await pick(hl.set,L[0],p=>here(p)+`<p><em>${hint}</em></p>`);hl=null;return q&&q!=='S'?at(q.x,q.y):null}
-async function hShoot(p){for(;;){const u=await pickUnit(alive(p).filter(u=>targets(u).length),'撃つ部隊を選ぶ');if(!u)return;const t=await hTarget(targets(u),'標的を選ぶ。数字は、当たる目',u);if(t&&await engage(u,t,false)){u.shot=1;if(over())return}}}
+async function hShoot(p){let st;for(;;){const u=await pickUnit(alive(p).filter(u=>targets(u).length),'撃つ部隊を選ぶ',false,{st});if(!u)return;st=u;const t=await hTarget(targets(u),'標的を選ぶ。数字は、当たる目',u);if(t&&await engage(u,t,false)){u.shot=1;if(over())return}}}
 const canCharge=u=>!u.adv&&!u.fb&&!u.tried&&!engaged(u)&&foes(u).some(e=>dist(u,e)<=14);
 function chargeOpts(u,n){const R=reach(u,n,true),m=new Map();for(const [k,d] of R.D){if(!d)continue;for(const e of foes(u))if(adj({x:k%16,y:k>>4},e)){const b=m.get(e);if(!b||d<b.d)m.set(e,{k,d})}}return{m,P:R.P}}
 const chRoll=()=>{const a=d6(),b=d6();sfx.dice();return{a,b,n:a+b+(G.twist===2?1:0)}};
@@ -346,9 +358,9 @@ async function charge(u,pickT){u.tried=1;let r=chRoll();const line=()=>`<p>${nm(
  if(!o.m.size&&strat(u,3)){let y;if(G.cpu[u.s])y=G.cp[u.s]>1;else y=(await menu(line()+'<p>どの相手にも届かない</p>',['あきらめる','もういっぺん(1CP)']))===1;
   if(y){await spend(u,3,2);r=chRoll();await tell(line(),900);o=chargeOpts(u,r.n)}}
  if(!o.m.size)return tell(line()+'<p>突撃失敗…</p>',900);
- const t=await pickT([...o.m.keys()]);if(!t)return;await walk(u,o.m.get(t).k,o.P);u.chg=1;sfx.hit();await tell(`<p>${nm(u)}が${nm(t)}に<em>突撃!</em></p>`,900)}
-async function hCharge(p){for(;;){const u=await pickUnit(alive(p).filter(canCharge),'突撃する部隊を選ぶ');if(!u)return;
-  const r=await menu(info(u),['2D6を振って突撃','もどる']);if(r!==0)continue;await charge(u,L=>hTarget(L,'突撃の相手を選ぶ(Bで中止)'))}}
+ let t;while(!(t=await pickT([...o.m.keys()]))){if(G.cpu[u.s]||await menu(line(),['相手を選びなおす','突撃しない'],{one:1})===1)return}await walk(u,o.m.get(t).k,o.P);u.chg=1;sfx.hit();await tell(`<p>${nm(u)}が${nm(t)}に<em>突撃!</em></p>`,900)}
+async function hCharge(p){let st;for(;;){const u=await pickUnit(alive(p).filter(canCharge),'突撃する部隊を選ぶ',false,{st,end:'突撃しないで進む',btn:1});if(!u)return;st=u;
+  const r=await menu(info(u),['2D6を振って突撃','突撃しない','もどる']);if(r===1){u.tried=1;continue}if(r!==0)continue;await charge(u,L=>hTarget(L,'突撃の相手を選ぶ(Bでやめる)'))}}
 
 /* ---------- CPU ---------- */
 const val=(a,d,mel)=>{const w=mel?T(a).m:T(a).g,e=exp(a,d,w,mel),h=hpAll(d);return e/h*1.4+(e>=h*.9?.7:0)+(e/12)};
@@ -574,7 +586,7 @@ async function cardView(v=0){$('logo').hidden=true;bare();for(let i=0;;){page={v
 /* 文字の一覧。戦いの途中でも、START か「戦況」から読める */
 function fillLists(){const row=(n,t,x='')=>`<p class="cd"><b>${n}</b> ${x}<br><small>${t}</small></p>`,R=L=>L.map(a=>row(...a)).join('');
  const S=[['勝ちと得点',R([['勝ち','ラウンドが終わった時、点の多い方。相手がみんなころんでも勝ち'],['火の点','2ラウンド目から、自分の指揮フェイズに、支配している火の分だけ入る(1回15点まで)。後攻の最後だけは、ターンの終わりに入る'],['ころばした点','相手の部隊を、最後の1体までころばすと入る'],['任務カードの点','ターンの終わりに、条件を満たしていれば入る']])+'<h3>方針: 火の点と、ころばした点の配分</h3>'+R(ST.map(t=>[t.name,t.t]))],
- ['ターンの流れ',R([['1 指揮','両軍に1CP。手札が2枚になるまで任務カードを引く。半数を割った部隊は、2D6でびっくりテスト(Ld以上で成功)。失敗すると、成功するまでOCが0になり、作戦も使えない'],['2 移動','Mインチまで動く。全力移動は+D6インチだが、そのターンは射撃も突撃もできない。相手と隣り合っていたら、とどまるか離脱。離脱したターンも、射撃と突撃はできない。びっくり中に離脱すると、1体ごとに1/3で1ダメージ'],['3 射撃','射程の中で、かべに隠れていない相手を撃つ。相手と隣り合う部隊は撃てない([車]は、ヒットが1悪くなるが撃てる)。味方と隣り合う相手も撃てない。指揮官は、12インチより遠くからは撃てない'],['4 突撃','2D6インチ走って、届いた相手にぶつかる。相手は、振ったあとに選ぶ'],['5 白兵','隣り合う部隊どうしが戦う。突撃した部隊が先。残りは、手番の側から交互に'],['ターンの終わり','残った任務カードを1枚だけ捨てて、1CPにできる']])],
+ ['ターンの流れ',R([['1 指揮','両軍に1CP。手札が2枚になるまで任務カードを引く。半数を割った部隊は、2D6でびっくりテスト(Ld以上で成功)。失敗すると、成功するまでOCが0になり、作戦も使えない'],['2 移動','Mインチまで動く。全力移動は+D6インチだが、そのターンは射撃も突撃もできない。相手と隣り合っていたら、とどまるか離脱。離脱したターンも、射撃と突撃はできない。もう動かした部隊も、フェイズを終えるまでは、選びなおすとやりなおせる(全力移動の出目はそのまま)。びっくり中に離脱すると、1体ごとに1/3で1ダメージ'],['3 射撃','射程の中で、かべに隠れていない相手を撃つ。相手と隣り合う部隊は撃てない([車]は、ヒットが1悪くなるが撃てる)。味方と隣り合う相手も撃てない。指揮官は、12インチより遠くからは撃てない'],['4 突撃','2D6インチ走って、届いた相手にぶつかる。相手は、振ったあとに選ぶ。突撃しなくてもよい'],['5 白兵','隣り合う部隊どうしが戦う。突撃した部隊が先。残りは、手番の側から交互に'],['ターンの終わり','残った任務カードを1枚だけ捨てて、1CPにできる']])],
  ['盤のマス',R([['ふつうの地面','1マス2インチ。ななめは3インチ'],['かべ(木、土管、つんだタイヤ)','通れない。向こうも撃てない。燃料はこびだけは、飛びこえて動ける'],['物かげ(緑の点線)','1マスずつ。いる部隊には盾の印がつき、射撃で、撃つ側のヒットが1悪くなる。[車]には効かない'],['火(4マス)','まわりの部隊のOC(体数×OC)を足して、多い方が支配する。4マスとも物かげ']])],
  ['任務カード',R(CARD.map(k=>[k.name,k.t,k.v+'点']))],
  ['作戦(1CP)','<p><small>同じ部隊には、1フェイズに1回。CPは、指揮フェイズごとに1ふえる。後攻は1CP多くはじまる</small></p>'+R(STRN.map((n,i)=>[n,STRT[i][0]+STRT[i][1]]))],
@@ -603,7 +615,7 @@ async function tutorial(){const QUIT={};const T1=async(h,o='つぎへ')=>{const 
   await T1('<p>まず<em>指揮</em>。任務カードを、手札が2枚になるまで引く。</p>','引く');await deal(0);
   await T1(`<p>「まんなか」は、盤の中央にいれば4点。「大物ころばし」は、指揮官か車をころばせば7点。</p><small>手札は、右上の「戦況」でいつでも見られる</small>`);
   hud(1);await T1('<p><em>移動</em>フェイズ。地上ぼぎクルーを、火のそばへ動かす。</p><small>マスにさわるか、十字キーで選んでA</small>','やってみる');
-  await choose(crew,'地上ぼぎクルーを選ぶ');{const R=reach(crew,6),S=new Set([...R.D.keys()].filter(k=>G.map[k>>4][k%16]==='o'));hl={set:S,col:'#3cbcfc',cov:1};let q;do{q=await pick(S,{x:7,y:4},p=>here(p)+'<p><em>火のそばのマスを選ぶ</em></p>')}while(!q||q==='S');hl=null;await walk(crew,K(q.x,q.y),R.P)}
+  await choose(crew,'地上ぼぎクルーを選ぶ');{const R=reach(crew,6),S=new Set([...R.D.keys()].filter(k=>G.map[k>>4][k%16]==='o'));hl={set:S,col:'#3cbcfc',cov:1};let q;do{q=await pick(S,{x:7,y:4},p=>here(p)+'<p><em>火のそばのマスを選ぶ</em></p>')}while(!q||q==='S');hl=null;await walk(crew,K(q.x,q.y),R.P);chosen=null}
   await at1(crew,'<p>火を支配した。それに、頭の上に<em>盾</em>の印がついた。<span style="color:#8cf0c0">物かげ</span>にいる印。</p>');
   hl={set:new Set(),col:'#fff',cov:1};await at1(null,'<p>物かげは、<em>盾のマス</em>だけ。緑の点線の1マスずつと、火のそばの4マス。</p><small>そこにいると、撃つ側のヒットが1悪くなる。3+が4+に。セーブは変わらない</small>');
   await at1({x:11,y:7},'<p>木は、物かげではなく<em>かべ</em>。通れないし、向こうを撃てない。</p><small>土管や、つんだタイヤも同じ</small>');hl=null;cur=null;
