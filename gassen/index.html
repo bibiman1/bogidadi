@@ -107,6 +107,8 @@ main::before{content:"";grid-area:1/2/3/3;align-self:stretch;background:#000;bor
 }
 </style>
 <style>
+/* 本編の台の中(D1075): 「やめる」が増えるぶん、ボタンをつめる */
+.in #mid{gap:5px}.in #mid button{min-height:38px}.in main{padding-top:6px}
 /* PC(マウスとキーボード): 左に大きな画面、右に文とボタン。十字キーは出さない */
 #keys{display:none}
 @media(orientation:landscape) and (min-width:800px) and (min-height:521px) and (hover:hover) and (pointer:fine){
@@ -125,16 +127,17 @@ main::before{content:"";grid-area:1/1/3/2;align-self:stretch;background:#000;bor
 #mid{justify-self:start;gap:8px;width:128px}#mid button{min-height:37px;font-size:14px}
 #ab{justify-self:end;gap:14px}#ab button{width:72px;height:72px;font-size:26px}#ab .bb{margin-top:0}
 #keys{display:block;grid-area:4/1/5/3;margin:0;height:24px;padding-top:6px;font-size:14px;line-height:18px;text-align:center;white-space:nowrap;overflow:hidden}
+.in #msg{margin-bottom:132px}
 canvas{cursor:pointer}
 #stat,#help{color:#fff;font-size:17px;padding:20px max(24px,calc((100vw - 960px)/2))}#stat small,#help small{font-size:15px}
 }
 </style>
 <div id="pad">
  <div id="dp"><button class="u" data-k="U" aria-label="上"><i></i></button><button class="l" data-k="L" aria-label="左"><i></i></button><s></s><button class="r" data-k="R" aria-label="右"><i></i></button><button class="d" data-k="D" aria-label="下"><i></i></button></div>
- <div id="mid"><button data-k="E" id="snd">SELECT 音</button><button data-k="S">START</button></div>
+ <div id="mid"><button data-k="E" id="snd">SELECT 音</button><button data-k="S">START</button><button id="quit" hidden>やめる</button></div>
  <div id="ab"><button class="bb" data-k="B">B</button><button data-k="A">A</button></div>
  <p id="keys">マウスでえらぶ / 矢印キー うごかす / Z きめる(A) / X もどる(B) / Enter START / Shift 音</p>
 </div>
 </main>
-<script src="game.js?v=2"></script>
+<script src="game.js?v=714"></script>
 </body></html>

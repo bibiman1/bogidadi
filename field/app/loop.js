@@ -32,6 +32,7 @@ function frame(timestamp) {
   lastTime = timestamp;
   const t = timestamp / 1000;
 
+  if (arcade.on) return; // 台の中のゲーム(D1075)のあいだは、本編を止める
   if (watch.on) {
     // 時計のあいだは、ゲームを止める(D269)
     updateWatch(dt);

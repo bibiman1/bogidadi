@@ -227,7 +227,9 @@ let last=0;function loop(t){if(t-last>30){last=t;draw()}requestAnimationFrame(lo
 function fit(){const k=cv.clientWidth*devicePixelRatio/512;cv.style.imageRendering=k>=1.9||Math.abs(k-Math.round(k))<.06?'pixelated':'auto'}new ResizeObserver(fit).observe(cv);
 
 /* ---------- 音 ---------- */
-let ac=null,on=true,nb=null,step=0,nextT=0,tune=0;
+/* 本編「ぼぎだぢ」のゲームセンターの台の中で開いたとき(field/app/arcade.js)。?in=1&vol=本編の音量(0〜5) */
+const Q=new URLSearchParams(location.search),IN=Q.has('in')&&parent!==self,tellOut=m=>{if(IN)parent.postMessage({bogiArcade:m},'*')};
+let ac=null,on=!(IN&&Q.get('vol')==='0'),nb=null,step=0,nextT=0,tune=0;
 function tone(f,d,ty='square',v=.05,t=0,to){if(!ac||!on)return;const o=ac.createOscillator(),g=ac.createGain(),s=Math.max(ac.currentTime,t);o.type=ty;o.frequency.setValueAtTime(f,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(v,s);g.gain.linearRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}
 function noise(d,v=.08,t=0){if(!ac||!on)return;if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nb.getChannelData(0);let h=0;for(let i=0;i<a.length;i++){if(i%6===0)h=Math.random()*2-1;a[i]=h}}
  const o=ac.createBufferSource(),g=ac.createGain(),s=Math.max(ac.currentTime,t);o.buffer=nb;g.gain.setValueAtTime(v,s);g.gain.linearRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}
@@ -239,6 +241,10 @@ const mf=m=>440*2**((m-69)/12);
 setInterval(()=>{if(!ac||!on||document.hidden){nextT=0;return}const N=TUNES[tune],dt=30/N.b;if(nextT<ac.currentTime)nextT=ac.currentTime+.05;
  while(nextT<ac.currentTime+.25){const i=step%32,l=N.L[i];if(l){tone(mf(l),dt*1.3,'square',.022,nextT);tone(mf(l-(step%64<32?5:12)),dt*.7,'square',.011,nextT)}
   if(i%2===0&&N.B[i>>1])tone(mf(N.B[i>>1]),dt*1.7,'triangle',.07,nextT);if(i%4===2&&tune<2)noise(.04,.025,nextT);step++;nextT+=dt}},80);
+
+if(!on)$('snd').textContent='SELECT 消音';
+if(IN){document.body.classList.add('in');const b=$('quit');let t=0;b.hidden=false;
+ b.onclick=()=>{if(t)return tellOut('close');b.textContent='もう一度で終了';t=setTimeout(()=>{t=0;b.textContent='やめる'},3000)}}
 
 /* ---------- 入力と窓 ---------- */
 let H=null;
@@ -647,4 +653,4 @@ async function main(){try{saved=saved||localStorage.getItem(KEY)}catch(e){}
   const m=await menu('<p>ミッションを選ぶ</p>',['おまかせ',...MIS.map(m=>m.name)]);if(m<0)continue;
   setup([a,1-a],[false,r[0]==='1'],m?m-1:rnd(6),rnd(8),[s0,s1],rnd(3),[ra,r1]);title=false;$('logo').hidden=true;makeBg();hud();
   await menu(`<p>ミッション <em>${MIS[G.mis].name}</em> 配置 <em>${DEP[G.dep].name}</em></p><p>方針 ${[0,1].map(s=>ARMY[G.army[s]].short+'=<em>'+ST[G.st[s]].name+'</em>').join(' ')}</p><p>戦場 <em>${TW[G.twist].name}</em> : ${TW[G.twist].t}</p><p>先攻は <em>${ARMY[G.army[G.first]].name}</em></p>`,['はじめる'],{one:1,must:1});await battle()}}
-{const h=null;h?.snapshot?.(()=>({saved}));const go=async d=>{if(d?.saved)saved=d.saved;say('<p>よみこみ中…</p>');await loadArt();requestAnimationFrame(loop);main()};h?.ready?h.ready(go):go(h?.data)}
+{const h=null;h?.snapshot?.(()=>({saved}));const go=async d=>{if(d?.saved)saved=d.saved;say('<p>よみこみ中…</p>');await loadArt();requestAnimationFrame(loop);main();tellOut('ready')};h?.ready?h.ready(go):go(h?.data)}

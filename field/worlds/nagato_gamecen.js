@@ -49,6 +49,30 @@ function ngGcDemo(ctx, ox, oy, t) {
   ctx.fillStyle = `rgba(160, 255, 180, ${0.05 + 0.04 * Math.sin(t * 1.3)})`;
   ctx.fillRect(Math.round(ox + 300), Math.round(oy + 163), 54, 28);
 }
+// ぼぎ合戦の台(D1075)の画面 30 × 19。まん中の火へ、両方から寄って、ぶつかって、散る。絵は使わず点で描く
+const NG_GC_GASSEN = [[1, 0], [0, 4], [2, 8]]; // [出おくれ, 段]
+function ngGcGassen(ctx, x, y, t) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const px = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
+  const u = (t % 9) / 9;
+  const go = u < 0.55 ? u / 0.55 : u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.2); // 寄る、ぶつかる、散る
+  px("#39404a", 1, 0, 28, 19);
+  px("#39404a", 0, 1, 30, 17);
+  for (let i = 1; i < 6; i++) px("#434b56", i * 5, 1, 1, 17);
+  const f = Math.floor(t * 6) % 2;
+  px("#7a3a26", 14, 10, 3, 3);
+  px("#ff9a3c", 14, 8, 3, 2);
+  px("#ffe08a", 14 + f, 7, 1, 2);
+  NG_GC_GASSEN.forEach(([late, row], i) => {
+    const d = Math.round(Math.max(0, go * 10 - late));
+    const hop = go > 0 && go < 1 && (Math.floor(t * 5) + i) % 2 ? 1 : 0;
+    px("#ffe08a", 1 + d, 4 + row - hop, 2, 2);
+    px("#ffa8c4", 27 - d, 4 + row - hop, 2, 2);
+  });
+  if (u > 0.55 && u < 0.7 && Math.floor(t * 8) % 2) px("rgba(255, 255, 255, 0.35)", 11, 3, 9, 12);
+  px("rgba(255, 255, 255, 0.08)", 0, 1 + (Math.floor(t * 7) % 17), 30, 1);
+}
 const NG_GAMECEN = {
   tile: T,
   bg: "#1a1210",
@@ -70,7 +94,7 @@ const NG_GAMECEN = {
     // [id, 絵, 物の x(もとの切り抜きの左), 絵の左, 絵の上, 足もと]
     ...[["gcTableL", "tableL", 118, 121, 168, 212], ["gcTableJ", "tableJ", 293, 294, 160, 224], ["gcStoolL", "stoolL", 96, 96, 187, 212], ["gcStoolL2", "stoolL2", 142, 142, 222, 248], ["gcStoolJ", "stoolJ", 314, 314, 217, 244]].map(([id, k, x, ix, y0, base]) => ({
       id, x, y: base, w: 1, h: 1,
-      draw(ctx, sx, sy, t, api) { const im = api.image(`fg_gc_${k}`); if (im) ctx.drawImage(im, sx + ix - x, sy - (base - y0)); },
+      draw(ctx, sx, sy, t, api) { const im = api.image(`fg_gc_${k}`); if (im) ctx.drawImage(im, sx + ix - x, sy - (base - y0)); if (k === "tableL") ngGcGassen(ctx, sx + 23, sy - 38, performance.now() / 1000); },
     })),
     ngRyoCut("gcVend", "bg_gamecen", 434, 204, 46, 320), // 自販機(横向き。部屋の絵ごと頼み直した D813。docs/record/2026-11-20/gc_redo/)
     ngRyoCut("gcBench", "bg_gamecen", 436, 134, 44, 226), // 長いす
@@ -95,6 +119,21 @@ const NG_GAMECEN = {
       interact: (api) => {
         api.sfx("ok");
         api.later(300, () => api.warp("jan", "view"));
+      },
+    },
+    // ぼぎ合戦の台(D1075): ぼぎ雀の左の台。いすの手前に立って調べると、台の中のゲームを開く(app/arcade.js、field/gassen/)
+    {
+      id: "gassen",
+      x: 155,
+      y: 228,
+      iy: 26,
+      w: 1,
+      h: 1,
+      headY: 70,
+      range: 30,
+      interact: (api) => {
+        api.sfx("ok");
+        api.later(300, () => window.bogiArcade.open("./gassen/index.html"));
       },
     },
     // 奥の裏口(裏庭へ D772)。調べたときの動きは nagato_uraniwa.js で決める(優勝するまでは開かない)
