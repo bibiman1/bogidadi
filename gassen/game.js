@@ -28,13 +28,13 @@ const ARMY=[
 {name:'ぴーと呪いの野犬',short:'ぴー',u:[
  {name:'民芸品たち',sp:'daruma',v:['daruma','denden','inu','hato','tora','kobosi'],n:10,M:6,T:3,Sv:5,W:1,Ld:7,OC:2,g:{name:'豆でっぽう',R:18,A:2,H:4,S:4,AP:0,D:1,sus:1},m:{name:'ころがる',A:2,H:4,S:3,AP:0,D:1}},
  {name:'マトリョーシカ',sp:'matryo',v:['matryo','mat2','mat3','mat4','mat2'],n:5,M:7,T:4,Sv:4,inv:5,W:2,Ld:6,OC:1,mel:1,g:{name:'ふた投げ',R:12,A:1,H:3,S:4,AP:0,D:1},m:{name:'中から出る',A:4,H:3,S:5,AP:2,D:1,sus:1}},
- {name:'ぽんぽんカー',sp:'ponpon',n:1,M:6,T:8,Sv:3,W:10,Ld:7,OC:3,veh:1,mel:1,g:{name:'排気管の火',R:18,A:3,H:4,S:8,AP:2,D:3,blast:1},m:{name:'ふみつぶし',A:4,H:3,S:10,AP:2,D:3}},
+ {name:'ぽんぽんカー',sp:'ponpon',n:1,M:6,T:7,Sv:3,W:10,Ld:7,OC:3,veh:1,mel:1,g:{name:'排気管の火',R:18,A:3,H:4,S:8,AP:2,D:2,blast:1},m:{name:'ふみつぶし',A:4,H:3,S:10,AP:2,D:2}},
  {name:'ぴー',sp:'pi',n:1,M:8,T:5,Sv:4,inv:4,W:6,Ld:5,OC:1,hero:1,mel:1,g:{name:'いじわる',R:12,A:4,H:2,S:5,AP:1,D:1},m:{name:'じゃま',A:6,H:2,S:6,AP:2,D:2}},
  {name:'燃料はこび',sp:'fueler',n:8,M:10,T:3,Sv:6,W:1,Ld:8,OC:1,fly:1,g:{name:'木の葉',R:12,A:1,H:4,S:3,AP:0,D:1},m:{name:'かごぶつけ',A:2,H:4,S:3,AP:0,D:1}},
  {name:'赤べこ',sp:'akabeko',n:1,M:8,T:7,Sv:4,W:7,Ld:7,OC:1,veh:1,back:1,g:{name:'ブロワー',R:18,A:6,H:4,S:6,AP:2,D:2,blast:1},m:{name:'首ふり',A:2,H:4,S:5,AP:0,D:1}},
  {name:'こけしレーサー',sp:'kokeshi',n:3,M:8,T:5,Sv:3,W:3,Ld:7,OC:1,mel:1,g:{name:'はね石',R:12,A:1,H:4,S:4,AP:0,D:1},m:{name:'全開',A:3,H:3,S:6,AP:1,D:2,lance:1}}]}];
 /* 点数 / 紹介文 */
-const COST=[[80,115,145,90,65,75,45,75],[70,115,170,75,45,90,95]];
+const COST=[[80,115,145,90,65,75,45,75],[70,115,155,75,45,90,95]];
 const LORE=[[
  ['主力兵','古い命令に従い、今も機体を整備している笹野一刀彫。火の番に向く。'],
  ['突撃兵','怒れる南部鉄器。とても硬く、ぶつかると重い。大物の相手もできる。'],
