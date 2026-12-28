@@ -237,17 +237,20 @@ function tone(f,d,ty='square',v=.05,t=0,to){if(!ac||!on)return;const o=ac.create
 function noise(d,v=.08,t=0){if(!ac||!on)return;if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nb.getChannelData(0);let h=0;for(let i=0;i<a.length;i++){if(i%6===0)h=Math.random()*2-1;a[i]=h}}
  const o=ac.createBufferSource(),g=ac.createGain(),s=Math.max(ac.currentTime,t);o.buffer=nb;g.gain.setValueAtTime(v,s);g.gain.linearRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}
 const sfx={mv:()=>tone(520,.03),ok:()=>{tone(660,.05);tone(990,.08,'square',.05,ac?ac.currentTime+.05:0)},no:()=>tone(200,.1),dice:()=>{for(let i=0;i<5;i++)noise(.03,.06,ac?ac.currentTime+i*.05:0)},shot:()=>{noise(.18,.12);tone(700,.15,'square',.05,0,90)},hit:()=>{noise(.3,.16);tone(160,.25,'triangle',.18,0,40)},step:()=>tone(130,.04,'triangle',.12)};
-/* 声(D1080〜D1082)。軍勢の大将がしゃべる。前の声が残っていたら、終わりを待つ(長ければ止める)。音がなくても、字は出す */
-const VO=[{select:['おまえが。おまえが。おれが。',1.5],fire:['とった。ひ、とった。',1.3],charge:['つっこめ。',.7],down:['あー。',.6]},
- {select:['なんだこれは！',1],win:['とどめだ！！',1.1],charge:['したがぴりぴりするな！！',1.6],down:['古タイヤを・・よ・・こせ・・・',2.9]}],VB={};
+/* 声(D1080〜D1084)。軍勢の大将がしゃべる。[ファイル, 字, 秒]。2つある場面は、かわるがわる。前の声が残っていたら、終わりを待つ(長ければ止める)。音がなくても、字は出す */
+const VO=[{select:[['select','おまえが。おまえが。おれが。',1.5],['select2','おまえが',1.3]],fire:[['fire','とった。ひ、とった。',1.3],['fire2','ひをとった',1.1]],charge:[['charge','つっこめ。',.7],['charge2','つっこめ',.7]],down:[['down','あー。',.6],['down2','あー',1.1]],
+  win:[['win','はー',1.1]],shoot:[['shoot','あたれ',.6]],shock:[['shock','はっ！！',.6]],vict:[['vict','はははは',.8]],lose:[['lose','あ゛あ゛あ゛あ゛あ゛あ゛あ゛あ゛',3.8]]},
+ {select:[['select','なんだこれは！',1],['select2','おまえが',1]],win:[['win','とどめだ！！',1.1],['win2','とどめだ！！！',1.1]],charge:[['charge','したがぴりぴりするな！！',1.6],['charge2','みなごろしだ！',1.4]],down:[['down','古タイヤを・・よ・・こせ・・・',2.9],['down2','あ゛あ゛あ゛あ゛あ゛あ゛あ゛あ゛',2.5]],
+  fire:[['fire','あ゛ついな！！',1.8]],shoot:[['shoot','ぶちころ！！',1.5]],far:[['far','ひきょうもの！！',1.4]],shock:[['shock','ああああああああ',2.6]],vict:[['vict','ざまあねえな！！',1.6]],lose:[['lose','おぼえていろよ！！',1.8]]}],VB={},VN={};
 let vEnd=0,vSrc=null,vT=[],vSaid={};
-function loadVo(){VO.forEach((L,a)=>{for(const k in L){const n=['ki','pi'][a]+'_'+k;fetch(`v_${n}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(b=>{VB[n]=b}).catch(()=>{})}})}
+function loadVo(){VO.forEach((L,a)=>{for(const [k] of Object.values(L).flat()){const n=['ki','pi'][a]+'_'+k;fetch(`v_${n}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(b=>{VB[n]=b}).catch(()=>{})}})}
 /* s: どちらの番手か / once: 1ターンに1回だけ */
-function voice(s,k,once){const a=G.army[s],v=VO[a][k];if(FAST||!v)return;if(once){const q=[G.round,G.turn,s].join();if(vSaid[k]===q)return;vSaid[k]=q}
- const now=performance.now()/1000;let w=Math.max(0,vEnd-now);if(w>1.6){w=0;hush()}vEnd=now+w+v[1]+.1;
- vT.push(setTimeout(()=>{const e=$('koe');e.innerHTML=`<span style="color:${HUE[a]}">${ARMY[a].short}</span>「${v[0]}」`;e.hidden=false;
-  const b=VB[(a?'pi_':'ki_')+k];if(ac&&on&&b){const o=ac.createBufferSource(),g=ac.createGain();o.buffer=b;g.gain.value=.6;o.connect(g).connect(ac.destination);o.start();vSrc=o}},w*1000),
-  setTimeout(()=>{if(performance.now()/1000>=vEnd-.05)$('koe').hidden=true},(w+v[1]+.9)*1000))}
+function voice(s,k,once){const a=G.army[s],L=VO[a][k];if(FAST||!L)return;if(once){const q=[G.round,G.turn,s].join();if(vSaid[k]===q)return;vSaid[k]=q}
+ const q=a+k,i=VN[q]=((VN[q]??Math.random()*L.length|0)+1)%L.length,v=L[i];
+ const now=performance.now()/1000;let w=Math.max(0,vEnd-now);if(w>2){w=0;hush()}vEnd=now+w+v[2]+.1;
+ vT.push(setTimeout(()=>{const e=$('koe');e.innerHTML=`<span style="color:${HUE[a]}">${ARMY[a].short}</span>「${v[1]}」`;e.hidden=false;
+  const b=VB[(a?'pi_':'ki_')+v[0]];if(ac&&on&&b){const o=ac.createBufferSource(),g=ac.createGain();o.buffer=b;g.gain.value=.6;o.connect(g).connect(ac.destination);o.start();vSrc=o}},w*1000),
+  setTimeout(()=>{if(performance.now()/1000>=vEnd-.05)$('koe').hidden=true},(w+v[2]+.9)*1000))}
 function hush(){vT.forEach(clearTimeout);vT=[];vEnd=0;if(vSrc)try{vSrc.stop()}catch(e){}vSrc=null;$('koe').hidden=true}
 const TUNES=[{b:88,L:[64,0,67,0,69,0,67,64,62,0,64,0,60,0,0,0,57,0,60,0,62,0,64,0,67,0,64,62,60,0,0,0],B:[48,55,52,55,45,52,48,52,41,48,45,48,43,50,48,55]},
  {b:112,L:[69,0,69,67,69,0,64,0,67,0,67,64,62,0,0,0,64,0,64,62,64,0,57,0,60,0,62,64,62,0,0,0],B:[45,52,45,52,43,50,43,50,45,52,40,47,41,48,43,50]},
@@ -304,7 +307,7 @@ function hud(ph){if(ph!=null)G.ph=ph;$('t0').textContent=`${ARMY[G.army[0]].shor
 
 /* ---------- 戦闘 ---------- */
 async function attack(a,d,w,mel,o={}){const q=calc(a,d,w,mel,o),n0=d.n,S=scene={a,d,mel,dn:d.n,rows:[],fx:0,hit:0};chosen=null;
- const head=`<p>${nm(a)}の<em>${w.name}</em></p>`;say(head+(q.av?'<p><em>車に特効!</em></p>':'')+(o.duck?'<small>相手はつぶれてふんばっている</small>':''));if(mel)sfx.step();else sfx.shot();S.fx=20;await wait(650);
+ const head=`<p>${nm(a)}の<em>${w.name}</em></p>`;say(head+(q.av?'<p><em>車に特効!</em></p>':'')+(o.duck?'<small>相手はつぶれてふんばっている</small>':''));if(mel)sfx.step();else{sfx.shot();if(Math.random()<.35)voice(a.s,'shoot')}S.fx=20;await wait(650);
  const roll=async(n,need,label)=>{const v=Array.from({length:n},d6);S.rows.push({v,need,roll:FAST?0:12});sfx.dice();say(head+label);await wait(520);return v};
  const f=(l,t,n,k)=>`<p>${l} ${n}+ : ${t}個 → <em>${k}</em></p>`;let log='';
  let h=await roll(q.at,q.h,'<p>ヒットロール…</p>');
@@ -369,7 +372,7 @@ async function charge(u,pickT){u.tried=1;let r=chRoll();const line=()=>`<p>${nm(
  let o=chargeOpts(u,r.n);
  if(!o.m.size&&strat(u,3)){let y;if(G.cpu[u.s])y=G.cp[u.s]>1;else y=(await menu(line()+'<p>どの相手にも届かない</p>',['あきらめる','もういっぺん(1CP)']))===1;
   if(y){await spend(u,3,2);r=chRoll();await tell(line(),900);o=chargeOpts(u,r.n)}}
- if(!o.m.size)return tell(line()+'<p>突撃失敗…</p>',900);
+ if(!o.m.size){voice(u.s,'far');return tell(line()+'<p>突撃失敗…</p>',900)}
  let t;while(!(t=await pickT([...o.m.keys()]))){if(G.cpu[u.s]||await menu(line(),['相手を選びなおす','突撃しない'],{one:1})===1)return}voice(u.s,'charge');await walk(u,o.m.get(t).k,o.P);u.chg=1;sfx.hit();await tell(`<p>${nm(u)}が${nm(t)}に<em>突撃!</em></p>`,900)}
 async function hCharge(p){let st;for(;;){const u=await pickUnit(alive(p).filter(canCharge),'突撃する部隊を選ぶ',false,{st,end:'突撃しないで進む',btn:1});if(!u)return;st=u;
   const r=await menu(info(u),['2D6を振って突撃','突撃しない','もどる']);if(r===1){u.tried=1;continue}if(r!==0)continue;await charge(u,L=>hTarget(L,'突撃の相手を選ぶ(Bでやめる)'))}}
@@ -414,7 +417,7 @@ async function turn(p){G.turn=p;save();G.kt=[];G.own=G.obj.map(holder);for(const
  for(const u of alive(p)){const t=T(u),half=t.n>1?u.n*2<t.n:u.hp*2<t.W;if(!half&&!u.shock)continue;cur={x:u.x,y:u.y};
   if(!u.shock&&strat(u,0)){let y;if(cpu)y=G.obj.some(o=>inObj(o,u))&&G.cp[p]>1;else y=(await menu(`<p>${nm(u)}は半数割れ。びっくりテスト(2D6で${t.Ld}以上)</p>`,['ふつうに振る','へっちゃら(1CP)']))===1;
    if(y){await spend(u,0,3);await tell(`<p>${nm(u)}は、へっちゃらだった!</p>`,1000);continue}}
-  const bl=alive(p).some(v=>T(v).bell&&dist(u,v)<=6)?1:0,a=d6(),b=d6(),n=a+b-(G.twist===3?1:0)+bl,was=u.shock;u.shock=n>=t.Ld?0:1;sfx.dice();await tell(`<p>${nm(u)}のびっくりテスト: ${a}+${b}${G.twist===3?'-1':''}${bl?'+1(鐘)':''} = ${n} (${t.Ld}以上)</p><p><em>${u.shock?(was?'まだびっくりしている':'びっくりした! OCが0に'):(was?'立ち直った!':'成功')}</em></p>`,1700)}
+  const bl=alive(p).some(v=>T(v).bell&&dist(u,v)<=6)?1:0,a=d6(),b=d6(),n=a+b-(G.twist===3?1:0)+bl,was=u.shock;u.shock=n>=t.Ld?0:1;sfx.dice();if(u.shock&&!was)voice(p,'shock');await tell(`<p>${nm(u)}のびっくりテスト: ${a}+${b}${G.twist===3?'-1':''}${bl?'+1(鐘)':''} = ${n} (${t.Ld}以上)</p><p><em>${u.shock?(was?'まだびっくりしている':'びっくりした! OCが0に'):(was?'立ち直った!':'成功')}</em></p>`,1700)}
  cur=null;if(G.round>1&&!(G.round===(G.R||5)&&second))await score(p);
  const run=async(i,h,a,has)=>{if(over())return;hud(i);if(has&&!alive(p).some(has))return;await show({k:'phase',a:G.army[p],h:PH[i]+'フェイズ'},`<p><em>${PH[i]}フェイズ</em></p><small>${PHT[i]}</small>`,850);await(cpu?a:h)(p)};
  await run(1,hMove,aiMove);await run(2,hShoot,aiShoot,u=>targets(u).length);await run(3,hCharge,aiCharge,canCharge);
@@ -423,7 +426,7 @@ async function turn(p){G.turn=p;save();G.kt=[];G.own=G.obj.map(holder);for(const
 async function battle(){title=false;hush();vSaid={};$('logo').hidden=true;tune=1;step=0;makeBg();hud();
  while(G.round<=(G.R||5)&&!over()){if(G.ti===0)await midEvent();while(G.ti<2&&!over()){await turn(G.ti?1-G.first:G.first);G.ti++}G.ti=0;G.round++}
  store(null);G.round=Math.min(G.R||5,G.round);hud();const a=[0,1].map(s=>alive(s).length),w=!a[0]?1:!a[1]?0:G.vp[0]>G.vp[1]?0:G.vp[1]>G.vp[0]?1:-1;G.win=w;if(FAST)return w;
- tune=0;await menu(`<p>おしまい ${G.vp[0]} 対 ${G.vp[1]}</p><p><em>${w<0?'引き分け':ARMY[G.army[w]].name+'の勝ち!'}</em></p><p>${w<0?'火はもえている。もういっぺん、やる。':['勝った。なんの勝ちかは、だれも知らない。','ぴーは、じゃまができて満足した。'][G.army[w]]}</p>`,[G.camp!=null?'つづき':'タイトルへ'],{one:1,must:1});return w}
+ tune=0;hush();if(w>=0){voice(w,'vict');voice(1-w,'lose')}await menu(`<p>おしまい ${G.vp[0]} 対 ${G.vp[1]}</p><p><em>${w<0?'引き分け':ARMY[G.army[w]].name+'の勝ち!'}</em></p><p>${w<0?'火はもえている。もういっぺん、やる。':['勝った。なんの勝ちかは、だれも知らない。','ぴーは、じゃまができて満足した。'][G.army[w]]}</p>`,[G.camp!=null?'つづき':'タイトルへ'],{one:1,must:1});hush();return w}
 
 /* ---------- 図鑑と編成 ---------- */
 const wl=(w,m)=>`<em>${w.name}</em><br>${wstat(w,m,w.R)}`;
