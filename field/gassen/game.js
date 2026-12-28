@@ -237,6 +237,18 @@ function tone(f,d,ty='square',v=.05,t=0,to){if(!ac||!on)return;const o=ac.create
 function noise(d,v=.08,t=0){if(!ac||!on)return;if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nb.getChannelData(0);let h=0;for(let i=0;i<a.length;i++){if(i%6===0)h=Math.random()*2-1;a[i]=h}}
  const o=ac.createBufferSource(),g=ac.createGain(),s=Math.max(ac.currentTime,t);o.buffer=nb;g.gain.setValueAtTime(v,s);g.gain.linearRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}
 const sfx={mv:()=>tone(520,.03),ok:()=>{tone(660,.05);tone(990,.08,'square',.05,ac?ac.currentTime+.05:0)},no:()=>tone(200,.1),dice:()=>{for(let i=0;i<5;i++)noise(.03,.06,ac?ac.currentTime+i*.05:0)},shot:()=>{noise(.18,.12);tone(700,.15,'square',.05,0,90)},hit:()=>{noise(.3,.16);tone(160,.25,'triangle',.18,0,40)},step:()=>tone(130,.04,'triangle',.12)};
+/* 声(D1080〜D1082)。軍勢の大将がしゃべる。前の声が残っていたら、終わりを待つ(長ければ止める)。音がなくても、字は出す */
+const VO=[{select:['おまえが。おまえが。おれが。',1.5],fire:['とった。ひ、とった。',1.3],charge:['つっこめ。',.7],down:['あー。',.6]},
+ {select:['なんだこれは！',1],win:['とどめだ！！',1.1],charge:['したがぴりぴりするな！！',1.6],down:['古タイヤを・・よ・・こせ・・・',2.9]}],VB={};
+let vEnd=0,vSrc=null,vT=[],vSaid={};
+function loadVo(){VO.forEach((L,a)=>{for(const k in L){const n=['ki','pi'][a]+'_'+k;fetch(`v_${n}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(b=>{VB[n]=b}).catch(()=>{})}})}
+/* s: どちらの番手か / once: 1ターンに1回だけ */
+function voice(s,k,once){const a=G.army[s],v=VO[a][k];if(FAST||!v)return;if(once){const q=[G.round,G.turn,s].join();if(vSaid[k]===q)return;vSaid[k]=q}
+ const now=performance.now()/1000;let w=Math.max(0,vEnd-now);if(w>1.6){w=0;hush()}vEnd=now+w+v[1]+.1;
+ vT.push(setTimeout(()=>{const e=$('koe');e.innerHTML=`<span style="color:${HUE[a]}">${ARMY[a].short}</span>「${v[0]}」`;e.hidden=false;
+  const b=VB[(a?'pi_':'ki_')+k];if(ac&&on&&b){const o=ac.createBufferSource(),g=ac.createGain();o.buffer=b;g.gain.value=.6;o.connect(g).connect(ac.destination);o.start();vSrc=o}},w*1000),
+  setTimeout(()=>{if(performance.now()/1000>=vEnd-.05)$('koe').hidden=true},(w+v[1]+.9)*1000))}
+function hush(){vT.forEach(clearTimeout);vT=[];vEnd=0;if(vSrc)try{vSrc.stop()}catch(e){}vSrc=null;$('koe').hidden=true}
 const TUNES=[{b:88,L:[64,0,67,0,69,0,67,64,62,0,64,0,60,0,0,0,57,0,60,0,62,0,64,0,67,0,64,62,60,0,0,0],B:[48,55,52,55,45,52,48,52,41,48,45,48,43,50,48,55]},
  {b:112,L:[69,0,69,67,69,0,64,0,67,0,67,64,62,0,0,0,64,0,64,62,64,0,57,0,60,0,62,64,62,0,0,0],B:[45,52,45,52,43,50,43,50,45,52,40,47,41,48,43,50]},
  {b:58,L:[69,0,0,0,67,0,64,0,62,0,0,0,0,0,0,0,64,0,0,0,62,0,60,0,57,0,0,0,0,0,0,0],B:[45,0,52,0,43,0,50,0,41,0,48,0,45,0,52,0]}];
@@ -251,8 +263,8 @@ if(IN){document.body.classList.add('in');const b=$('quit');let t=0;b.hidden=fals
 
 /* ---------- 入力と窓 ---------- */
 let H=null;
-function press(k){if(!ac){try{ac=new (self.AudioContext||self.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();
- if(k==='E'){on=!on;$('snd').textContent=on?'SELECT 音':'SELECT 消音';return}
+function press(k){if(!ac){try{ac=new (self.AudioContext||self.webkitAudioContext)();loadVo()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();
+ if(k==='E'){on=!on;if(!on&&vSrc)try{vSrc.stop()}catch(e){}$('snd').textContent=on?'SELECT 音':'SELECT 消音';return}
  if(!$('stat').hidden){if(k==='U'||k==='D')$('stat').scrollTop+=k==='U'?-70:70;else if(k)$('stat').hidden=true;return}
  if(!$('help').hidden){if(k==='U'||k==='D')$('help').scrollTop+=k==='U'?-60:60;else $('help').hidden=true;return}
  if(H)H(k)}
@@ -303,7 +315,7 @@ async function attack(a,d,w,mel,o={}){const q=calc(a,d,w,mel,o),n0=d.n,S=scene={
   if(wo){const sv=await roll(wo,q.sv,log+'<p>セーブロール…</p>'),fail=sv.filter(v=>v<q.sv).length;log+=q.sv>6?'<p>セーブ不可</p>':f('セーブ',wo,q.sv,fail+'失敗');
    for(let i=0;i<fail&&d.n>0;i++){dm+=Math.min(q.D,d.hp);dead+=hurt(d,q.D)}
    if(fail){sfx.hit();S.hit=14;S.dmg=dm}}}
- S.dn=d.n;const wiped=d.n<1;const kp=G.st[a.s]===1?5:2;if(wiped){G.vp[a.s]+=kp;note(a.s,`${T(d).name}をころばせた +${kp}点`);if(a.s===G.turn)G.kt.push(!!(T(d).veh||T(d).hero))}
+ S.dn=d.n;const wiped=d.n<1;const kp=G.st[a.s]===1?5:2;if(wiped){voice(a.s,'win');voice(d.s,'down');G.vp[a.s]+=kp;note(a.s,`${T(d).name}をころばせた +${kp}点`);if(a.s===G.turn)G.kt.push(!!(T(d).veh||T(d).hero))}
  say(head+log+`<p>${dm?`${dm}ダメージ${dead&&T(d).n>1?`、${dead}体ころんだ`:''}`:'ダメージなし'}${wiped?` <em>${T(d).name}はみんなころんだ! +${kp}点</em>`:''}</p>`);$('msg').scrollTop=999;
  await wait(wiped?2300:1500);scene=null;hud()}
 const strat=(u,ph)=>G.cp[u.s]>0&&!u.shock&&u.st!==G.round+'-'+G.turn+'-'+ph;
@@ -319,18 +331,18 @@ async function engage(a,d,mel){/* 攻撃前の作戦確認 */const w=mel?T(a).m:
  await attack(a,d,w,mel,o);return true}
 
 /* ---------- 移動 ---------- */
-async function walk(u,k,P){const path=[];let q=k;while(q!=null&&q!==K(u.x,u.y)){path.unshift(q);q=P.get(q)}
+async function walk(u,k,P){const path=[],had=G.obj.map(holder);let q=k;while(q!=null&&q!==K(u.x,u.y)){path.unshift(q);q=P.get(q)}
  if(!FAST){anim={u,x:u.x,y:u.y};for(const s of path){const X=s%16,Y=s>>4,x0=anim.x,y0=anim.y;sfx.step();for(let i=1;i<=4;i++){anim.x=x0+(X-x0)*i/4;anim.y=y0+(Y-y0)*i/4;await new Promise(r=>setTimeout(r,28))}}anim=null}
- u.x=k%16;u.y=k>>4}
+ u.x=k%16;u.y=k>>4;if(G.obj.some((o,i)=>had[i]!==u.s&&holder(o)===u.s))voice(u.s,'fire',1)}
 async function retreatRisk(u){if(!u.shock)return;const v=Array.from({length:u.n},d6),b=v.filter(x=>x<3).length;for(let i=0;i<b;i++)hurt(u,1);
- if(u.n<1)G.vp[1-u.s]+=2;hud();await tell(`<p>${nm(u)}はびっくりしたまま離脱。${b?`<em>${b}ダメージ</em>`:'無事だった'}${u.n<1?' みんなころんだ!':''}</p>`)}
+ if(u.n<1){G.vp[1-u.s]+=2;voice(u.s,'down')}hud();await tell(`<p>${nm(u)}はびっくりしたまま離脱。${b?`<em>${b}ダメージ</em>`:'無事だった'}${u.n<1?' みんなころんだ!':''}</p>`)}
 async function sysMenu(end){for(;;){const r=await menu(`<p>${PH[G.ph]}フェイズ</p>`,['つづける',end||'フェイズを終える','戦況','あそびかた']);
   if(r===1)return true;if(r===2){openStat();return false}
   else{if(r===3)openHelp();return false}}}
 /* o.st: はじめのカーソル / o.done: もう動かした部隊(選べるが、矢印は出さない) / o.end: フェイズを終える文。o.btn ならボタンでも出す */
 async function pickUnit(list,hint,must,o={}){chosen=null;if(!list.length)return null;if(must&&list.length===1)return chosen=list[0];const all=[...list,...(o.done||[])],st=all.includes(o.st)?o.st:list[0];
  for(;;){glow=new Set(list.map(u=>K(u.x,u.y)));const r=await pick(new Set(all.map(u=>K(u.x,u.y))),st,p=>{const u=at(p.x,p.y);return u&&list.includes(u)?info(u):u&&all.includes(u)?`<p>${nm(u)}は、もう決めた</p><p><em>選ぶと、移動をやりなおせる</em></p>`:here(p)+`<p><em>${hint}</em></p>`},o.btn&&o.end);glow=null;
-  if(r==='X')return null;if(r&&r!=='S')return chosen=at(r.x,r.y);if(must)continue;if(await sysMenu(o.end))return null}}
+  if(r==='X')return null;if(r&&r!=='S'){chosen=at(r.x,r.y);voice(chosen.s,'select',1);return chosen}if(must)continue;if(await sysMenu(o.end))return null}}
 
 /* ---------- 人間のフェイズ ---------- */
 /* done: 決めた部隊 → もとの場所(やりなおし用。びっくりしたまま離脱した部隊は、ダイスを振ったので null) */
@@ -358,7 +370,7 @@ async function charge(u,pickT){u.tried=1;let r=chRoll();const line=()=>`<p>${nm(
  if(!o.m.size&&strat(u,3)){let y;if(G.cpu[u.s])y=G.cp[u.s]>1;else y=(await menu(line()+'<p>どの相手にも届かない</p>',['あきらめる','もういっぺん(1CP)']))===1;
   if(y){await spend(u,3,2);r=chRoll();await tell(line(),900);o=chargeOpts(u,r.n)}}
  if(!o.m.size)return tell(line()+'<p>突撃失敗…</p>',900);
- let t;while(!(t=await pickT([...o.m.keys()]))){if(G.cpu[u.s]||await menu(line(),['相手を選びなおす','突撃しない'],{one:1})===1)return}await walk(u,o.m.get(t).k,o.P);u.chg=1;sfx.hit();await tell(`<p>${nm(u)}が${nm(t)}に<em>突撃!</em></p>`,900)}
+ let t;while(!(t=await pickT([...o.m.keys()]))){if(G.cpu[u.s]||await menu(line(),['相手を選びなおす','突撃しない'],{one:1})===1)return}voice(u.s,'charge');await walk(u,o.m.get(t).k,o.P);u.chg=1;sfx.hit();await tell(`<p>${nm(u)}が${nm(t)}に<em>突撃!</em></p>`,900)}
 async function hCharge(p){let st;for(;;){const u=await pickUnit(alive(p).filter(canCharge),'突撃する部隊を選ぶ',false,{st,end:'突撃しないで進む',btn:1});if(!u)return;st=u;
   const r=await menu(info(u),['2D6を振って突撃','突撃しない','もどる']);if(r===1){u.tried=1;continue}if(r!==0)continue;await charge(u,L=>hTarget(L,'突撃の相手を選ぶ(Bでやめる)'))}}
 
@@ -369,7 +381,7 @@ function aiScore(u,k,adv){const p={x:k%16,y:k>>4},t=T(u);let s=Math.random()*.25
  const x=u.x,y=u.y,still=u.still;u.x=p.x;u.y=p.y;u.still=x===p.x&&y===p.y;if(!adv){let m=0;for(const e of foes(u))if(canHit(u,e))m=Math.max(m,val(u,e,false));s+=m*(t.mel?1.5:4)}
  const near=Math.min(...foes(u).map(e=>dist(p,e)));if(t.mel)s-=near*.3;else if(near<7)s-=1.2;if(covered(u))s+=.8;u.x=x;u.y=y;u.still=still;return s}
 function aiBest(u,b,adv){const R=reach(u,b);let k=K(u.x,u.y),m=-1e9;for(const q of R.D.keys()){const s=aiScore(u,q,adv);if(s>m){m=s;k=q}}return{k,m,P:R.P}}
-async function aiMove(p){for(const u of alive(p).sort((a,b)=>T(b).OC*b.n-T(a).OC*a.n)){cur={x:u.x,y:u.y};
+async function aiMove(p){for(const u of alive(p).sort((a,b)=>T(b).OC*b.n-T(a).OC*a.n)){cur={x:u.x,y:u.y};voice(p,'select',1);
   if(engaged(u)){const e=foes(u).find(e=>adj(u,e));if(T(u).mel||T(u).veh||u.shock||val(e,u,true)<.5){u.still=1;continue}const B=aiBest(u,T(u).M);if(B.k===K(u.x,u.y)){u.still=1;continue}cur=null;u.fb=1;await tell(`<p>${nm(u)}は離脱した</p>`,500);await walk(u,B.k,B.P);continue}
   const B=aiBest(u,T(u).M),A=aiBest(u,T(u).M+3,true);let C=B;
   if(A.m>B.m+1.6){const d=d6()+(G.twist===6?2:0);u.adv=1;C=aiBest(u,T(u).M+d,true);say(`<p>${nm(u)}は全力移動! (+${d}")</p>`)}else say(`<p>${nm(u)}が動く</p>`);
@@ -408,7 +420,7 @@ async function turn(p){G.turn=p;save();G.kt=[];G.own=G.obj.map(holder);for(const
  await run(1,hMove,aiMove);await run(2,hShoot,aiShoot,u=>targets(u).length);await run(3,hCharge,aiCharge,canCharge);
  if(!over()&&alive().some(engaged)){hud(4);await show({k:'phase',a:G.army[p],h:'白兵フェイズ'},`<p><em>白兵フェイズ</em></p><small>${PHT[4]}</small>`,850);await fight(p)}
  await cash(p);if(!over()&&G.round===(G.R||5)&&second)await score(p)}
-async function battle(){title=false;$('logo').hidden=true;tune=1;step=0;makeBg();hud();
+async function battle(){title=false;hush();vSaid={};$('logo').hidden=true;tune=1;step=0;makeBg();hud();
  while(G.round<=(G.R||5)&&!over()){if(G.ti===0)await midEvent();while(G.ti<2&&!over()){await turn(G.ti?1-G.first:G.first);G.ti++}G.ti=0;G.round++}
  store(null);G.round=Math.min(G.R||5,G.round);hud();const a=[0,1].map(s=>alive(s).length),w=!a[0]?1:!a[1]?0:G.vp[0]>G.vp[1]?0:G.vp[1]>G.vp[0]?1:-1;G.win=w;if(FAST)return w;
  tune=0;await menu(`<p>おしまい ${G.vp[0]} 対 ${G.vp[1]}</p><p><em>${w<0?'引き分け':ARMY[G.army[w]].name+'の勝ち!'}</em></p><p>${w<0?'火はもえている。もういっぺん、やる。':['勝った。なんの勝ちかは、だれも知らない。','ぴーは、じゃまができて満足した。'][G.army[w]]}</p>`,[G.camp!=null?'つづき':'タイトルへ'],{one:1,must:1});return w}
