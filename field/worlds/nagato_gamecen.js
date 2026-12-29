@@ -106,6 +106,26 @@ function ngGcSuzume(ctx, x, y, t) {
   px("#7fa03c", kx + 1, 16, 1, 1);
   px("#ffe08a", kx, 9 - (Math.floor(t * 14) % 8), 3, 1);
 }
+// ポックメンの台(D1105、奥の右から 2 番め)の画面 30 × 21。光る線の町で、3 人つながったポックメンを、紫のおばけが光の壁を残しながら追う
+function ngGcPocmen(ctx, x, y, t) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const px = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
+  px("#04060f", 1, 0, 29, 21);
+  px("#04060f", 0, 1, 31, 19);
+  for (const [a, b] of [[6, 7], [13, 7], [20, 7], [6, 12], [13, 12], [20, 12]]) { px("#4d8dff", a, b, 5, 3); px("#0a1230", a + 1, b + 1, 3, 1); }
+  const at = (u) => { u = ((u % 72) + 72) % 72; return u < 24 ? [3 + u, 4] : u < 36 ? [27, 4 + u - 24] : u < 60 ? [27 - (u - 36), 17] : [3, 16 - (u - 60)]; };
+  const u = (t * 9) % 72;
+  for (let i = Math.floor(u / 4) + 1; i < 18; i++) { const [a, b] = at(i * 4); px("#8ab4ff", Math.round(a), Math.round(b), 1, 1); }
+  const g = u - 16 + Math.sin(t * 0.7) * 2;
+  for (let i = 1; i < 16; i++) { const [a, b] = at(g - i); px(i < 11 ? "#ff7a1e" : "#8a3a14", Math.round(a), Math.round(b), 1, 1); }
+  const [gx, gy] = at(g).map(Math.round), [kx, ky] = at(u).map(Math.round);
+  px("#965ad6", gx - 1, gy - 1, 3, 3);
+  px("#fff0c8", gx, gy - 1, 1, 1);
+  for (const i of [6, 3]) { const [a, b] = at(u - i); px("#b87a28", Math.round(a) - 1, Math.round(b) - 1, 2, 3); }
+  px("#e6b03c", kx - 1, ky - 1, 3, 3);
+  px("#78141e", kx + 1, ky, 1, Math.floor(t * 6) % 2);
+}
 // ぼぎ札の台(奥の一番左)の画面 30 × 21。緑の台に札が 5 枚、1 枚ずつ裏返り、ときどき、ぴーの札が横切る
 const NG_GC_FUDA = ["#ce4630", "#f9efd0", "#2f4a9a", "#f2c94c", "#24603c"];
 function ngGcFuda(ctx, x, y, t) {
@@ -138,6 +158,7 @@ const NG_GAMECEN = {
     const bg = api.image("bg_gamecen");
     if (bg) ctx.drawImage(bg, Math.round(ox), Math.round(oy));
     ngGcFuda(ctx, ox + 21, oy + 74, performance.now() / 1000);
+    ngGcPocmen(ctx, ox + 165, oy + 74, performance.now() / 1000);
     ngGcSuzume(ctx, ox + 213, oy + 74, performance.now() / 1000);
     ngGcDemo(ctx, ox, oy, performance.now() / 1000);
   },
@@ -210,6 +231,21 @@ const NG_GAMECEN = {
       interact: (api) => {
         api.sfx("ok");
         api.later(300, () => window.bogiArcade.open("./bogifuda/index.html", "ぼぎ札"));
+      },
+    },
+    // ポックメンの台(D1102): 奥の 5 台の右から 2 番め(field/pocmen/)
+    {
+      id: "pocmen",
+      x: 180,
+      y: 134,
+      iy: 26,
+      w: 1,
+      h: 1,
+      headY: 70,
+      range: 30,
+      interact: (api) => {
+        api.sfx("ok");
+        api.later(300, () => window.bogiArcade.open("./pocmen/index.html", "POCMEN"));
       },
     },
     // すずめおいの台(D1096): 奥の 5 台の右はし。いすの手前に立って調べる(field/suzumeoi/)
