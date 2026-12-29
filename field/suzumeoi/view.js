@@ -50,6 +50,8 @@
   function pause(v) { if (mode === "play") { paused = v; label(); } }
   function quit() { if (mode === "play" && !paused) return pause(true); if (IN && (mode !== "play" || paused)) return tell("close"); toTitle(); label(); }
   function label() { $("bq").textContent = mode === "play" && !paused ? "とめる" : IN ? "台をはなれる" : "タイトル"; $("bq").hidden = !IN && mode === "title"; $("bs").textContent = snd ? "音" : "音なし"; }
+  // コントローラーの B(D1111): 1 回で止まり、もう 1 回で台をはなれる。キーの X・Esc と同じ
+  $("bb").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); wake(); quit(); });
   $("bq").onclick = () => { wake(); quit(); $("bq").blur(); }; $("bs").onclick = () => { snd = !snd; wake(); label(); $("bs").blur(); };
 
   const KM = { ArrowLeft: "l", a: "l", A: "l", ArrowRight: "r", d: "r", D: "r", " ": "a", z: "a", Z: "a", Enter: "a", ArrowUp: "a" };
@@ -136,7 +138,7 @@
       if (Math.floor(tm * 1.6) % 3) text(touch() ? "おすと はじまる" : "Z か クリックで はじまる", W / 2, 166);
     } else if (mode === "over" && g.overT > 1) {
       x.drawImage(art, 0, 150, 149, 40, Math.round((W - 149) / 2), 84, 149, 40); text(`${g.wave}めん  ${g.score}てん`, W / 2, 136); if (g.overT > 2.2 && Math.floor(tm * 1.6) % 3) text("もういちど?", W / 2, 158, "#ffdc78");
-    } else if (paused) { R("rgba(10,4,12,.7)", 0, 116, W, 54); text("とまっている", W / 2, 122, "#ffdc78"); text(touch() ? "おすと つづける" : "Z で つづける", W / 2, 146); }
+    } else if (paused) { R("rgba(10,4,12,.7)", 0, 116, W, 78); text("とまっている", W / 2, 122, "#ffdc78"); text(touch() ? "おすと つづける" : "Z で つづける", W / 2, 146); text(touch() ? "B で やめる" : "X で やめる", W / 2, 170, "#ffb0a0"); }
     else if (g.rest > 0 && g.wave) text(`のこった柿 ${g.fruit.filter(Boolean).length}こ`, W / 2, 128, "#ffdc78");
     else if (banner > 0) { text(`${g.wave}めん`, W / 2, 130, "#ffdc78"); if (g.wave === 1 && !demo) { text("とられた柿は", W / 2, 152); text("うちおとして 受けとめる", W / 2, 170); } }
   }

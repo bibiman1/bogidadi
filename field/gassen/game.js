@@ -260,14 +260,15 @@ setInterval(()=>{if(!ac||!on||document.hidden){nextT=0;return}const N=TUNES[tune
  while(nextT<ac.currentTime+.25){const i=step%32,l=N.L[i];if(l){tone(mf(l),dt*1.3,'square',.022,nextT);tone(mf(l-(step%64<32?5:12)),dt*.7,'square',.011,nextT)}
   if(i%2===0&&N.B[i>>1])tone(mf(N.B[i>>1]),dt*1.7,'triangle',.07,nextT);if(i%4===2&&tune<2)noise(.04,.025,nextT);step++;nextT+=dt}},80);
 
-if(!on)$('snd').textContent='SELECT 消音';
-if(IN){document.body.classList.add('in');const b=$('quit');let t=0;b.hidden=false;
- b.onclick=()=>{if(t)return tellOut('close');b.textContent='もう一度で終了';t=setTimeout(()=>{t=0;b.textContent='やめる'},3000)}}
+if(IN)document.body.classList.add('in');
 
 /* ---------- 入力と窓 ---------- */
 let H=null;
 function press(k){if(!ac){try{ac=new (self.AudioContext||self.webkitAudioContext)();loadVo()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();
- if(k==='E'){on=!on;if(!on&&vSrc)try{vSrc.stop()}catch(e){}$('snd').textContent=on?'SELECT 音':'SELECT 消音';return}
+ /* SELECT(Esc、Shift)でいつでも止まる。A でつづけ、B でやめる(D1111)。左右で音 */
+ const M=$('qm'),qs=()=>{$('qs').textContent='→ 音 '+(on?'あり':'なし')};
+ if(k==='E'){M.hidden=!M.hidden;qs();return}
+ if(!M.hidden){if(k==='A'||k==='S')M.hidden=true;else if(k==='B')IN?tellOut('close'):location.reload();else if(k==='R'||k==='L'){on=!on;if(!on)hush();qs()}return}
  if(!$('stat').hidden){if(k==='U'||k==='D')$('stat').scrollTop+=k==='U'?-70:70;else if(k)$('stat').hidden=true;return}
  if(!$('help').hidden){if(k==='U'||k==='D')$('help').scrollTop+=k==='U'?-60:60;else $('help').hidden=true;return}
  if(H)H(k)}
@@ -275,11 +276,11 @@ document.querySelectorAll('[data-k]').forEach(b=>{let iv;const st=()=>{clearInte
  b.addEventListener('pointerdown',e=>{e.preventDefault();press(b.dataset.k);if('UDLR'.includes(b.dataset.k)){st();let n=0;iv=setInterval(()=>{if(n++>2)press(b.dataset.k)},110)}});
  for(const e of ['pointerup','pointerleave','pointercancel'])b.addEventListener(e,st);
  b.addEventListener('click',e=>{if(e.detail===0)press(b.dataset.k)});b.addEventListener('contextmenu',e=>e.preventDefault())});
-addEventListener('keydown',e=>{const k={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',z:'A',Z:'A',x:'B',X:'B',Escape:'B',Enter:'S',Shift:'E'}[e.key];
+addEventListener('keydown',e=>{const k={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',z:'A',Z:'A',x:'B',X:'B',Escape:'E',Enter:'S',Shift:'E'}[e.key];
  if(!k||e.repeat&&!'UDLR'.includes(k))return;if(e.key==='Enter'&&document.activeElement?.tagName==='BUTTON')return;e.preventDefault();press(k)});
 $('hx').onclick=()=>$('help').hidden=true;
 const say=(h)=>{$('txt').innerHTML=h;$('opts').innerHTML='';$('msg').scrollTop=0};
-const wait=ms=>FAST?Promise.resolve():new Promise(r=>{let done=()=>{clearTimeout(t);H=null;r()};const t=setTimeout(done,ms);H=k=>{if(k==='A')done()}});
+const wait=ms=>FAST?Promise.resolve():new Promise(r=>{let done=()=>{clearTimeout(t);H=null;r()};const f=()=>{if($('qm').hidden)done();else t=setTimeout(f,200)};let t=setTimeout(f,ms);H=k=>{if(k==='A')done()}});
 const tell=(h,ms=1300)=>{say(h);return wait(ms)};
 const cards=p=>`<p>任務カード</p><small>${G.hand[p].map(i=>`<em>${CARD[i].name}</em> ${CARD[i].v}点: ${CARD[i].t}`).join('<br>')||'なし'}</small>`;
 function menu(h,items,o={}){say(h);const E=$('opts');E.className=o.one?'one':'';let i=o.i||0,idle;
@@ -607,7 +608,7 @@ function fillLists(){const row=(n,t,x='')=>`<p class="cd"><b>${n}</b> ${x}<br><s
  ['作戦(1CP)','<p><small>同じ部隊には、1フェイズに1回。CPは、指揮フェイズごとに1ふえる。後攻は1CP多くはじまる</small></p>'+R(STRN.map((n,i)=>[n,STRT[i][0]+STRT[i][1]]))],
  ['ダイスと数字',R([['3+','1個のダイスで、3以上が出れば成功'],['1 ヒット','当たるか。武器の目(3+など)以上'],['2 ウーンズ','効くか。攻撃のSが相手のTの2倍で2+、上なら3+、同じで4+、下なら5+、半分以下で6+'],['3 セーブ','相手が防ぐか。Sv以上で防ぐ。APの分だけ悪くなる。「特」は、APで悪くならないセーブ'],['ダメージ','防げなかった1発ごとにD。Wの分だけ受けると、1体ころぶ。あまりは、次の1体に移らない'],['部隊の数字','M移動 T耐久 Svセーブ W1体の傷 Ld落ち着き OC支配力']])+'<h3>武器の特性</h3>'+R(TAGS.map(t=>[t[1],t[2]]))],
  ['対戦の準備','<h3>ロスター</h3>'+R([['点数と数','500点、7部隊まで。主力兵と指揮官は、1部隊以上'],['同じ部隊','名前のあるぼぎと車は1つ、主力兵は3つ、ほかは2つまで'],['保存','軍勢ごとに1つ、この端末に']])+'<h3>戦場: 毎回、どれか一つになる</h3>'+R(TW.map(t=>[t.name,t.t]))],
- ['操作',R([['十字キー、A、B','選ぶ、決める、戻る。画面に直接さわってもよい'],['戦況','いまの得点、火、部隊、手札'],['START','フェイズを終える、あそびかた'],['SELECT','音'],['キーボード','矢印、Z(A)、X(B)、Enter(START)、Shift(SELECT)']])]];
+ ['操作',R([['十字キー、A、B','選ぶ、決める、戻る。画面に直接さわってもよい'],['戦況','いまの得点、火、部隊、手札'],['START','フェイズを終える、あそびかた'],['SELECT','とめる、やめる、音'],['キーボード','矢印、Z(A)、X(B)、Enter(START)、Shift(SELECT)']])]];
  $('lists').innerHTML=S.map(([h,b],i)=>`<h2 id="hs${i}">${h}</h2>${b}`).join('');$('toc').innerHTML=S.map(([h],i)=>`<button data-h="${i}">${h}</button>`).join('');
  $('toc').querySelectorAll('button').forEach(b=>b.onclick=()=>$('hs'+b.dataset.h).scrollIntoView({block:'start'}))}
 fillLists();

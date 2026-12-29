@@ -67,6 +67,8 @@
   function pause(v) { if (mode === "play") { paused = v; label(); } }
   function quit() { if (mode === "play" && !paused) return pause(true); if (IN) return tell("close"); toTitle(); }
   function label() { $("bq").textContent = mode === "play" && !paused ? "とめる" : IN ? "台をはなれる" : "タイトル"; $("bq").hidden = !IN && mode === "title"; $("bs").textContent = snd ? "音" : "音なし"; }
+  // コントローラーの B(D1111): 1 回で止まり、もう 1 回で台をはなれる。キーの X・Esc と同じ
+  $("bb").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); wake(); quit(); });
   $("bq").onclick = () => { wake(); quit(); $("bq").blur(); }; $("bs").onclick = () => { snd = !snd; wake(); label(); $("bs").blur(); };
   const KM = { ArrowUp: 0, w: 0, W: 0, ArrowLeft: 1, a: 1, A: 1, ArrowDown: 2, s: 2, S: 2, ArrowRight: 3, d: 3, D: 3 };
   addEventListener("keydown", (e) => {
@@ -148,7 +150,7 @@
     const band = (a, h) => { R("rgba(8,18,46,.78)", 0, a, W, h); R("#8fe0ff", 0, a, W, 1); R("#8fe0ff", 0, a + h - 1, W, 1); };
     if (mode === "title") { band(76, 138); x.drawImage(art, 0, 72, 264, 96, Math.round((W - 264) / 2), 84, 264, 96); if (Math.floor(tm * 1.6) % 3) text(touch() ? "おすと はじまる" : "Z で はじまる", W / 2, 190); }
     else if (mode === "over" && g.overT > 0.8) { band(96, 112); x.drawImage(art, 0, 168, 264, 48, Math.round((W - 264) / 2), 104, 264, 48); text(`${g.wave}めん  ${g.score}てん`, W / 2, 156); if (g.overT > 1.6 && Math.floor(tm * 1.6) % 3) text("もういちど?", W / 2, 182, "#ffd84a"); }
-    else if (paused) { band(130, 58); text("とまっている", W / 2, 137, "#8fe0ff"); text(touch() ? "おすと つづける" : "Z で つづける", W / 2, 162); }
+    else if (paused) { band(130, 82); text("とまっている", W / 2, 137, "#8fe0ff"); text(touch() ? "おすと つづける" : "Z で つづける", W / 2, 162); text(touch() ? "B で やめる" : "X で やめる", W / 2, 186, "#ffb0a0"); }
     else if (g.st === "ready" && !demo) { const f = g.wave === 1 && !g.lost; band(f ? 188 : 190, f ? 88 : 30); text(g.lost && g.t < 9 && g.long > 0 ? `のこり ${P.LIVES - g.lost}` : `${g.wave}めん`, W / 2, f ? 193 : 196, "#ffd84a"); if (f) { text("氷を おして 鉄瓶を つぶす", W / 2, 214); text("マンゴーを 3つ ならべると 1000てん", W / 2, 234, "#ffffff", "center", 14); text("怒った鉄瓶は 氷をとかす", W / 2, 253, "#ffb43c"); } }
     else if (g.st === "clear") { band(140, 52); text("ひえた!", W / 2, 146, "#8fe0ff"); text(`はやさ ${g.bonus}てん`, W / 2, 168); }
   }

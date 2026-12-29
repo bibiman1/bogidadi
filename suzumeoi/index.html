@@ -23,12 +23,14 @@ canvas{image-rendering:pixelated;display:block;background:#1a0a14}
 #pad div.on{background:#4a4360;border-bottom-width:1px;margin-top:4px}
 #pad i{border:15px solid transparent}#pl i{border-right:22px solid #f9efd0;border-left:0}#pr i{border-left:22px solid #f9efd0;border-right:0}
 #pa{flex:1.5!important;background:#ce4630!important;font-size:22px}#pa.on{background:#a83422!important}
-@media(max-height:480px) and (orientation:landscape){.touch #app{position:relative}.touch #pad{position:absolute;inset:auto 0 0 0;max-width:none;height:120px;justify-content:space-between;pointer-events:none}.touch #pad div{flex:0 0 72px!important;pointer-events:auto}.touch #pad #pa{flex:0 0 120px!important;margin-left:auto}.touch #bar{position:absolute;max-width:none}}
+#bb{flex:none;min-width:0;width:60px;height:60px;padding:0;border-radius:50%;background:#5a5266;box-shadow:0 5px 0 #2a2532;font-size:22px;touch-action:none}#bb:active{transform:translateY(4px);box-shadow:0 1px 0 #2a2532}body:not(.touch) #bq::after{content:" X"}
+#pad{align-items:stretch}#bb{align-self:center}
+@media(max-height:480px) and (orientation:landscape){.touch #app{position:relative}.touch #pad{position:absolute;inset:auto 0 0 0;max-width:none;height:120px;justify-content:space-between;pointer-events:none}.touch #pad div{flex:0 0 72px!important;pointer-events:auto}.touch #pad #pa{flex:0 0 120px!important;margin-left:auto}.touch #bar{position:absolute;max-width:none}.touch #bb{pointer-events:auto;margin:auto 10px 12px auto}.touch #pad #pa{margin-left:0}}
 </style></head><body>
 <div id="app">
  <div id="bar"><button id="bq">やめる</button><button id="bs">音</button></div>
  <div id="view"><canvas id="c" width="224" height="288" role="img" aria-label="すずめおいの画面"></canvas></div>
- <div id="pad" aria-hidden="true"><div id="pl"><i></i></div><div id="pr"><i></i></div><div id="pa">ならす</div></div>
+ <div id="pad"><div id="pl"><i></i></div><div id="pr"><i></i></div><button id="bb" aria-label="B: とめる、やめる">B</button><div id="pa">ならす</div></div>
 </div>
-<script src="core.js?v=731"></script><script src="view.js?v=731"></script>
+<script src="core.js?v=732"></script><script src="view.js?v=732"></script>
 </body></html>

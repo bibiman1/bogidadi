@@ -61,6 +61,8 @@
   function pause(v) { if (mode === "play") { paused = v; label(); } }
   function quit() { if (mode === "play" && !paused) return pause(true); if (IN) return tell("close"); toTitle(); }
   function label() { $("bq").textContent = mode === "play" && !paused ? "PAUSE" : IN ? "LEAVE" : "TITLE"; $("bq").hidden = !IN && mode === "title"; $("bs").textContent = snd ? "SOUND" : "MUTE"; }
+  // コントローラーの B(D1111): 1 回で止まり、もう 1 回で台をはなれる。キーの X・Esc と同じ
+  $("bb").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); wake(); quit(); });
   $("bq").onclick = () => { wake(); quit(); $("bq").blur(); }; $("bs").onclick = () => { snd = !snd; wake(); label(); $("bs").blur(); };
   const KM = { ArrowUp: 0, w: 0, W: 0, ArrowLeft: 1, a: 1, A: 1, ArrowDown: 2, s: 2, S: 2, ArrowRight: 3, d: 3, D: 3 };
   addEventListener("keydown", (e) => {
@@ -161,7 +163,7 @@
       R("rgba(4,6,15,.72)", 0, 112, W, 92); x.drawImage(art, 0, 36, LW, 60, Math.round((W - LW) / 2) + 4, 116, LW, 60); text("*REAL ONE*", W - 34, 104 + (Math.floor(tm * 3) % 2), "#ff5a8a", "right", 12); if (Math.floor(tm * 1.6) % 3) text(touch() ? "PUSH TO START" : "Z OR CLICK TO START", W / 2, 176);
     } else if (mode === "over" && g.overT > 1) {
       R("rgba(4,6,15,.72)", 0, 104, W, 106); x.drawImage(art, 0, 98, LW, 60, Math.round((W - LW) / 2) + 6, 106, LW, 60); text(`ROUND ${g.wave}  ${g.score}PTS`, W / 2, 158); if (g.overT > 2.2 && Math.floor(tm * 1.6) % 3) text("ONE MORE?", W / 2, 182, "#5adcff");
-    } else if (paused) { R("rgba(4,6,15,.8)", 0, 130, W, 56); text("PAUSED", W / 2, 136, "#5adcff"); text(touch() ? "PUSH TO GO ON" : "Z TO GO ON", W / 2, 160); }
+    } else if (paused) { R("rgba(4,6,15,.8)", 0, 130, W, 80); text("PAUSED", W / 2, 136, "#5adcff"); text(touch() ? "PUSH TO GO ON" : "Z TO GO ON", W / 2, 160); text(touch() ? "B  LEAVE" : "X  LEAVE", W / 2, 184, "#ffb0a0"); }
     else if (g.st === "ready" && !demo) { R("rgba(4,6,15,.72)", 0, 116, W, g.wave === 1 && !g.lost ? 66 : 28); text(g.lost ? `${P.LIVES - g.lost} MEN LEFT` : `ROUND ${g.wave}`, W / 2, 121, "#5adcff"); if (g.wave === 1 && !g.lost) { text("EAT ALL DOT", W / 2, 141); text("ORANGE WALL IS NO PASS", W / 2, 160); } }
     else if (g.st === "clear") { R("rgba(4,6,15,.72)", 0, 134, W, 28); text("VERY CLEAR!", W / 2, 139, "#5adcff"); }
   }

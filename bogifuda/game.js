@@ -134,17 +134,18 @@
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", ArrowDown: "D", z: "A", Z: "A", Enter: "A", " ": "A", x: "B", X: "B", Escape: "B" }[e.key];
-    if (!k || (k === "A" && e.target.tagName === "BUTTON")) return;
+    if (!k || (k === "A" && e.target.tagName === "BUTTON" && !/z/i.test(e.key))) return; // Enter と空白は、ボタンが自分で押される
     const pop = [$("dlg"), $("title")].find((x) => !x.hidden);
     if (pop) {
       const b = [...pop.querySelectorAll("button")], i = b.indexOf(document.activeElement);
       if ("LRUD".includes(k) && b.length) { b[(i + (k === "L" || k === "U" ? -1 : 1) + b.length) % b.length].focus(); e.preventDefault(); }
-      if (k === "A" && i < 0 && b.length && !e.repeat) { e.preventDefault(); (pop.querySelector(".go button") || b[0]).click(); } // 何も選んでいなければ、いちばん上のボタン(台の中では、はじめの選択が外れる)
-      if (k === "B") { const x = pop.querySelector("[data-x]"); if (x) x.click(); }
+      if (k === "A" && b.length && !e.repeat) { e.preventDefault(); (b[i] || pop.querySelector(".go button") || b[0]).click(); } // 何も選んでいなければ、いちばん上のボタン(台の中では、はじめの選択が外れる)
+      if (k === "B") { const x = pop.querySelector("[data-b]") || pop.querySelector("[data-x]"); if (x) x.click(); }
       return;
     }
+    e.preventDefault(); if (k === "B" && !(ask && !ask.pick && tgt >= 0)) { if (!e.repeat) $("bm").click(); return; } // B: 取る札の選びなおしでなければ、いつでもメニュー。もう 1 回でやめる(D1111)
     if (!ask) return;
-    e.preventDefault(); wake();
+    wake();
     if (k === "L" || k === "R") {
       const a = ask.pick || (tgt >= 0 ? H.matches(s.field, sel) : ask.hand), now = ask.pick || tgt >= 0 ? tgt : sel, n = a[(a.indexOf(now) + (k === "L" ? (now < 0 ? 0 : -1) : 1) + a.length) % a.length];
       if (ask.pick || tgt >= 0) tgt = n; else sel = n;
@@ -163,7 +164,7 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   function box(html, btns) { // btns: [文字, 値, 種類]。値を返す
     return new Promise((r) => {
-      $("bx").innerHTML = html + `<div class="go">${btns.map((b, i) => `<button data-i="${i}" class="${b[2] || ""}"${b[2] === "n" || btns.length === 1 ? " data-x" : ""}>${esc(b[0])}</button>`).join("")}</div>`;
+      $("bx").innerHTML = html + `<div class="go">${btns.map((b, i) => `<button data-i="${i}" class="${b[2] || ""}"${b[2] === "n" || btns.length === 1 ? " data-x" : b[2] === "k b" ? " data-b" : ""}>${esc(b[0])}</button>`).join("")}</div>`;
       $("dlg").hidden = false; $("bx").scrollTop = 0;
       $("bx").querySelectorAll(".go button").forEach((b) => { b.onclick = () => { wake(); $("dlg").hidden = true; r(btns[b.dataset.i][1]); }; });
       $("bx").querySelector(".go button").focus({ preventScroll: true });
@@ -185,9 +186,9 @@ ${H.SETS.map((x) => `<h3>${x.n} ${x.p}</h3>${cs(x.c)}`).join("")}
   $("bs").onclick = () => { wake(); opt.snd = opt.snd ? 0 : 1; store(OPT, opt); $("bs").textContent = opt.snd ? "音" : "音なし"; pata(); };
   $("bm").onclick = async () => {
     wake(); if (!$("dlg").hidden) return;
-    const v = await box("<h2>メニュー</h2><p><small>やめても、いまの回のはじめから つづけられます</small></p>", [["もどる", 0], ["月の数字", 1, "k"], ["やめる", 2, "k"]]);
+    const v = await box("<h2>メニュー</h2><p><small>やめても、いまの回のはじめから つづけられます<br>キーは Z で えらぶ、X で やめる</small></p>", [["もどる", 0], ["月の数字", 1, "k"], ["やめる", 2, "k b"]]);
     if (v === 1) { opt.num = opt.num ? 0 : 1; store(OPT, opt); num(); }
-    if (v === 2) location.reload();
+    if (v === 2) IN ? tell("close") : location.reload();
   };
   const num = () => document.body.classList.toggle("nonum", !opt.num);
 

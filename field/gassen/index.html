@@ -49,6 +49,7 @@ canvas{display:block;width:100%;aspect-ratio:256/160;image-rendering:pixelated;t
 #lists .cd{margin:0 0 5px}#help small{font-size:14px;color:#d8d2c8}
 .cd{border:1px solid #bdb6aa;border-radius:6px;padding:4px 8px;background:#000}.cd b{font-weight:400;color:#ffd98a}.cd.ok{border-color:#8cf0c0}
 #stat button{background:var(--fire);color:#fff;padding:10px 18px;min-height:44px;margin-top:8px}
+#qm{position:absolute;inset:0;background:rgba(0,0,0,.86);color:#fff;z-index:3;display:grid;align-content:center;justify-items:center;gap:10px;font-size:18px}#qm p{margin:0;color:#ffe08a}#qm button{background:var(--fire);color:#fff;width:200px;min-height:46px;border-radius:6px}#qm #qs{background:#38302c}#dp,#mid,#ab{position:relative;z-index:4}
 #help{position:absolute;inset:0;background:#000;overflow:auto;padding:12px 14px;user-select:text;z-index:2}
 #help h2{font-size:18px;font-weight:400;color:#ffd98a;margin:12px 0 3px}#help p{margin:0 0 6px}
 #help button{background:var(--fire);color:#fff;padding:10px 18px;min-height:44px;margin-top:8px}
@@ -66,6 +67,7 @@ canvas{display:block;width:100%;aspect-ratio:256/160;image-rendering:pixelated;t
  </div>
  <div id="msg" aria-live="polite"><div id="txt"></div><div id="opts"></div></div>
  <div id="stat" hidden></div>
+ <div id="qm" hidden><p>とまっている</p><button data-k="A">A つづける</button><button data-k="B">B やめる</button><button data-k="R" id="qs">→ 音</button></div>
  <div id="help" hidden>
   <div id="toc"></div>
  <div id="lists"></div>
@@ -136,10 +138,10 @@ canvas{cursor:pointer}
 </style>
 <div id="pad">
  <div id="dp"><button class="u" data-k="U" aria-label="上"><i></i></button><button class="l" data-k="L" aria-label="左"><i></i></button><s></s><button class="r" data-k="R" aria-label="右"><i></i></button><button class="d" data-k="D" aria-label="下"><i></i></button></div>
- <div id="mid"><button data-k="E" id="snd">SELECT 音</button><button data-k="S">START</button><button id="quit" hidden>やめる</button></div>
+ <div id="mid"><button data-k="E" id="snd">SELECT とめる</button><button data-k="S">START</button></div>
  <div id="ab"><button class="bb" data-k="B">B</button><button data-k="A">A</button></div>
- <p id="keys">マウスでえらぶ / 矢印キー うごかす / Z きめる(A) / X もどる(B) / Enter START / Shift 音</p>
+ <p id="keys">マウスでえらぶ / 矢印キー うごかす / Z きめる(A) / X もどる(B) / Enter START / Esc とめる・やめる</p>
 </div>
 </main>
-<script src="game.js?v=731"></script>
+<script src="game.js?v=732"></script>
 </body></html>

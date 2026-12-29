@@ -23,12 +23,14 @@ canvas{image-rendering:pixelated;display:block;background:#04060f}
 #cross b:nth-child(1){left:46px;top:0;border-radius:10px 10px 0 0}#cross b:nth-child(2){left:0;top:46px;border-radius:10px 0 0 10px}#cross b:nth-child(3){left:46px;top:92px;border-radius:0 0 10px 10px}#cross b:nth-child(4){left:92px;top:46px;border-radius:0 10px 10px 0}#cross b:nth-child(5){left:46px;top:46px}
 #cross i{border:9px solid transparent}#cross b:nth-child(1) i{border-bottom:13px solid #f9efd0;border-top:0}#cross b:nth-child(2) i{border-right:13px solid #f9efd0;border-left:0}#cross b:nth-child(3) i{border-top:13px solid #f9efd0;border-bottom:0}#cross b:nth-child(4) i{border-left:13px solid #f9efd0;border-right:0}
 #pad[data-d="0"] b:nth-child(1),#pad[data-d="1"] b:nth-child(2),#pad[data-d="2"] b:nth-child(3),#pad[data-d="3"] b:nth-child(4){background:#ce4630}
-@media(max-height:480px) and (orientation:landscape){.touch #app{position:relative}.touch #bar{position:absolute;max-width:none}.touch #pad{position:absolute;right:12px;bottom:12px;width:150px}}
+#bb{flex:none;min-width:0;width:60px;height:60px;padding:0;border-radius:50%;background:#5a5266;box-shadow:0 5px 0 #2a2532;font-size:22px;touch-action:none}#bb:active{transform:translateY(4px);box-shadow:0 1px 0 #2a2532}body:not(.touch) #bq::after{content:" X"}
+#pad{position:relative}#bb{position:absolute;right:20px;bottom:18px}
+@media(max-height:480px) and (orientation:landscape){.touch #app{position:relative}.touch #bar{position:absolute;max-width:none}.touch #pad{position:absolute;right:12px;bottom:12px;width:150px}.touch #bb{position:fixed;left:18px;bottom:24px;right:auto}}
 </style></head><body>
 <div id="app">
  <div id="bar"><button id="bq">PAUSE</button><button id="bs">SOUND</button></div>
  <div id="view"><canvas id="c" width="272" height="336" role="img" aria-label="POCMEN"></canvas></div>
- <div id="pad" aria-hidden="true"><div id="cross"><b><i></i></b><b><i></i></b><b><i></i></b><b><i></i></b><b></b></div></div>
+ <div id="pad"><div id="cross"><b><i></i></b><b><i></i></b><b><i></i></b><b><i></i></b><b></b></div><button id="bb" aria-label="B: PAUSE, LEAVE">B</button></div>
 </div>
-<script src="core.js?v=731"></script><script src="view.js?v=731"></script>
+<script src="core.js?v=732"></script><script src="view.js?v=732"></script>
 </body></html>

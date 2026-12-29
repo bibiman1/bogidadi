@@ -77,6 +77,8 @@
   function pause(v) { if (mode === "play") { paused = v; label(); } }
   function quit() { if (mode === "play" && !paused) return pause(true); if (IN) return tell("close"); toTitle(); }
   function label() { $("bq").textContent = mode === "play" && !paused ? "とめる" : IN ? "台をはなれる" : "タイトル"; $("bq").hidden = !IN && mode === "title"; $("bs").textContent = snd ? "音" : "音なし"; }
+  // コントローラーの B(D1111): 1 回で止まり、もう 1 回で台をはなれる。キーの X・Esc と同じ
+  $("bb").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); wake(); quit(); });
   $("bq").onclick = () => { wake(); quit(); $("bq").blur(); }; $("bs").onclick = () => { snd = !snd; wake(); label(); $("bs").blur(); };
   const KM = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 };
   addEventListener("keydown", (e) => {
@@ -161,7 +163,7 @@
     const band = (a, h) => { R("rgba(16,12,28,.8)", 0, a, W, h); R("#8fe0ff", 0, a, W, 1); R("#8fe0ff", 0, a + h - 1, W, 1); };
     if (mode === "title") { band(196, 112); x.drawImage(art, 0, 0, 240, 76, Math.round((W - 240) / 2), 202, 240, 76); if (Math.floor(tm * 1.6) % 3) text(touch() ? "おすと はじまる" : "Z で はじまる", W / 2, 282); }
     else if (mode === "over" && g.overT > 0.8) { band(106, 112); x.drawImage(art, 0, 76, 240, 48, Math.round((W - 240) / 2), 114, 240, 48); text(`${g.wave}本め  ${g.score}てん`, W / 2, 166); if (g.overT > 1.6 && Math.floor(tm * 1.6) % 3) text("もういちど?", W / 2, 192, "#ffe08a"); }
-    else if (paused) { band(222, 58); text("とまっている", W / 2, 229, "#8fe0ff"); text(touch() ? "おすと つづける" : "Z で つづける", W / 2, 254); }
+    else if (paused) { band(222, 82); text("とまっている", W / 2, 229, "#8fe0ff"); text(touch() ? "おすと つづける" : "Z で つづける", W / 2, 254); text(touch() ? "B で やめる" : "X で やめる", W / 2, 278, "#ffb0a0"); }
     else if (g.st === "crack") { band(224, 32); text("割れてしまった", W / 2, 231, "#ff8a7a"); }
     else if (g.st === "clear" && g.t > 0.6) { band(196, 32); text(g.kes.every((k) => !k.hurt.length) ? "無傷で 出荷!" : "出荷!", W / 2, 203, "#ffe08a"); }
     else if (!demo && g.wave === 1 && !g.lost && g.score === 0 && g.balls[0] && g.balls[0].on != null) { band(218, 88); text("岩を くずして 結晶を 掘り出す", W / 2, 222, "#ffe08a", "center", 14); text("板から じかに当てると 傷がつく", W / 2, 240, "#ff8a7a", "center", 14); text("受ける時に うつと 岩を打ちぬく", W / 2, 258, "#ffffff", "center", 14); if (Math.floor(tm * 2) % 3) text(touch() ? "「うつ」で はじめ" : "Z で はじめ", W / 2, 282, "#8fe0ff"); }

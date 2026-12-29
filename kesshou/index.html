@@ -20,12 +20,14 @@ canvas{image-rendering:pixelated;display:block;background:#141018}
 #pad{flex:none;display:none;width:100%;max-width:600px;height:158px;align-items:center;justify-content:space-between;touch-action:none;padding:0 18px}#left{touch-action:none;padding:10px}#hit{flex:none;width:104px;height:104px;border-radius:50%;background:#b4502f;box-shadow:0 6px 0 #5e2416;font-size:20px;touch-action:none}#hit.on{transform:translateY(5px);box-shadow:0 1px 0 #5e2416}
 .touch #pad{display:flex;gap:18px}#left{flex:1;max-width:300px;height:112px;border-radius:16px;background:#2b2230;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
 #left i{border:10px solid transparent}#left i:first-child{border-right:15px solid #f9efd0;border-left:0}#left i:last-child{border-left:15px solid #f9efd0;border-right:0}#left b{width:64px;height:12px;border-radius:3px;background:#a86a38;box-shadow:0 0 0 2px #2a1610,inset 0 3px 0 #d89a58}
-@media(max-height:480px) and (orientation:landscape){.touch #app{position:relative}.touch #bar{position:absolute;max-width:none}.touch #pad{position:absolute;left:0;right:0;bottom:8px;max-width:none;pointer-events:none}.touch #left{max-width:210px}.touch #left,.touch #hit{pointer-events:auto}}
+#bb{flex:none;min-width:0;width:60px;height:60px;padding:0;border-radius:50%;background:#5a5266;box-shadow:0 5px 0 #2a2532;font-size:22px;touch-action:none}#bb:active{transform:translateY(4px);box-shadow:0 1px 0 #2a2532}body:not(.touch) #bq::after{content:" X"}
+.touch #pad{gap:14px}
+@media(max-height:480px) and (orientation:landscape){.touch #app{position:relative}.touch #bar{position:absolute;max-width:none}.touch #pad{position:absolute;left:0;right:0;bottom:8px;max-width:none;pointer-events:none}.touch #left{max-width:210px}.touch #left,.touch #hit{pointer-events:auto}.touch #bb{pointer-events:auto;margin-left:auto}}
 </style></head><body>
 <div id="app">
  <div id="bar"><button id="bq">とめる</button><button id="bs">音</button></div>
  <div id="view"><canvas id="c" width="256" height="346" role="img" aria-label="単結晶の画面"></canvas></div>
- <div id="pad"><div id="left" aria-hidden="true"><i></i><b></b><i></i></div><button id="hit" aria-label="うつ">うつ</button></div>
+ <div id="pad"><div id="left" aria-hidden="true"><i></i><b></b><i></i></div><button id="bb" aria-label="B: とめる、やめる">B</button><button id="hit" aria-label="うつ">うつ</button></div>
 </div>
-<script src="core.js?v=731"></script><script src="view.js?v=731"></script>
+<script src="core.js?v=732"></script><script src="view.js?v=732"></script>
 </body></html>

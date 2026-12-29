@@ -26,7 +26,7 @@ const NG_GC_WALK = (c, r) => (r === 4 && c <= 1) || r >= 4 && r <= 9 && c >= 2 &
 // 台の画面(デモが流れている)。[x, y, w, h]。絵の画面に合わせた
 const NG_GC_SCREENS = [
   [21, 74, 30, 21], [69, 74, 30, 21], [117, 74, 30, 21], [165, 74, 30, 21], [213, 74, 30, 21], // 奥の 5 台
-  [31, 134, 6, 16], [24, 170, 6, 17], // 西の壁の 3 台(横から見える)。いちばん手前は単結晶(ngGcKesshou)
+  [31, 134, 6, 16], // 西の壁の 3 台のいちばん奥(横から見える)。まん中はすれすれ(ngGcSure)、手前は単結晶(ngGcKesshou)
 ];
 // デモの光: 走査線の明るい帯が流れ、ときどき色がまたたく。台ごとに速さをずらす
 const NG_GC_WEST = 5; // 手前に重ねる台(gcWest)。光もそちらで描く
@@ -161,6 +161,21 @@ function ngGcKesshou(ctx, x, y, t) {
     if (i === by || i === by + 1) px(u < 1 ? "#ffffff" : "#ff7a3a", w * bx, 1.6);
   });
 }
+// すれすれの台(D1110、西の壁のまん中)の、ななめに見える画面。単結晶と同じ描き方で、上の行は y 171。夕やけの湖を、機体が上がり下がりする
+const NG_GC_SUR = [[26, 2], [26, 3], [26, 3], [26, 4], [26, 4], [26, 5], [26, 5], [26, 6], [26, 6], [26, 7], [24, 9], [24, 9], [24, 9], [24, 9], [24, 9], [24, 9], [26, 7], [26, 7], [27, 6], [28, 5], [28, 4], [29, 3], [29, 3], [30, 2], [30, 2], [30, 2], [31, 1]];
+function ngGcSure(ctx, x, y, t) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const py = 11 + Math.round(Math.sin(t * 1.3) * 2.6);
+  NG_GC_SUR.forEach(([a, w], i) => {
+    const px = (c, p, n) => { const l = Math.max(0, Math.round(p)), e = Math.min(w, Math.round(p + n)); if (e > l) { ctx.fillStyle = c; ctx.fillRect(x + a + l, y + 171 + i, e - l, 1); } };
+    px(i < 7 ? "#e88a94" : i < 12 ? "#f6b09c" : i < 16 ? "#fee8b8" : i < 17 ? "#fff6ea" : i < 21 ? "#8e8eb4" : "#465c8c", 0, w);
+    if (i > 12 && i < 16) px("#75749c", w * 0.62 - (i - 12), (i - 12) * 2);
+    if (i > 16 && (i + Math.floor(t * 5)) % 3 === 0) px("#ffe6b0", (i * 5 + Math.floor(t * 9)) % 9, 2);
+    if (i === py - 1) px("#3c4238", w * 0.1, 2);
+    if (i === py) { px("#3c4238", w * 0.1, w * 0.7); px("#f0d8ba", w * 0.8, 1); }
+  });
+}
 // ぼぎ札の台(奥の一番左)の画面 30 × 21。緑の台に札が 5 枚、1 枚ずつ裏返り、ときどき、ぴーの札が横切る
 const NG_GC_FUDA = ["#ce4630", "#f9efd0", "#2f4a9a", "#f2c94c", "#24603c"];
 function ngGcFuda(ctx, x, y, t) {
@@ -193,6 +208,7 @@ const NG_GAMECEN = {
     const bg = api.image("bg_gamecen");
     if (bg) ctx.drawImage(bg, Math.round(ox), Math.round(oy));
     ngGcFuda(ctx, ox + 21, oy + 74, performance.now() / 1000);
+    ngGcSure(ctx, ox, oy, performance.now() / 1000);
     ngGcKesshou(ctx, ox, oy, performance.now() / 1000);
     ngGcPenguin(ctx, ox + 117, oy + 74, performance.now() / 1000);
     ngGcPocmen(ctx, ox + 165, oy + 74, performance.now() / 1000);
@@ -268,6 +284,21 @@ const NG_GAMECEN = {
       interact: (api) => {
         api.sfx("ok");
         api.later(300, () => window.bogiArcade.open("./bogifuda/index.html", "ぼぎ札"));
+      },
+    },
+    // すれすれの台(D1110): 西の壁の 3 台の、まん中。二つのいすのあいだに立って調べる(field/suresure/)
+    {
+      id: "suresure",
+      x: 29,
+      y: 171,
+      iy: 26,
+      w: 1,
+      h: 1,
+      headY: 14,
+      range: 58,
+      interact: (api) => {
+        api.sfx("ok");
+        api.later(300, () => window.bogiArcade.open("./suresure/index.html", "すれすれ"));
       },
     },
     // 単結晶の台(D1109): 西の壁の 3 台の、いちばん手前。いすの奥に立って調べる(field/kesshou/)
