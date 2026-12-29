@@ -126,6 +126,30 @@ function ngGcPocmen(ctx, x, y, t) {
   px("#e6b03c", kx - 1, ky - 1, 3, 3);
   px("#78141e", kx + 1, ky, 1, Math.floor(t * 6) % 2);
 }
+// きこりまっしぐらの台(D1112、奥の左から 2 番め)の画面 30 × 21。きこりが走り、来た岩を跳びこす
+function ngGcKikori(ctx, x, y, t) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const px = (c, a, b, w, h) => { const l = Math.max(0, Math.round(a)), e = Math.min(30, Math.round(a + w)); if (e > l) { ctx.fillStyle = c; ctx.fillRect(x + l, y + b, e - l, h); } };
+  px("#86b2da", 0, 0, 30, 9);
+  px("#b8d6ea", 0, 9, 30, 7);
+  const m = (t * 3) % 30, f = (t * 9) % 15;
+  for (const o of [0, 30]) { px("#e8f2f8", 8 - m + o, 6, 5, 2); px("#e8f2f8", 5 - m + o, 8, 11, 8); px("#dceaf4", 22 - m + o, 9, 7, 7); }
+  for (const o of [0, 15, 30]) { px("#7a5a44", 7 - f + o, 10, 1, 6); px("#2f7a3c", 4 - f + o, 9, 7, 2); px("#ffffff", 5 - f + o, 8, 5, 1); }
+  px("#ffffff", 0, 16, 30, 2);
+  px("#5e4644", 0, 18, 30, 3);
+  const u = (t * 0.6) % 1, k = 34 - u * 44, h = Math.abs(k - 7) < 9 ? Math.round(6 * (1 - Math.pow((k - 7) / 9, 2))) : 0, b = 16 - h; // 岩と、跳ぶ高さ
+  px("#6c6874", k, 13, 4, 3);
+  px("#ffffff", k, 12, 3, 1);
+  px("#ff9a2a", k + 14, 9, 2, 2);
+  px("#f9c0e3", 5, b - 6, 5, 5); // きこり: 頭、耳、鼻、目、背のリモコン、足
+  px("#e082ac", 5, b - 7, 1, 1);
+  px("#e082ac", 9, b - 4, 2, 2);
+  px("#2b0d35", 8, b - 5, 1, 1);
+  px("#56516d", 4, b - 4, 1, 2);
+  px("#b6517b", h || Math.floor(t * 9) % 2 ? 5 : 6, b - 1, 1, 1);
+  px("#b6517b", h || Math.floor(t * 9) % 2 ? 9 : 8, b - 1, 1, 1);
+}
 // ペンギンと鉄瓶の台(D1108、奥のまん中)の画面 30 × 21。ペンギンが氷を押し、すべった氷が鉄瓶をつぶす
 function ngGcPenguin(ctx, x, y, t) {
   x = Math.round(x);
@@ -210,6 +234,7 @@ const NG_GAMECEN = {
     ngGcFuda(ctx, ox + 21, oy + 74, performance.now() / 1000);
     ngGcSure(ctx, ox, oy, performance.now() / 1000);
     ngGcKesshou(ctx, ox, oy, performance.now() / 1000);
+    ngGcKikori(ctx, ox + 69, oy + 74, performance.now() / 1000);
     ngGcPenguin(ctx, ox + 117, oy + 74, performance.now() / 1000);
     ngGcPocmen(ctx, ox + 165, oy + 74, performance.now() / 1000);
     ngGcSuzume(ctx, ox + 213, oy + 74, performance.now() / 1000);
@@ -314,6 +339,21 @@ const NG_GAMECEN = {
       interact: (api) => {
         api.sfx("ok");
         api.later(300, () => window.bogiArcade.open("./kesshou/index.html", "単結晶"));
+      },
+    },
+    // きこりまっしぐらの台(D1112): 奥の 5 台の左から 2 番め(field/kikori/)
+    {
+      id: "kikori",
+      x: 84,
+      y: 134,
+      iy: 26,
+      w: 1,
+      h: 1,
+      headY: 70,
+      range: 30,
+      interact: (api) => {
+        api.sfx("ok");
+        api.later(300, () => window.bogiArcade.open("./kikori/index.html", "きこりまっしぐら"));
       },
     },
     // ペンギンと鉄瓶の台(D1108): 奥の 5 台のまん中(field/penguin/)
