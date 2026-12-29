@@ -26,7 +26,7 @@ const NG_GC_WALK = (c, r) => (r === 4 && c <= 1) || r >= 4 && r <= 9 && c >= 2 &
 // 台の画面(デモが流れている)。[x, y, w, h]。絵の画面に合わせた
 const NG_GC_SCREENS = [
   [21, 74, 30, 21], [69, 74, 30, 21], [117, 74, 30, 21], [165, 74, 30, 21], [213, 74, 30, 21], // 奥の 5 台
-  [31, 134, 6, 16], [24, 170, 6, 17], [20, 206, 8, 18], // 西の壁の 3 台(横から見える)
+  [31, 134, 6, 16], [24, 170, 6, 17], // 西の壁の 3 台(横から見える)。いちばん手前は単結晶(ngGcKesshou)
 ];
 // デモの光: 走査線の明るい帯が流れ、ときどき色がまたたく。台ごとに速さをずらす
 const NG_GC_WEST = 5; // 手前に重ねる台(gcWest)。光もそちらで描く
@@ -145,6 +145,22 @@ function ngGcPenguin(ctx, x, y, t) {
   if (bx < kx - 3) { const a = Math.round(kx), red = u > 0.8; px("#34303f", a, 9, 1, 2); px("#34303f", a + 3, 9, 1, 2); px("#34303f", a, 8, 4, 1); px("#34303f", a, 11, 4, 2); px(red ? "#f0461a" : "#34303f", a, 12, 4, 1); if (Math.floor(t * 5) % 2) px("#ffffff", a - 1, 7, 1, 1); }
   else if (u < 2.6) for (let i = 0; i < 6; i++) px(i % 2 ? "#ffffff" : "#ff7a1e", Math.round(kx + 1 + Math.cos(i) * (u - 1.8) * 9), Math.round(10 + Math.sin(i) * (u - 1.8) * 9), 1, 1);
 }
+// 単結晶の台(D1109、西の壁のいちばん手前)の、ななめに見える画面。背景の絵の画面の形 [左, 幅] を、上の行(y 222)から。土の中の結晶に、玉がはね返る
+const NG_GC_KES = [[23, 1], [23, 2], [22, 3], [22, 4], [22, 4], [22, 5], [22, 6], [22, 6], [22, 7], [22, 7], [22, 7], [21, 9], [21, 9], [21, 9], [22, 8], [22, 8], [22, 8], [23, 7], [23, 7], [23, 7], [24, 6], [24, 5], [26, 3], [26, 3], [26, 3], [27, 2], [28, 1], [28, 1]];
+function ngGcKesshou(ctx, x, y, t) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const u = (t * 0.45) % 2, k = u < 1 ? u : 2 - u, by = 6 + Math.round(k * 16), bx = 0.25 + Math.abs(((t * 0.31) % 2) - 1) * 0.5;
+  NG_GC_KES.forEach(([a, w], i) => {
+    if (!w) return;
+    const px = (c, p, n) => { const l = Math.max(0, Math.round(p)), e = Math.min(w, Math.round(p + n)); if (e > l) { ctx.fillStyle = c; ctx.fillRect(x + a + l, y + 222 + i, e - l, 1); } };
+    px(i < 3 ? "#8fc7e8" : "#40322f", 0, w);
+    if (i > 4 && i < 15) px("#b67c46", 0, w);
+    if (i > 6 && i < 13) { px("#eafcff", w * 0.2, w * 0.6); if (i > 7 && i < 12) px(i < 10 ? "#b8e0ee" : "#6aa8dc", w * 0.2 + 1, w * 0.6 - 2); }
+    if (i === 24) px("#f0d070", w * bx - 1, 3);
+    if (i === by || i === by + 1) px(u < 1 ? "#ffffff" : "#ff7a3a", w * bx, 1.6);
+  });
+}
 // ぼぎ札の台(奥の一番左)の画面 30 × 21。緑の台に札が 5 枚、1 枚ずつ裏返り、ときどき、ぴーの札が横切る
 const NG_GC_FUDA = ["#ce4630", "#f9efd0", "#2f4a9a", "#f2c94c", "#24603c"];
 function ngGcFuda(ctx, x, y, t) {
@@ -177,6 +193,7 @@ const NG_GAMECEN = {
     const bg = api.image("bg_gamecen");
     if (bg) ctx.drawImage(bg, Math.round(ox), Math.round(oy));
     ngGcFuda(ctx, ox + 21, oy + 74, performance.now() / 1000);
+    ngGcKesshou(ctx, ox, oy, performance.now() / 1000);
     ngGcPenguin(ctx, ox + 117, oy + 74, performance.now() / 1000);
     ngGcPocmen(ctx, ox + 165, oy + 74, performance.now() / 1000);
     ngGcSuzume(ctx, ox + 213, oy + 74, performance.now() / 1000);
@@ -251,6 +268,21 @@ const NG_GAMECEN = {
       interact: (api) => {
         api.sfx("ok");
         api.later(300, () => window.bogiArcade.open("./bogifuda/index.html", "ぼぎ札"));
+      },
+    },
+    // 単結晶の台(D1109): 西の壁の 3 台の、いちばん手前。いすの奥に立って調べる(field/kesshou/)
+    {
+      id: "kesshou",
+      x: 27,
+      y: 222,
+      iy: 26,
+      w: 1,
+      h: 1,
+      headY: 14,
+      range: 58,
+      interact: (api) => {
+        api.sfx("ok");
+        api.later(300, () => window.bogiArcade.open("./kesshou/index.html", "単結晶"));
       },
     },
     // ペンギンと鉄瓶の台(D1108): 奥の 5 台のまん中(field/penguin/)

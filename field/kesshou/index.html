@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14121a">
+<title>単結晶</title>
+<meta name="description" content="「ぼぎだぢ」のゲームセンターの台。板で玉を返して岩をくずし、中の透明な単結晶を傷つけずに掘り出す。">
+<meta name="claude:search" content="単結晶。ぼぎだぢのゲームセンターの台のドット絵のゲーム。板で玉を返して岩をくずし、中の結晶を傷つけずに掘り出す。スマホと PC で遊べる。">
+<style>
+@font-face{font-family:DotGothic16;src:url(DotGothic16-Regular.woff2) format("woff2");font-display:block}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{margin:0;height:100dvh;background:#14121a;color:#f9efd0;font:16px/1.4 DotGothic16,"MS Gothic",monospace;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#bar{flex:none;width:100%;max-width:600px;height:44px;display:flex;justify-content:space-between}
+button{font:inherit;color:#f9efd0;background:none;border:0;min-width:64px;height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+#bs{margin-left:auto}button:focus-visible{outline:2px solid #f2c94c;outline-offset:-4px}
+#view{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;display:block;background:#141018}
+#pad{flex:none;display:none;width:100%;max-width:600px;height:158px;align-items:center;justify-content:space-between;touch-action:none;padding:0 18px}#left{touch-action:none;padding:10px}#hit{flex:none;width:104px;height:104px;border-radius:50%;background:#b4502f;box-shadow:0 6px 0 #5e2416;font-size:20px;touch-action:none}#hit.on{transform:translateY(5px);box-shadow:0 1px 0 #5e2416}
+.touch #pad{display:flex;gap:18px}#left{flex:1;max-width:300px;height:112px;border-radius:16px;background:#2b2230;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+#left i{border:10px solid transparent}#left i:first-child{border-right:15px solid #f9efd0;border-left:0}#left i:last-child{border-left:15px solid #f9efd0;border-right:0}#left b{width:64px;height:12px;border-radius:3px;background:#a86a38;box-shadow:0 0 0 2px #2a1610,inset 0 3px 0 #d89a58}
+@media(max-height:480px) and (orientation:landscape){.touch #app{position:relative}.touch #bar{position:absolute;max-width:none}.touch #pad{position:absolute;left:0;right:0;bottom:8px;max-width:none;pointer-events:none}.touch #left{max-width:210px}.touch #left,.touch #hit{pointer-events:auto}}
+</style></head><body>
+<div id="app">
+ <div id="bar"><button id="bq">とめる</button><button id="bs">音</button></div>
+ <div id="view"><canvas id="c" width="256" height="346" role="img" aria-label="単結晶の画面"></canvas></div>
+ <div id="pad"><div id="left" aria-hidden="true"><i></i><b></b><i></i></div><button id="hit" aria-label="うつ">うつ</button></div>
+</div>
+<script src="core.js?v=731"></script><script src="view.js?v=731"></script>
+</body></html>
