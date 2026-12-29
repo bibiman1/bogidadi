@@ -126,6 +126,25 @@ function ngGcPocmen(ctx, x, y, t) {
   px("#e6b03c", kx - 1, ky - 1, 3, 3);
   px("#78141e", kx + 1, ky, 1, Math.floor(t * 6) % 2);
 }
+// ペンギンと鉄瓶の台(D1108、奥のまん中)の画面 30 × 21。ペンギンが氷を押し、すべった氷が鉄瓶をつぶす
+function ngGcPenguin(ctx, x, y, t) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const px = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
+  px("#dcecf6", 1, 0, 29, 21);
+  px("#dcecf6", 0, 1, 31, 19);
+  const ice = (a, b) => { px("#4c95d2", a, b, 4, 4); px("#86cdf4", a, b, 4, 3); px("#f4fdff", a, b, 2, 1); };
+  for (const [a, b] of [[3, 2], [7, 2], [15, 2], [23, 2], [23, 6], [3, 15], [11, 15], [15, 15], [23, 15]]) ice(a, b);
+  const u = t % 5, push = u > 1.6, kx = 22 - Math.min(1.6, u) * 2, bx = push ? Math.min(26, 9 + (u - 1.6) * 34) : 9; // 寄る、押す、つぶす
+  const wx = Math.round(Math.min(6, 1 + u * 4)), hop = !push && Math.floor(t * 8) % 2 ? 1 : 0;
+  ice(Math.round(bx), 9);
+  px("#262c4e", wx, 9 - hop, 3, 4); // ペンギン: 頭、腹、くちばし、マフラー
+  px("#fafcff", wx + 1, 11 - hop, 2, 2);
+  px("#ffa028", wx + 3, 10 - hop, 1, 1);
+  px("#e23c3c", wx, 11 - hop, 2, 1);
+  if (bx < kx - 3) { const a = Math.round(kx), red = u > 0.8; px("#34303f", a, 9, 1, 2); px("#34303f", a + 3, 9, 1, 2); px("#34303f", a, 8, 4, 1); px("#34303f", a, 11, 4, 2); px(red ? "#f0461a" : "#34303f", a, 12, 4, 1); if (Math.floor(t * 5) % 2) px("#ffffff", a - 1, 7, 1, 1); }
+  else if (u < 2.6) for (let i = 0; i < 6; i++) px(i % 2 ? "#ffffff" : "#ff7a1e", Math.round(kx + 1 + Math.cos(i) * (u - 1.8) * 9), Math.round(10 + Math.sin(i) * (u - 1.8) * 9), 1, 1);
+}
 // ぼぎ札の台(奥の一番左)の画面 30 × 21。緑の台に札が 5 枚、1 枚ずつ裏返り、ときどき、ぴーの札が横切る
 const NG_GC_FUDA = ["#ce4630", "#f9efd0", "#2f4a9a", "#f2c94c", "#24603c"];
 function ngGcFuda(ctx, x, y, t) {
@@ -158,6 +177,7 @@ const NG_GAMECEN = {
     const bg = api.image("bg_gamecen");
     if (bg) ctx.drawImage(bg, Math.round(ox), Math.round(oy));
     ngGcFuda(ctx, ox + 21, oy + 74, performance.now() / 1000);
+    ngGcPenguin(ctx, ox + 117, oy + 74, performance.now() / 1000);
     ngGcPocmen(ctx, ox + 165, oy + 74, performance.now() / 1000);
     ngGcSuzume(ctx, ox + 213, oy + 74, performance.now() / 1000);
     ngGcDemo(ctx, ox, oy, performance.now() / 1000);
@@ -231,6 +251,21 @@ const NG_GAMECEN = {
       interact: (api) => {
         api.sfx("ok");
         api.later(300, () => window.bogiArcade.open("./bogifuda/index.html", "ぼぎ札"));
+      },
+    },
+    // ペンギンと鉄瓶の台(D1108): 奥の 5 台のまん中(field/penguin/)
+    {
+      id: "penguin",
+      x: 132,
+      y: 134,
+      iy: 26,
+      w: 1,
+      h: 1,
+      headY: 70,
+      range: 30,
+      interact: (api) => {
+        api.sfx("ok");
+        api.later(300, () => window.bogiArcade.open("./penguin/index.html", "ペンギンと鉄瓶"));
       },
     },
     // ポックメンの台(D1102): 奥の 5 台の右から 2 番め(field/pocmen/)
