@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14121a">
+<title>すずめおい</title>
+<meta name="description" content="「ぼぎだぢ」のゲームセンターの台。かかしが鳴子の音で、すずめから柿を守る。">
+<meta name="claude:search" content="すずめおい。ぼぎだぢのゲームセンターの台の、ドット絵のシューティング。列から弧をえがいて飛びこむすずめを、かかしの鳴子の音で追いはらい、柿を守る。スマホと PC で遊べる。">
+<style>
+@font-face{font-family:DotGothic16;src:url(DotGothic16-Regular.woff2) format("woff2");font-display:block}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{margin:0;height:100dvh;background:#14121a;color:#f9efd0;font:16px/1.4 DotGothic16,"MS Gothic",monospace;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#bar{flex:none;width:100%;max-width:600px;height:44px;display:flex;justify-content:space-between}
+button{font:inherit;color:#f9efd0;background:none;border:0;min-width:64px;height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid #f2c94c;outline-offset:-4px}
+#view{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;display:block;background:#1a0a14}
+#pad{flex:none;display:none;width:100%;max-width:600px;height:112px;padding:8px 14px 12px;gap:10px}
+.touch #pad{display:flex}
+#pad div{flex:1;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#2b2738;border-bottom:5px solid #0d0b12;touch-action:none}
+#pad div.on{background:#4a4360;border-bottom-width:1px;margin-top:4px}
+#pad i{border:15px solid transparent}#pl i{border-right:22px solid #f9efd0;border-left:0}#pr i{border-left:22px solid #f9efd0;border-right:0}
+#pa{flex:1.5!important;background:#ce4630!important;font-size:22px}#pa.on{background:#a83422!important}
+@media(max-height:480px) and (orientation:landscape){.touch #app{position:relative}.touch #pad{position:absolute;inset:auto 0 0 0;max-width:none;height:120px;justify-content:space-between;pointer-events:none}.touch #pad div{flex:0 0 72px!important;pointer-events:auto}.touch #pad #pa{flex:0 0 120px!important;margin-left:auto}.touch #bar{position:absolute;max-width:none}}
+</style></head><body>
+<div id="app">
+ <div id="bar"><button id="bq">やめる</button><button id="bs">音</button></div>
+ <div id="view"><canvas id="c" width="224" height="288" role="img" aria-label="すずめおいの画面"></canvas></div>
+ <div id="pad" aria-hidden="true"><div id="pl"><i></i></div><div id="pr"><i></i></div><div id="pa">ならす</div></div>
+</div>
+<script src="core.js?v=723"></script><script src="view.js?v=723"></script>
+</body></html>

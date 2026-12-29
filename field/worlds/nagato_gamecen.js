@@ -21,15 +21,18 @@ NG_KOHAN.objects.push({
 
 // ---- ゲームセンターの中(15 × 10 マス、北を向いて見る。手前の南がガラス戸)----
 // 奥の壁ぞいの台(r0〜3)、西の壁の台(c0〜1)、東の長いす(c14)と自販機(c13〜14 の r7〜9)は歩かない。まん中のテーブル台といすは物の当たりで
-const NG_GC_WALK = (c, r) => r >= 4 && r <= 9 && c >= 2 && c <= 13 && !(c >= 13 && r >= 7);
+// 奥の一番左の台の前(c0〜1 の r4)も歩ける。西の奥の台の陰に入る(12-29、gcWest)
+const NG_GC_WALK = (c, r) => (r === 4 && c <= 1) || r >= 4 && r <= 9 && c >= 2 && c <= 13 && !(c >= 13 && r >= 7);
 // 台の画面(デモが流れている)。[x, y, w, h]。絵の画面に合わせた
 const NG_GC_SCREENS = [
   [21, 74, 30, 21], [69, 74, 30, 21], [117, 74, 30, 21], [165, 74, 30, 21], [213, 74, 30, 21], // 奥の 5 台
   [31, 134, 6, 16], [24, 170, 6, 17], [20, 206, 8, 18], // 西の壁の 3 台(横から見える)
 ];
 // デモの光: 走査線の明るい帯が流れ、ときどき色がまたたく。台ごとに速さをずらす
-function ngGcDemo(ctx, ox, oy, t) {
+const NG_GC_WEST = 5; // 手前に重ねる台(gcWest)。光もそちらで描く
+function ngGcDemo(ctx, ox, oy, t, only) {
   NG_GC_SCREENS.forEach(([x, y, w, h], i) => {
+    if (only === undefined ? i === NG_GC_WEST : i !== only) return;
     ctx.save();
     ctx.beginPath();
     ctx.rect(Math.round(ox + x), Math.round(oy + y), w, h);
@@ -45,6 +48,7 @@ function ngGcDemo(ctx, ox, oy, t) {
     }
     ctx.restore();
   });
+  if (only !== undefined) return;
   // ぼぎ雀の台の画面: ゆっくり明るさが息をする
   ctx.fillStyle = `rgba(160, 255, 180, ${0.05 + 0.04 * Math.sin(t * 1.3)})`;
   ctx.fillRect(Math.round(ox + 300), Math.round(oy + 163), 54, 28);
@@ -73,6 +77,57 @@ function ngGcGassen(ctx, x, y, t) {
   if (u > 0.55 && u < 0.7 && Math.floor(t * 8) % 2) px("rgba(255, 255, 255, 0.35)", 11, 3, 9, 12);
   px("rgba(255, 255, 255, 0.08)", 0, 1 + (Math.floor(t * 7) % 17), 30, 1);
 }
+// すずめおいの台(D1096、奥の右はし)の画面 30 × 21。列がゆれ、1 羽が弧をえがいて畑へ下りて、帰る
+function ngGcSuzume(ctx, x, y, t) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const px = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
+  px("#3a0f22", 1, 0, 29, 21);
+  px("#3a0f22", 0, 1, 31, 19);
+  px("#8c1c2c", 0, 6, 31, 4);
+  px("#e0601c", 0, 10, 31, 3);
+  px("#140a14", 0, 13, 31, 7);
+  px("#140a14", 1, 20, 30, 1);
+  px("#140a14", 3, 12, 6, 1);
+  px("#140a14", 19, 12, 8, 1);
+  const s = Math.round(Math.sin(t * 0.9) * 2), u = (t % 6) / 6, f = Math.floor(t * 3) % 2;
+  const bird = (a, b, up, c) => { px(c, a, b, 3, 1); px("#fff4d8", a + 1, b + 1, 1, 1); px(c, a - 1, b + (up ? -1 : 1), 1, 1); px(c, a + 3, b + (up ? -1 : 1), 1, 1); };
+  for (let c = 0; c < 4; c++) if (c !== 2) bird(5 + s + c * 6, 4, (c + f) % 2, c === 1 ? "#dfe8ff" : "#c9814a");
+  for (let i = 0; i < 7; i++) if (i !== 5 || u < 0.45) px("#ff9a1c", 2 + i * 4, 18, 2, 2);
+  const q = u < 0.45 ? u / 0.45 : Math.max(0, 1 - (u - 0.45) / 0.45); // 下りる、帰る
+  const bx = Math.round(17 + s * (1 - q) + q * 4 + Math.sin(q * Math.PI) * 4), by = Math.round(4 + q * 12);
+  bird(bx, by, u < 0.45 || f, "#c9814a");
+  if (u > 0.45 && q > 0) px("#ff9a1c", bx, by + 2, 2, 1);
+  const kx = 10 + Math.round(Math.sin(t * 1.4) * 6); // かかし: 笠、腕、着物、竹
+  px("#e0b060", kx - 1, 11, 5, 1);
+  px("#c9ad84", kx + 1, 12, 1, 1);
+  px("#6f8fb8", kx - 2, 13, 7, 1);
+  px("#6f8fb8", kx, 14, 3, 2);
+  px("#7fa03c", kx + 1, 16, 1, 1);
+  px("#ffe08a", kx, 9 - (Math.floor(t * 14) % 8), 3, 1);
+}
+// ぼぎ札の台(奥の一番左)の画面 30 × 21。緑の台に札が 5 枚、1 枚ずつ裏返り、ときどき、ぴーの札が横切る
+const NG_GC_FUDA = ["#ce4630", "#f9efd0", "#2f4a9a", "#f2c94c", "#24603c"];
+function ngGcFuda(ctx, x, y, t) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const px = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
+  px("#24463a", 1, 0, 29, 21);
+  px("#24463a", 0, 1, 31, 19);
+  const u = t % 8;
+  for (let i = 0; i < 5; i++) {
+    const v = u < 5 ? (u - i * 0.7) * 5 : (u - 6 - i * 0.2) * 5; // 開く、閉じる
+    const w = Math.max(1, Math.round(Math.abs(Math.cos(Math.max(0, Math.min(1, v)) * Math.PI)) * 4)), open = u < 5 ? v > 0.5 : v < 0.5;
+    const a = 2 + i * 6 + Math.floor((4 - w) / 2), b = 6 + (i % 2);
+    px("#7a171c", a, b, w, 8);
+    if (w < 3) continue;
+    px(open ? "#f9efd0" : "#ce4630", a, b + 1, w, 6);
+    if (open) { px(NG_GC_FUDA[i], a, b + 1 + (i % 3), w, 2); px("#1d1a22", a + 1, b + 5, 2, 2); }
+  }
+  for (let i = 0; i < 6; i++) px("#1a332b", 3 + i * 4, 17, 3, 3);
+  if (u > 5 && u < 6) { const a = Math.round((u - 5) * 34) - 4; if (a >= 0 && a <= 26) { px("#f3a6c0", a, 2, 4, 3); px("#1d1a22", a + 1, 3, 1, 1); } }
+}
+
 const NG_GAMECEN = {
   tile: T,
   bg: "#1a1210",
@@ -82,6 +137,8 @@ const NG_GAMECEN = {
   drawGround(ctx, ox, oy, img, api) {
     const bg = api.image("bg_gamecen");
     if (bg) ctx.drawImage(bg, Math.round(ox), Math.round(oy));
+    ngGcFuda(ctx, ox + 21, oy + 74, performance.now() / 1000);
+    ngGcSuzume(ctx, ox + 213, oy + 74, performance.now() / 1000);
     ngGcDemo(ctx, ox, oy, performance.now() / 1000);
   },
   spawns: {
@@ -97,6 +154,10 @@ const NG_GAMECEN = {
       draw(ctx, sx, sy, t, api) { const im = api.image(`fg_gc_${k}`); if (im) ctx.drawImage(im, sx + ix - x, sy - (base - y0)); if (k === "tableL") ngGcGassen(ctx, sx + 23, sy - 38, performance.now() / 1000); },
     })),
     ngRyoCut("gcVend", "bg_gamecen", 434, 204, 46, 320), // 自販機(横向き。部屋の絵ごと頼み直した D813。docs/record/2026-11-20/gc_redo/)
+    // 西の壁のいちばん奥の台: 部屋の絵から同じ点のまま切り出し、奥の一番左の台の前に立つきーを陰に隠す(docs/record/2026-12-29/gc_hidari/)
+    { id: "gcWest", x: 0, y: 173, w: 1, h: 1, draw(ctx, sx, sy, t, api) { const im = api.image("fg_gc_west"); if (im) ctx.drawImage(im, sx, sy - 61); ngGcDemo(ctx, sx, sy - 173, performance.now() / 1000, NG_GC_WEST); } },
+    { id: "hWest", x: 26, y: 154, w: 1, h: 1, solid: { w: 52, h: 14 }, draw() {} },
+    { id: "hWestL", x: 12, y: 144, w: 1, h: 1, solid: { w: 24, h: 32 }, draw() {} },
     ngRyoCut("gcBench", "bg_gamecen", 436, 134, 44, 226), // 長いす
     // 手前のガラス戸(南の壁)。きーはいつも戸のうしろ。枠は不透明、ガラスは半透明で透けて見える(todo 348。docs/record/2026-11-20/gc_door/)
     { id: "gcDoor", x: 181, y: 320, w: 1, h: 1, draw(ctx, sx, sy, t, api) { const im = api.image("fg_gc_door"); if (im) ctx.drawImage(im, sx, sy - 89); } },
@@ -134,6 +195,36 @@ const NG_GAMECEN = {
       interact: (api) => {
         api.sfx("ok");
         api.later(300, () => window.bogiArcade.open("./gassen/index.html"));
+      },
+    },
+    // ぼぎ札の台(D1090): 奥の 5 台の左はし。西の台の陰に入って、正面に立って調べる(field/bogifuda/)
+    {
+      id: "bogifuda",
+      x: 36,
+      y: 134,
+      iy: 26,
+      w: 1,
+      h: 1,
+      headY: 70,
+      range: 30,
+      interact: (api) => {
+        api.sfx("ok");
+        api.later(300, () => window.bogiArcade.open("./bogifuda/index.html", "ぼぎ札"));
+      },
+    },
+    // すずめおいの台(D1096): 奥の 5 台の右はし。いすの手前に立って調べる(field/suzumeoi/)
+    {
+      id: "suzumeoi",
+      x: 228,
+      y: 134,
+      iy: 26,
+      w: 1,
+      h: 1,
+      headY: 70,
+      range: 30,
+      interact: (api) => {
+        api.sfx("ok");
+        api.later(300, () => window.bogiArcade.open("./suzumeoi/index.html", "すずめおい"));
       },
     },
     // 奥の裏口(裏庭へ D772)。調べたときの動きは nagato_uraniwa.js で決める(優勝するまでは開かない)
