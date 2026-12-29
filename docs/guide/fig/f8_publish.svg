@@ -25,7 +25,7 @@
 <text x="725.0" y="378.0" font-size="14" font-weight="normal" text-anchor="middle" fill="#2b2622" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',sans-serif">日本向け</text>
 <rect x="640" y="440" width="170" height="100" rx="10" fill="#b99ac9" stroke="#2b2622" stroke-width="2.5"/>
 <text x="725.0" y="470" font-size="18" font-weight="bold" text-anchor="middle" fill="#2b2622" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',sans-serif">itch.io</text>
-<text x="725.0" y="498.0" font-size="13" font-weight="normal" text-anchor="middle" fill="#2b2622" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',sans-serif">海外も(英語でも)</text>
+<text x="725.0" y="498.0" font-size="13" font-weight="normal" text-anchor="middle" fill="#2b2622" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',sans-serif">2026-12 に終えた</text>
 <line x1="592" y1="395" x2="638" y2="370" stroke="#2b2622" stroke-width="3" marker-end="url(#ah)"/>
 <line x1="592" y1="425" x2="638" y2="480" stroke="#2b2622" stroke-width="3" marker-end="url(#ah)"/>
 <text x="460" y="500" font-size="14" font-weight="normal" text-anchor="middle" fill="#8a8076" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',sans-serif">投稿サイトへは作者が手で上げる</text>
