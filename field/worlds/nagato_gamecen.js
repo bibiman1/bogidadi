@@ -26,13 +26,11 @@ const NG_GC_WALK = (c, r) => (r === 4 && c <= 1) || r >= 4 && r <= 9 && c >= 2 &
 // 台の画面(デモが流れている)。[x, y, w, h]。絵の画面に合わせた
 const NG_GC_SCREENS = [
   [21, 74, 30, 21], [69, 74, 30, 21], [117, 74, 30, 21], [165, 74, 30, 21], [213, 74, 30, 21], // 奥の 5 台
-  [31, 134, 6, 16], // 西の壁の 3 台のいちばん奥(横から見える)。まん中はすれすれ(ngGcSure)、手前は単結晶(ngGcKesshou)
+  // 西の壁の 3 台の画面は、奥からルート(ngGcRoute)、すれすれ(ngGcSure)、単結晶(ngGcKesshou)
 ];
 // デモの光: 走査線の明るい帯が流れ、ときどき色がまたたく。台ごとに速さをずらす
-const NG_GC_WEST = 5; // 手前に重ねる台(gcWest)。光もそちらで描く
-function ngGcDemo(ctx, ox, oy, t, only) {
+function ngGcDemo(ctx, ox, oy, t) {
   NG_GC_SCREENS.forEach(([x, y, w, h], i) => {
-    if (only === undefined ? i === NG_GC_WEST : i !== only) return;
     ctx.save();
     ctx.beginPath();
     ctx.rect(Math.round(ox + x), Math.round(oy + y), w, h);
@@ -48,7 +46,6 @@ function ngGcDemo(ctx, ox, oy, t, only) {
     }
     ctx.restore();
   });
-  if (only !== undefined) return;
   // ぼぎ雀の台の画面: ゆっくり明るさが息をする
   ctx.fillStyle = `rgba(160, 255, 180, ${0.05 + 0.04 * Math.sin(t * 1.3)})`;
   ctx.fillRect(Math.round(ox + 300), Math.round(oy + 163), 54, 28);
@@ -125,6 +122,23 @@ function ngGcPocmen(ctx, x, y, t) {
   for (const i of [6, 3]) { const [a, b] = at(u - i); px("#b87a28", Math.round(a) - 1, Math.round(b) - 1, 2, 3); }
   px("#e6b03c", kx - 1, ky - 1, 3, 3);
   px("#78141e", kx + 1, ky, 1, Math.floor(t * 6) % 2);
+}
+// ルートの台(D1113、西の壁のいちばん奥)の、ななめに見える画面。背景の絵の画面の形 [左, 幅] を、上の行(y 137)から。道が左右にうねる
+const NG_GC_ROUTE = [[31, 1], [31, 1], [30, 2], [30, 3], [30, 3], [30, 4], [30, 4], [30, 5], [30, 5], [30, 6], [30, 6], [30, 6], [29, 8], [29, 8], [29, 8], [29, 8], [29, 8], [30, 7], [30, 7], [31, 6], [31, 6], [32, 5], [32, 4], [33, 3], [33, 3], [33, 3], [34, 2], [34, 2]];
+function ngGcRoute(ctx, x, y, t) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const L = [["#4a86b8", "#96c4da", "#4c7a44"], ["#803c70", "#f09860", "#b86048"], ["#142048", "#344874", "#12284c"]][Math.floor(t / 6) % 3], bend = Math.sin(t * 0.8);
+  NG_GC_ROUTE.forEach(([a, w], i) => {
+    const px = (c, p, n) => { const l = Math.max(0, Math.round(p)), e = Math.min(w, Math.round(p + n)); if (e > l) { ctx.fillStyle = c; ctx.fillRect(x + a + l, y + 137 + i, e - l, 1); } };
+    px(i < 5 ? L[0] : i < 10 ? L[1] : L[2], 0, w);
+    if (i < 10) return;
+    const d = (i - 10) / 17, hw = w * (0.08 + d * 0.42), c = w / 2 + bend * (1 - d) * (1 - d) * w * 0.35;
+    px("#6a6670", c - hw, hw * 2);
+    if ((i + Math.floor(t * 12)) % 4 < 2) px("#e8e4d8", c - 0.5, 1);
+    if (i > 19 && i < 23) px("#f3e3b2", c - 1, 2);
+    if (i > 22 && i < 25) px("#4a2c20", c - 1, 2);
+  });
 }
 // きこりまっしぐらの台(D1112、奥の左から 2 番め)の画面 30 × 21。きこりが走り、来た岩を跳びこす
 function ngGcKikori(ctx, x, y, t) {
@@ -254,7 +268,7 @@ const NG_GAMECEN = {
     })),
     ngRyoCut("gcVend", "bg_gamecen", 434, 204, 46, 320), // 自販機(横向き。部屋の絵ごと頼み直した D813。docs/record/2026-11-20/gc_redo/)
     // 西の壁のいちばん奥の台: 部屋の絵から同じ点のまま切り出し、奥の一番左の台の前に立つきーを陰に隠す(docs/record/2026-12-29/gc_hidari/)
-    { id: "gcWest", x: 0, y: 173, w: 1, h: 1, draw(ctx, sx, sy, t, api) { const im = api.image("fg_gc_west"); if (im) ctx.drawImage(im, sx, sy - 61); ngGcDemo(ctx, sx, sy - 173, performance.now() / 1000, NG_GC_WEST); } },
+    { id: "gcWest", x: 0, y: 173, w: 1, h: 1, draw(ctx, sx, sy, t, api) { const im = api.image("fg_gc_west"); if (im) ctx.drawImage(im, sx, sy - 61); ngGcRoute(ctx, sx, sy - 173, performance.now() / 1000); } },
     { id: "hWest", x: 26, y: 154, w: 1, h: 1, solid: { w: 52, h: 14 }, draw() {} },
     { id: "hWestL", x: 12, y: 144, w: 1, h: 1, solid: { w: 24, h: 32 }, draw() {} },
     ngRyoCut("gcBench", "bg_gamecen", 436, 134, 44, 226), // 長いす
@@ -311,6 +325,22 @@ const NG_GAMECEN = {
         api.later(300, () => window.bogiArcade.open("./bogifuda/index.html", "ぼぎ札"));
       },
     },
+    // ルートの台(D1113): 西の壁の 3 台の、いちばん奥。台といすのあいだに立って調べる(field/route/)
+    {
+      id: "route",
+      x: 33,
+      y: 143,
+      ix: 29, // 立つ所は台の右。となりのきこりの台とは x 76 で分かれる
+      iy: 23,
+      w: 1,
+      h: 1,
+      headY: 20,
+      range: 20,
+      interact: (api) => {
+        api.sfx("ok");
+        api.later(300, () => window.bogiArcade.open("./route/index.html", "ルート"));
+      },
+    },
     // すれすれの台(D1110): 西の壁の 3 台の、まん中。二つのいすのあいだに立って調べる(field/suresure/)
     {
       id: "suresure",
@@ -346,6 +376,7 @@ const NG_GAMECEN = {
       id: "kikori",
       x: 84,
       y: 134,
+      ix: 6,
       iy: 26,
       w: 1,
       h: 1,

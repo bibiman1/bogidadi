@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14121a">
+<title>ルート</title>
+<meta name="description" content="「ぼぎだぢ」のゲームセンターの台。曲を選び、だれもいない道を、分かれ道を選んで走る。">
+<meta name="claude:search" content="ルート。ぼぎだぢのゲームセンターの台のドット絵の車のゲーム。ジュークボックスの曲が鳴っているあいだ、だれもいない道を走る。分かれ道で行き先が 4 つに変わる。スマホと PC で遊べる。">
+<style>
+@font-face{font-family:DotGothic16;src:url(DotGothic16-Regular.woff2) format("woff2");font-display:block}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{margin:0;height:100dvh;background:#14121a;color:#f9efd0;font:16px/1.4 DotGothic16,"MS Gothic",monospace;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#bar{flex:none;width:100%;max-width:600px;height:44px;display:flex;justify-content:space-between}
+button{font:inherit;color:#f9efd0;background:none;border:0;min-width:64px;height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+#bs{margin-left:auto}button:focus-visible{outline:2px solid #f2c94c;outline-offset:-4px}
+#view{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;display:block;background:#141018}
+#pad{flex:none;display:none;width:100%;max-width:600px;height:158px;align-items:center;justify-content:space-between;touch-action:none;padding:0 18px}#left{touch-action:none;padding:10px}#hit{flex:none;width:104px;height:104px;border-radius:50%;background:#2c7a5c;box-shadow:0 6px 0 #143c2e;font-size:20px;touch-action:none}#hit.on{transform:translateY(5px);box-shadow:0 1px 0 #143c2e}
+.touch #pad{display:flex;gap:18px}#left{flex:1;max-width:300px;height:112px;border-radius:16px;background:#2b2230;display:flex;align-items:center;justify-content:space-between;padding:0}
+#bb{flex:none;min-width:0;width:60px;height:60px;padding:0;border-radius:50%;background:#5a5266;box-shadow:0 5px 0 #2a2532;font-size:22px;touch-action:none}#bb:active{transform:translateY(4px);box-shadow:0 1px 0 #2a2532}body:not(.touch) #bq::after{content:" X"}
+#left i{flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:30px;border-radius:16px}#left[data-d="-1"] i:first-child,#left[data-d="1"] i:last-child{background:#54466a}.touch #pad{gap:14px}
+@media(max-height:480px) and (orientation:landscape){.touch #app{position:relative}.touch #bar{position:absolute;max-width:none}.touch #pad{position:absolute;left:0;right:0;bottom:8px;max-width:none;pointer-events:none}.touch #left{max-width:210px}.touch #left,.touch #hit{pointer-events:auto}.touch #bb{pointer-events:auto;margin-left:auto}}
+</style></head><body>
+<div id="app">
+ <div id="bar"><button id="bq">とめる</button><button id="bs">音</button></div>
+ <div id="view"><canvas id="c" width="272" height="280" role="img" aria-label="ルートの画面"></canvas></div>
+ <div id="pad"><div id="left" aria-hidden="true"><i>◀</i><i>▶</i></div><button id="bb" aria-label="B: とめる、やめる">B</button><button id="hit" aria-label="すべる">すべる</button></div>
+</div>
+<script src="core.js?v=734"></script><script src="view.js?v=734"></script>
+</body></html>
