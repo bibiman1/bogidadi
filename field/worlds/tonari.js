@@ -1,12 +1,12 @@
 // ぱーでれの空き地の、となりの席(D1151)。台本は docs/record/2026-12-31/tonari/README.md
 // 1 みんながのぼったあと、草に、座っていた跡が 17 残る(16 と、きー)。3 列 × 6 の最後の一つだけ、だれも座っていない
-// 2 形而アップダウンクイズを終えてから、自分の席にもう一度座る(A)と、あの日と同じ足音が、西からまっすぐ来る。一度だけ
+// 2 形而アップダウンクイズを終えてから、自分の席にもう一度座る(A か、立ち止まる)と、あの日と同じ足音が、西からまっすぐ来る。一度だけ
 //   ぴーは押しのけず、となりで止まる。少しして、近すぎる所まで寄る。それきり、何も起きない
 // 3 次に来ると、ぴーはいない。18 番目の跡がある
 (function () {
   const M = window.BOGI_WORLDS.padre.maps.akichi;
   const now = () => performance.now() / 1000;
-  const WAIT = 6.5; // 座ってから、来るまで
+  const WAIT = 5; // 座ってから、来るまで
   const GAP = 38; // 止まる所(きーの席から西へ)。体がふれない
   const NEAR = 33; // 寄ったあと。肩がふれる
   const NEXT = { x: P_SEAT.x - 30, y: P_SEAT.y }; // pSeat(17)
@@ -56,6 +56,8 @@
   };
 
   M.objects.push(
+    // 自分の席を、呼ぶ光で知らせる(D1152)。座っているあいだは消える
+    kLure({ id: "sekiHikari", x: P_SEAT.x, y: P_SEAT.y, ly: -4, lure: "255, 230, 180", big: true, when: (api) => open(api) && S.step === "off" }),
     {
       id: "jibunNoSeki",
       x: P_SEAT.x,
@@ -79,7 +81,18 @@
       h: 1,
       draw() {},
       update(dt, t, api) {
-        if (S.step === "off") return;
+        if (S.step === "off") {
+          // A を押さなくても、席で立ち止まれば座る(D1152)
+          const p = api.player(), at = open(api) && Math.hypot(P_SEAT.x - p.x, P_SEAT.y - p.y) < 26;
+          S.still = at && Math.hypot(p.x - S.px, p.y - S.py) < 0.3 ? (S.still || 0) + dt : 0;
+          (S.px = p.x), (S.py = p.y);
+          if (S.still > 0.9) {
+            S.still = 0;
+            go("sit");
+            api.freeze(1.2);
+          }
+          return;
+        }
         const p = api.player(), u = now() - S.t0, dx = P_SEAT.x - p.x, dy = P_SEAT.y - p.y, d = Math.hypot(dx, dy);
         if (S.step === "sit") {
           if (d > 0.5 && u < 1.1) api.place(p.x + (dx / d) * Math.min(d, 60 * dt), p.y + (dy / d) * Math.min(d, 60 * dt));
