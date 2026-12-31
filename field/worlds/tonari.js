@@ -144,5 +144,41 @@
       },
     }
   );
+  // 4 懲罰空間の道しるべ(D1153): ぴーがのぼり、落ちて戻った光の柱が、ぱーでれの台座の上に立つ。となりの席で会うまで
+  //   上へどこまでも続くので、形而の台座から出た所でも、画面の左のはしに見える。たどって下りると、ぱーでれの台座に着く
+  const V = window.BOGI_WORLDS.void.maps.void, fp = VOID_FRAGMENTS.find((f) => f.id === "padre").object;
+  const michi = (api) => api.cleared("padre") && api.cleared("keiji") && api.flagOf("padre.gone") && !api.flagOf("padre.tonari");
+  let v0 = 0;
+  const ve = V.onEnter;
+  V.onEnter = function (api) {
+    v0 = now();
+    return ve.call(V, api);
+  };
+  V.objects.push({
+    id: "hashira",
+    x: fp.x,
+    y: fp.y,
+    w: 1,
+    h: 1,
+    sortDy: -3900, // 床のすぐ上。台座ときーは、柱の手前
+    hidden: (api) => !michi(api),
+    draw(ctx, sx, sy, t) {
+      const a = Math.max(0, Math.min(1, (now() - v0 - 0.8) / 2)) * (0.85 + 0.15 * Math.sin(t * 3));
+      const X = Math.round(sx), Y = Math.round(sy) - 4;
+      if (!a || Y < -10) return;
+      const g = ctx.createLinearGradient(X - 20, 0, X + 20, 0);
+      g.addColorStop(0, "rgba(255, 214, 120, 0)");
+      g.addColorStop(0.5, `rgba(255, 214, 120, ${0.7 * a})`); // 床が白いので、空き地の柱より黄色を濃く
+      g.addColorStop(1, "rgba(255, 214, 120, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(X - 20, 0);
+      ctx.lineTo(X - 20, Y);
+      ctx.ellipse(X, Y, 20, 7, 0, Math.PI, 0, true); // 地面との境は円弧(D439)
+      ctx.lineTo(X + 20, 0);
+      ctx.closePath();
+      ctx.fill();
+    },
+  });
   window.TONARI = { state: () => Object.assign({ u: now() - S.t0 }, S) }; // 確かめる台本用
 })();
