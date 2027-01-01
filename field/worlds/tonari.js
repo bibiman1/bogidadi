@@ -11,7 +11,7 @@
   const NEAR = 33; // 寄ったあと。肩がふれる
   const NEXT = { x: P_SEAT.x - 30, y: P_SEAT.y }; // pSeat(17)
   const S = { step: "off", t0: 0, x: 0, v: 0, push: 0 };
-  const open = (api) => api.flag("gone") && api.cleared("keiji") && !api.flag("tonari");
+  const open = (api) => api.flag("gone") && api.cleared("keiji") && !api.flag("futari"); // となりまで見た続きのデータでも、帰り道(5)を見るまでは、また会える
   const go = (step) => ((S.step = step), (S.t0 = now()));
 
   // 座っていた跡: 草が平たく寝て暗く、上のふちは陰、下のふちにだけ、起きた草がまばらに立つ。一つずつ形がちがう
@@ -47,13 +47,105 @@
     // 紙芝居が終わって席を立ったときから残る(みんなが消えた瞬間に、ぱっと出さない)
     if (!api || !(api.flag("gone") || ["gather", "queue", "ascend", "pi", "leave"].includes(pS.phase))) return;
     for (let k = 0; k < 17; k++) dent(ctx, ox + pSeat(k)[0], oy + pSeat(k)[1], k);
-    if (api.flag("tonari") && S.step === "off") dent(ctx, ox + NEXT.x, oy + NEXT.y, 17);
+    if (api.flag("tonari") && ["off", "muki", "dash", "out"].includes(S.step)) dent(ctx, ox + NEXT.x, oy + NEXT.y, 17);
   };
   const e0 = M.onEnter;
   M.onEnter = function (api) {
     S.step = "off";
     return e0.call(M, api);
   };
+
+  // 5 帰り道(D1155): ぱらいその外に残った二人(D1154)。席を立ってから、霧の道を出るまで
+  //   きーが見ると、ぴーはそっぽを向く。きーが見ていないときだけ、きーを見て、ついてくる
+  //   空き地を出るところで、またきーを押しのけて、先に出ていく。霧の道では、離れすぎると止まって待つ。近づくと歩く
+  const ROW = { south: 0, north: 1, east: 2, west: 3 };
+  const VEC = { south: [0, 1], north: [0, -1], east: [1, 0], west: [-1, 0] };
+  const toDir = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) * 0.8 ? (dx > 0 ? "east" : "west") : dy > 0 ? "south" : "north");
+  function piDraw(ctx, sx, sy, t, api) {
+    const im = api.image("pi");
+    if (!im) return;
+    const fr = S.moving ? 1 + (Math.floor(t * (S.step === "dash" ? 18 : 11)) % 6) : 0;
+    ctx.drawImage(im, fr * 64, ROW[S.dir] * 64, 64, 64, Math.round(sx - 32), Math.round(sy - 64 + 17), 64, 64);
+  }
+  // 見られているか。見られたら 0.15 秒でそっぽを向き、見られなくなって 0.9 秒で、きーの方を向く
+  function gaze(api) {
+    const p = api.player(), dx = S.x - p.x, dy = S.y - p.y, d = Math.hypot(dx, dy) || 1, f = VEC[p.facing] || [0, 1];
+    const seen = (f[0] * dx + f[1] * dy) / d > 0.7;
+    if (seen !== S.seen) (S.seen = seen), (S.seenT = now());
+    const w = now() - S.seenT;
+    if (seen && w > 0.15) S.dir = toDir(dx, dy);
+    if (!seen && w > 0.9) S.dir = toDir(-dx, -dy);
+    return { p, dx, dy, d, seen, w };
+  }
+  function kaeri(dt, api) {
+    if (S.step === "out") return;
+    const g = gaze(api), { p, d } = g;
+    if (S.step === "muki") {
+      // ついてくるのは、見られていないあいだだけ
+      if (!g.seen && g.w > 0.9 && d > (S.moving ? 62 : 92)) {
+        S.moving = true;
+        const v = Math.min(140, 50 + d * 0.5) * dt;
+        S.x -= (g.dx / d) * v;
+        S.y -= (g.dy / d) * v;
+        if (S.x < 240) S.y = Math.max(S.y, 254); // 土管には入らない
+      } else S.moving = false;
+      if (p.x < 3.4 * T && p.y > 7.6 * T && (p.facing === "west" || p.x < 1.8 * T)) {
+        go("dash");
+        // 遠くに置いてきていても、画面の外からすぐに追いつく
+        S.x = Math.min(S.x, p.x + 420);
+        S.moving = true;
+        S.hit = S.x < p.x; // もう先(西)にいれば、押しのけずに出る
+        if (!S.hit) api.freeze(999);
+      }
+    } else {
+      S.dir = "west";
+      S.x -= (S.hit ? 200 : 330) * dt;
+      if (!S.hit) S.y += (p.y - S.y) * Math.min(1, dt * 7);
+      if (!S.hit && S.x < p.x + 22) {
+        S.hit = true;
+        api.freeze(0);
+        api.knock(150, p.y > 9.6 * T ? -240 : 240);
+        api.sfx("knock");
+        if (api.dent) api.dent(0.7);
+        api.bubble("tonariPi", "どけ", 1100);
+      }
+      if (S.x < -T) go("out");
+    }
+  }
+  const D = window.BOGI_WORLDS.padre.maps.michi;
+  const d0 = D.onEnter;
+  D.onEnter = function (api) {
+    const two = S.step === "out" && api.player().x > 20 * T;
+    S.step = two ? "ahead" : "off";
+    if (two) Object.assign(S, { x: api.player().x - 130, y: 6.2 * T, dir: "west", seen: null, seenT: 0, moving: true });
+    return d0 && d0.call(D, api);
+  };
+  D.objects.push({
+    id: "saki",
+    x: -100,
+    y: 6.2 * T,
+    w: 1,
+    h: 1,
+    headY: 40,
+    hidden: () => S.step !== "ahead",
+    update(dt, t, api) {
+      if (S.step !== "ahead") return;
+      const { p } = gaze(api), lead = p.x - S.x;
+      // 近づくと歩く。離れると止まる。追いこさせない
+      if (lead < (S.moving ? 128 : 92)) {
+        S.moving = true;
+        S.dir = "west";
+        S.x -= Math.max(70, Math.min(300, 150 + (110 - lead) * 4)) * dt;
+      } else S.moving = false;
+      this.x = S.x;
+      this.y = S.y;
+      if (S.x < -T) {
+        go("off");
+        api.setFlag("futari");
+      }
+    },
+    draw: piDraw,
+  });
 
   M.objects.push(
     // 自分の席を、呼ぶ光で知らせる(D1152)。座っているあいだは消える
@@ -93,7 +185,14 @@
           }
           return;
         }
+        if (["muki", "dash", "out"].includes(S.step)) return kaeri(dt, api);
         const p = api.player(), u = now() - S.t0, dx = P_SEAT.x - p.x, dy = P_SEAT.y - p.y, d = Math.hypot(dx, dy);
+        // 席を立ったら、帰り道(5)
+        if (["beside", "near", "stay"].includes(S.step) && d > 8) {
+          go("muki");
+          Object.assign(S, { y: P_SEAT.y, dir: "east", seen: null, seenT: 0, moving: false });
+          return;
+        }
         if (S.step === "sit") {
           if (d > 0.5 && u < 1.1) api.place(p.x + (dx / d) * Math.min(d, 60 * dt), p.y + (dy / d) * Math.min(d, 60 * dt));
           else if (d < 3) (go("wait"), api.face("east"));
@@ -130,12 +229,13 @@
       w: 1,
       h: 1,
       headY: 40,
-      hidden: () => !["run", "beside", "near", "stay"].includes(S.step),
+      hidden: () => !["run", "beside", "near", "stay", "muki", "dash"].includes(S.step),
       update() {
         this.x = S.x;
-        this.y = P_SEAT.y;
+        this.y = ["muki", "dash"].includes(S.step) ? S.y : P_SEAT.y;
       },
       draw(ctx, sx, sy, t, api) {
+        if (["muki", "dash"].includes(S.step)) return piDraw(ctx, sx, sy, t, api);
         const im = api.image("pi");
         if (!im) return;
         const slow = S.x > P_SEAT.x - GAP - 14;
@@ -147,7 +247,7 @@
   // 4 懲罰空間の道しるべ(D1153): ぴーがのぼり、落ちて戻った光の柱が、ぱーでれの台座の上に立つ。となりの席で会うまで
   //   上へどこまでも続くので、形而の台座から出た所でも、画面の左のはしに見える。たどって下りると、ぱーでれの台座に着く
   const V = window.BOGI_WORLDS.void.maps.void, fp = VOID_FRAGMENTS.find((f) => f.id === "padre").object;
-  const michi = (api) => api.cleared("padre") && api.cleared("keiji") && api.flagOf("padre.gone") && !api.flagOf("padre.tonari");
+  const michi = (api) => api.cleared("padre") && api.cleared("keiji") && api.flagOf("padre.gone") && !api.flagOf("padre.futari");
   let v0 = 0;
   const ve = V.onEnter;
   V.onEnter = function (api) {
