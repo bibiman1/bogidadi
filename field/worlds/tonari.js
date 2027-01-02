@@ -247,7 +247,7 @@
   // 4 懲罰空間の道しるべ(D1153): ぴーがのぼり、落ちて戻った光の柱が、ぱーでれの台座の上に立つ。となりの席で会うまで
   //   上へどこまでも続くので、形而の台座から出た所でも、画面の左のはしに見える。たどって下りると、ぱーでれの台座に着く
   const V = window.BOGI_WORLDS.void.maps.void, fp = VOID_FRAGMENTS.find((f) => f.id === "padre").object;
-  const michi = (api) => api.cleared("padre") && api.cleared("keiji") && api.flagOf("padre.gone") && !api.flagOf("padre.futari");
+  const michi = (api) => api.cleared("padre") && api.cleared("keiji") && api.flagOf("padre.gone") && !(api.flagOf("padre.futari") && api.flagOf("padre.mon")); // 門の紙芝居(D1157)を見るまで
   let v0 = 0;
   const ve = V.onEnter;
   V.onEnter = function (api) {
