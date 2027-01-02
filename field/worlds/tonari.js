@@ -11,7 +11,7 @@
   const NEAR = 33; // 寄ったあと。肩がふれる
   const NEXT = { x: P_SEAT.x - 30, y: P_SEAT.y }; // pSeat(17)
   const S = { step: "off", t0: 0, x: 0, v: 0, push: 0 };
-  const open = (api) => api.flag("gone") && api.cleared("keiji") && !api.flag("futari"); // となりまで見た続きのデータでも、帰り道(5)を見るまでは、また会える
+  const open = (api) => api.flag("gone") && api.cleared("keiji") && !(api.flag("issho") && api.flag("futari")); // いっしょに紙芝居を見て(mon.js)、帰り道(5)を歩くまでは、また会える
   const go = (step) => ((S.step = step), (S.t0 = now()));
 
   // 座っていた跡: 草が平たく寝て暗く、上のふちは陰、下のふちにだけ、起きた草がまばらに立つ。一つずつ形がちがう
@@ -247,7 +247,7 @@
   // 4 懲罰空間の道しるべ(D1153): ぴーがのぼり、落ちて戻った光の柱が、ぱーでれの台座の上に立つ。となりの席で会うまで
   //   上へどこまでも続くので、形而の台座から出た所でも、画面の左のはしに見える。たどって下りると、ぱーでれの台座に着く
   const V = window.BOGI_WORLDS.void.maps.void, fp = VOID_FRAGMENTS.find((f) => f.id === "padre").object;
-  const michi = (api) => api.cleared("padre") && api.cleared("keiji") && api.flagOf("padre.gone") && !(api.flagOf("padre.futari") && api.flagOf("padre.mon")); // 門の紙芝居(D1157)を見るまで
+  const michi = (api) => api.cleared("padre") && api.cleared("keiji") && api.flagOf("padre.gone") && !(api.flagOf("padre.issho") && api.flagOf("padre.futari")); // 紙芝居(D1158)を見て、いっしょに帰るまで
   let v0 = 0;
   const ve = V.onEnter;
   V.onEnter = function (api) {

@@ -1,7 +1,9 @@
 // 断片: ぱらいその門(D1156、D1157)。ぱーでれの空き地に、動く紙芝居を一つ足す。物語の中身を含む
 // field/worlds/ のファイルは index.html の順に読む(tonari.js のすぐ下)。絵は docs/assets/padre/mon.py
 "use strict";
-// 帰り道(D1155)を見終わった人が、もう一度空き地に来ると、ぱーでれのいた所に、紙芝居の舞台だけが残っている
+// となりの席(D1151)で二人がならぶと、霧の向こうで拍子木が鳴り、光の中を、紙芝居の舞台だけがおりてくる(D1158)
+// 二人は、うしろ姿のまま、いっしょに見る。終わると舞台は空へもどる。そのあとが帰り道(D1155)
+// 見終わったあとは、自分の席に座れば、一人でもう一度見られる
 // のぼっていったものが、門の前に列を作り、天秤で羽と量られる。重ければ門を通る。言葉は出さない(何の重さかも言わない)
 // ぴーは押しのけずに、列のいちばんうしろに、ちゃんとならんでいる
 (() => {
@@ -101,6 +103,8 @@
   }
   function scene(t, api) {
     b.imageSmoothingEnabled = false;
+    b.fillStyle = "#08080c"; // 木の枠の外も、毎回消す(飛んだぴーの切れはしが残る)
+    b.fillRect(0, 0, 480, 300);
     b.save();
     b.beginPath();
     b.rect(10, 29, 460, 244);
@@ -169,40 +173,112 @@
     }
   }
   const SND = [[0.5, "hyoshigi"], ...TURN.slice(0, 4).flatMap(([, on, fall]) => [[on, "page"], [fall + 0.1, "hyoshigi"]]), [TURN[4][1], "page"], [FLY, "knock"], [FLY + 0.02, "whir"]];
-  function play(api) {
-    Object.assign(S, { on: true, t0: now(), snd: 0 });
-    api.freeze(END + 0.6);
+  // 見ている二人のうしろ姿。顔は見えない。dir が -1 / 1 のときだけ、横を向いてくちばしと目が見える
+  function back(cx, top, col, dir) {
+    const RX = 35, RY = 24, cy = top + RY;
+    for (let y = -RY; y <= RY; y++) {
+      const w = Math.round(RX * Math.sqrt(1 - (y / RY) ** 2));
+      for (let x = -w; x <= w; x++) {
+        const e = (x / RX) ** 2 + (y / RY) ** 2, lit = ((x + 2) / (RX - 3)) ** 2 + ((y + 1) / (RY - 3)) ** 2;
+        b.fillStyle = e > 0.9 ? "#2a1a20" : y < 0 && lit > 0.86 ? col[2] : (x + y) % 2 && y < -6 ? col[1] : col[0]; // ふちに、紙芝居の明かり
+        b.fillRect(cx + x, cy + y, 1, 1);
+      }
+    }
+    if (!dir) return;
+    b.fillStyle = "#2a1a20";
+    b.fillRect(cx + dir * 34 - 5, cy - 5, 11, 9);
+    b.fillStyle = "#b0662e";
+    b.fillRect(cx + dir * 35 - 4, cy - 4, 8, 7);
+    b.fillStyle = "#1a0d10";
+    b.fillRect(cx + dir * 22 - 1, cy - 7, 4, 5);
+  }
+  const KI = ["#6e6048", "#7c6c50", "#e6cf92"], PI = ["#7c4c5e", "#8a566a", "#f0b0b4"];
+  function audience(t) {
+    const br = Math.round(Math.sin(t * 1.6) * 0.8), br2 = Math.round(Math.sin(t * 1.6 + 2) * 0.8);
+    const inn = Math.round(52 * (1 - ease(t / 0.8) + ease((t - END + 0.6) / 0.6))); // 下から入って、下へ出る
+    const ki = () => back(S.solo ? 240 : 275, 261 + inn + br + (t > FLY + 0.1 && t < FLY + 2 ? -3 : 0), KI, t > 26.4 && t < 29 && !S.solo ? -1 : 0);
+    if (t > 29.5 || S.solo) ki(); // くちばしが隠れないよう、横を向くほうを手前に
+    if (!S.solo) {
+      // ぴー: 自分が列に見えると、少し身をのりだす。皿にのると、そっぽを向く。飛んだあと、しずむ
+      // きーが見るのをやめると、きーの方を見ている(帰り道と同じ)
+      let dir = 0, dy = 0;
+      if (t > 4.6 && t < 7) dy = -3;
+      if (t > 21) dir = -1;
+      if (t > FLY + 0.5) dy = 5;
+      if (t > 30) dir = 1;
+      back(202, 262 + inn + br2 + dy, PI, dir);
+    }
+    // きー: 飛んでいった方を見上げ、ぴーの方を見て、また前を向く
+    if (!S.solo && t <= 29.5) ki();
+  }
+  // 舞台がおりてくる → 近づく → 見る → はなれる → 空へもどる
+  const DOWN = 4.2, NEARSEC = 1.1, UP = 4;
+  const AT = { x: P_CART.x + 6, y: P_CART.y + 6 };
+  const T_SHOW = DOWN + NEARSEC, T_BACK = T_SHOW + END, T_UP = T_BACK + NEARSEC, T_ALL = T_UP + UP;
+  const clk = () => now() - S.t0;
+  function play(api, solo) {
+    Object.assign(S, { on: true, t0: now(), snd: 0, solo: !!solo, k: false });
+    api.face("east");
+    api.freeze(T_UP + (solo ? 0.4 : 1.6)); // 舞台がのぼっていくのを、少し見送ってから動ける
+    api.sfx("hyoshigi");
+  }
+  // 舞台の高さ(0 = 地面)と、濃さ
+  function lift(u) {
+    if (u < DOWN) return [(1 - ease((u - 0.8) / (DOWN - 1.1))) * 190, ease((u - 0.8) / 1)];
+    if (u < T_UP) return [0, 1];
+    const q = Math.min(1, (u - T_UP) / UP);
+    return [q * q * 210, 1 - ease((q - 0.45) / 0.5)];
   }
   const g0 = M.drawGlow;
   M.drawGlow = function (ctx, ox, oy, t, api) {
     if (g0) g0.call(M, ctx, ox, oy, t, api);
     if (!S.on) return;
-    const u = now() - S.t0;
-    while (S.snd < SND.length && u >= SND[S.snd][0]) api.sfx(SND[S.snd++][1]);
-    if (u >= END) {
-      S.on = false;
+    const u = clk(), v = u - T_SHOW;
+    if (u >= T_ALL) return void (S.on = false);
+    while (S.snd < SND.length && v >= SND[S.snd][0] && v < END) api.sfx(SND[S.snd++][1]);
+    if (v >= END && !S.k) {
+      S.k = true;
       api.setFlag("mon");
-      api.freeze(0);
-      return;
+      if (!S.solo) api.setFlag("issho");
     }
-    scene(Math.floor(u * 15) / 15, api); // 手で動かす紙の人形の、かくかくした動き
-    const m = ctx.getTransform();
+    // 舞台をつつむ光の柱
+    const a = ease(u / 1.4) * (1 - ease((u - T_UP - 2.2) / 1.6)), X = Math.round(ox + AT.x), Y = Math.round(oy + AT.y);
+    const g = ctx.createLinearGradient(X - 34, 0, X + 34, 0);
+    g.addColorStop(0, "rgba(255, 232, 170, 0)");
+    g.addColorStop(0.5, `rgba(255, 232, 170, ${0.42 * a * (0.9 + 0.1 * Math.sin(t * 3))})`);
+    g.addColorStop(1, "rgba(255, 232, 170, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(X - 34, 0);
+    ctx.lineTo(X - 34, Y);
+    ctx.ellipse(X, Y, 34, 10, 0, Math.PI, 0, true);
+    ctx.lineTo(X + 34, 0);
+    ctx.closePath();
+    ctx.fill();
+    const [h, al] = lift(u), im = api.image("mon_butai");
+    if (im && al > 0) {
+      ctx.globalAlpha = al;
+      ctx.drawImage(im, X - 23, Math.round(Y - 38 - h));
+      ctx.globalAlpha = 1;
+    }
+    if (u < DOWN || u >= T_UP) return;
+    // 舞台の中へ、目が近づいていく。終わると、また空き地へはなれる
+    const k = u < T_SHOW ? ease((u - DOWN) / NEARSEC) : u < T_BACK ? 1 : 1 - ease((u - T_BACK) / NEARSEC);
+    scene(Math.floor(Math.max(0, Math.min(END, v)) * 15) / 15, api); // 手で動かす紙の人形の、かくかくした動き
+    if (k > 0.98) audience(Math.floor(v * 15) / 15);
+    const m = ctx.getTransform(), p0 = m.transformPoint(new DOMPoint(X - 23, Y - 38)), W = ctx.canvas.width, H = ctx.canvas.height, z = m.a;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    const W = ctx.canvas.width, H = ctx.canvas.height;
-    ctx.globalAlpha = Math.min(1, u / 0.5, (END - u) / 0.9);
-    ctx.fillStyle = "#08080c";
+    ctx.fillStyle = `rgba(8, 8, 12, ${k})`;
     ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(buf, 0, 0, W, H);
+    ctx.globalAlpha = Math.min(1, k * 4);
+    ctx.drawImage(buf, 0, 0, 480, 300, lerp(p0.x, 0, k), lerp(p0.y, 0, k), lerp(46 * z, W, k), lerp(32 * z, H, k));
     ctx.globalAlpha = 1;
     ctx.setTransform(m);
   };
-  window.MON = { play: () => play(window.MON.api), at: (t) => ((S.on = true), (S.t0 = now() - t), (S.snd = 99)), S };
-  // 空き地に残っている舞台。見終わってからも残り、何度でも見られる(二度目からは、A で終えられる)
-  const AT = { x: P_CART.x + 6, y: P_CART.y + 6 };
-  const shown = (api) => api.flag("futari") && api.cleared("keiji");
+  window.MON = { at: (t, solo) => Object.assign(S, { on: true, t0: now() - t - T_SHOW, snd: 99, solo: !!solo }), T_SHOW, END, S };
+  const again = (api) => api.flag("issho") && api.flag("futari");
   M.objects.push(
-    kLure({ id: "monHikari", x: AT.x, y: AT.y, ly: -22, lure: "255, 230, 180", big: true, when: (api) => shown(api) && !api.flag("mon") && !S.on }),
     {
       id: "monButai",
       x: AT.x,
@@ -210,24 +286,57 @@
       w: 1,
       h: 1,
       headY: 46,
-      range: 48,
-      hidden: (api) => !shown(api),
-      noMark: () => S.on,
-      draw(ctx, sx, sy, t, api) {
-        const im = api.image("mon_butai");
-        if (im) ctx.drawImage(im, Math.round(sx - 23), Math.round(sy - 38));
+      hidden: () => !S.on || clk() > DOWN,
+      draw() {},
+    },
+    {
+      id: "monCtl",
+      x: -100,
+      y: -100,
+      w: 1,
+      h: 1,
+      draw() {},
+      update(dt, t, api) {
+        // となりの席で、二人がならんで、しばらくして
+        const q = window.TONARI.state(), p = api.player();
+        if (S.on || S.seen || q.step !== "stay" || q.u < 2.4 || Math.hypot(p.x - P_SEAT.x, p.y - P_SEAT.y) > 5) return;
+        S.seen = true;
+        play(api);
+        api.later(300, () => api.bubble("monButai", "カチ　カチ", 1600));
       },
+    },
+    {
+      // 見終わったあと: 自分の席に座ると、一人で、もう一度(途中で A を押すと終わる)
+      id: "mouIchido",
+      x: P_SEAT.x,
+      y: P_SEAT.y,
+      w: 1,
+      h: 1,
+      headY: 34,
+      range: 30,
+      hidden: (api) => !again(api) || window.TONARI.state().step !== "off",
+      noMark: () => S.on,
+      draw() {},
       interact(api) {
-        const u = now() - S.t0;
-        if (!S.on) play(api);
-        else if (api.flag("mon") && u > 1 && u < END - 1) S.t0 = now() - (END - 0.9);
+        if (!S.on) {
+          api.freeze(3);
+          api.walk([[P_SEAT.x, P_SEAT.y]], 60, () => play(api, true));
+          return;
+        }
+        const u = clk();
+        if (u > T_SHOW + 1 && u < T_BACK - 0.5) {
+          S.t0 = now() - T_BACK;
+          S.snd = 99;
+          api.freeze(0);
+          api.freeze(NEARSEC + 0.4);
+        }
       },
     }
   );
   const e0 = M.onEnter;
   M.onEnter = function (api) {
     window.MON.api = api;
-    S.on = false;
+    S.on = S.seen = false;
     return e0 && e0.call(M, api);
   };
 })();
